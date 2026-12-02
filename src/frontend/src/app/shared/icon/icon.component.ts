@@ -10,15 +10,21 @@ export type IconName =
     | 'instagram'
     | 'itemized'
     | 'link'
+    | 'lock'
+    | 'logout'
     | 'mail'
     | 'menu'
     | 'moon'
     | 'network'
     | 'payment'
+    | 'pencil'
     | 'percent'
+    | 'plus'
+    | 'receipt'
     | 'sun'
     | 'tag'
     | 'tiktok'
+    | 'wallet'
     | 'x';
 
 @Component({

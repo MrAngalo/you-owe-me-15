@@ -1,16 +1,38 @@
-import { Component, ElementRef, inject, viewChild } from '@angular/core';
+import {
+    Component,
+    ElementRef,
+    inject,
+    signal,
+    viewChild
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { RouterLink, RouterLinkActive } from '@angular/router';
+import {
+    ActivatedRoute,
+    Router,
+    RouterLink,
+    RouterLinkActive,
+    RouterOutlet
+} from '@angular/router';
 import { filter, fromEvent } from 'rxjs';
+import { AuthService } from '../../shared/auth.service';
 import { IconComponent } from '../../shared/icon/icon.component';
 import { ThemeService } from '../theme.service';
 
-// The `md` breakpoint, where the header nav replaces the menu button
-const DESKTOP_QUERY = '(min-width: 768px)';
+/*
+ * Set as the route data of a layout route. "public": landing and account pages, "app": pages
+ * for a signed-in user
+ */
+type LayoutVariant = 'public' | 'app';
+
+// Where the header nav replaces the menu button: `md` on public pages, `lg` on app pages
+const DESKTOP_QUERY: Record<LayoutVariant, string> = {
+    public: '(min-width: 768px)',
+    app: '(min-width: 1024px)'
+};
 
 @Component({
     selector: 'app-base-layout',
-    imports: [RouterLink, RouterLinkActive, IconComponent],
+    imports: [RouterLink, RouterLinkActive, RouterOutlet, IconComponent],
     templateUrl: './base-layout.component.html',
     styleUrl: './base-layout.component.scss',
     host: {
@@ -20,6 +42,14 @@ const DESKTOP_QUERY = '(min-width: 768px)';
 })
 export class BaseLayoutComponent {
     protected readonly theme = inject(ThemeService);
+    private readonly auth = inject(AuthService);
+    private readonly router = inject(Router);
+
+    private readonly variant: LayoutVariant =
+        inject(ActivatedRoute).snapshot.data['variant'];
+
+    protected readonly isApp = this.variant === 'app';
+    protected readonly signingOut = signal(false);
 
     private readonly drawer =
         viewChild.required<ElementRef<HTMLDialogElement>>('drawer');
@@ -29,7 +59,10 @@ export class BaseLayoutComponent {
          * This listens if browser width changes, if hamburger menu is open and
          * the window becomes too wide, it will close the menu
          */
-        fromEvent<MediaQueryListEvent>(matchMedia(DESKTOP_QUERY), 'change')
+        fromEvent<MediaQueryListEvent>(
+            matchMedia(DESKTOP_QUERY[this.variant]),
+            'change'
+        )
             .pipe(
                 filter((event) => event.matches),
                 takeUntilDestroyed()
@@ -50,5 +83,19 @@ export class BaseLayoutComponent {
         if (event.target === this.drawer().nativeElement) {
             this.closeMenu();
         }
+    }
+
+    protected signOut(): void {
+        if (this.signingOut()) {
+            return;
+        }
+        this.signingOut.set(true);
+        this.auth.signOut().subscribe({
+            next: () => {
+                this.closeMenu();
+                this.router.navigateByUrl('/sign-in');
+            },
+            error: () => this.signingOut.set(false)
+        });
     }
 }
