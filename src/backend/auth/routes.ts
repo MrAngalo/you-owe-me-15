@@ -1,5 +1,5 @@
 import bcrypt from "bcryptjs";
-import { and, desc, eq, gt, notInArray, sql } from "drizzle-orm";
+import { and, desc, eq, gt, like, ne, notInArray } from "drizzle-orm";
 import { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import { Router } from "express";
 import { createToken, hashToken } from "../core/token";
@@ -67,7 +67,7 @@ export function createAuthRouter(
         const user = db
             .select({ id: users.id, password: users.password })
             .from(users)
-            .where(sql`lower(${users.email}) = ${email}`)
+            .where(eq(users.email, email))
             .get();
 
         const matches = await bcrypt.compare(
@@ -123,11 +123,18 @@ export function createAuthRouter(
         const hash = await bcrypt.hash(password, 10);
 
         // No await from here on, so no other request can insert between the checks and the insert
+        /*
+         * LIKE ignores case in SQLite, but treats "_" as a wildcard and usernames can have it,
+         * so the rows it finds are compared again
+         */
         const usernameTaken = db
-            .select({ id: users.id })
+            .select({ username: users.username })
             .from(users)
-            .where(sql`lower(${users.username}) = ${username.toLowerCase()}`)
-            .get();
+            .where(like(users.username, username))
+            .all()
+            .some(
+                (row) => row.username.toLowerCase() === username.toLowerCase()
+            );
         if (usernameTaken) {
             res.status(409).json({ error: "Username is taken" });
             return;
@@ -136,7 +143,7 @@ export function createAuthRouter(
         const emailTaken = db
             .select({ id: users.id })
             .from(users)
-            .where(sql`lower(${users.email}) = ${email}`)
+            .where(eq(users.email, email))
             .get();
         if (!emailTaken) {
             db.insert(users).values({ username, email, password: hash }).run();
@@ -171,7 +178,7 @@ export function createAuthRouter(
                 email: users.email
             })
             .from(users)
-            .where(sql`lower(${users.email}) = ${email}`)
+            .where(eq(users.email, email))
             .get();
 
         if (user) {
@@ -186,22 +193,28 @@ export function createAuthRouter(
                 })
                 .run();
 
-            // Keeps the newest 3 valid links and deletes the rest, including expired ones
+            /*
+             * Keeps the new link and the 2 newest other valid links, and deletes the rest,
+             * including expired ones. The new link is excluded from the ordering because links
+             * made in the same second have the same creation time, and it must never be deleted
+             */
             const kept = db
                 .select({ tokenHash: passwordResets.tokenHash })
                 .from(passwordResets)
                 .where(
                     and(
                         eq(passwordResets.userId, user.id),
+                        ne(passwordResets.tokenHash, hashToken(token)),
                         gt(passwordResets.expiresAt, new Date())
                     )
                 )
-                .orderBy(desc(passwordResets.createdAt), sql`rowid desc`)
-                .limit(3);
+                .orderBy(desc(passwordResets.createdAt))
+                .limit(2);
             db.delete(passwordResets)
                 .where(
                     and(
                         eq(passwordResets.userId, user.id),
+                        ne(passwordResets.tokenHash, hashToken(token)),
                         notInArray(passwordResets.tokenHash, kept)
                     )
                 )

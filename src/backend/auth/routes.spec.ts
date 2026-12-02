@@ -12,14 +12,15 @@ import { createAuthRouter } from "./routes";
 const RESET_ERROR = "Reset link is invalid or expired";
 
 let database: AppDatabase;
+let mailer: Mailer;
 let server: Server;
 let baseUrl: string;
 
 beforeEach(async () => {
     database = openDatabase(":memory:");
 
-    // None of the tested routes send email
-    const mailer = { enabled: false } as Mailer;
+    // Email stays off, tests that need it turn it on with a fake transporter
+    mailer = { enabled: false } as Mailer;
 
     const app = express();
     app.use(express.json());
@@ -35,6 +36,7 @@ beforeEach(async () => {
 
 afterEach(async () => {
     vi.restoreAllMocks();
+    vi.unstubAllEnvs();
     // Fetch keeps connections open, which would make close wait for them
     server.closeAllConnections();
     await new Promise((resolve) => server.close(resolve));
@@ -210,5 +212,60 @@ describe("reset-password", () => {
         expect(signInWinner.status).toBe(204);
         expect(signInLoser.status).toBe(401);
         expect(database.db.select().from(passwordResets).all()).toHaveLength(0);
+    });
+});
+
+describe("register", () => {
+    it("treats usernames that differ only by case as taken", async () => {
+        addUser("Alice_1", "alice@test.dev", "Password123");
+
+        const res = await post("/register", {
+            username: "alice_1",
+            email: "other@test.dev",
+            password: "Password123"
+        });
+
+        expect(res.status).toBe(409);
+    });
+
+    it("does not treat an underscore as a wildcard", async () => {
+        addUser("ab_cd", "alice@test.dev", "Password123");
+
+        const res = await post("/register", {
+            username: "abXcd",
+            email: "other@test.dev",
+            password: "Password123"
+        });
+
+        expect(res.status).toBe(204);
+    });
+});
+
+describe("forgot-password", () => {
+    it("keeps the new link and the 2 newest other links", async () => {
+        vi.stubEnv("APP_URL", "http://localhost");
+        const sendMail = vi.fn().mockResolvedValue(undefined);
+        mailer.enabled = true;
+        mailer.transporter = { sendMail } as unknown as Mailer["transporter"];
+        const userId = addUser("alice", "alice@test.dev", "Password123");
+        for (let i = 0; i < 3; i++) {
+            addReset(userId);
+        }
+
+        const res = await post("/forgot-password", { email: "alice@test.dev" });
+
+        expect(res.status).toBe(204);
+        // The email is sent in the background
+        await vi.waitFor(() => expect(sendMail).toHaveBeenCalledOnce());
+        const link = sendMail.mock.calls[0][0].text as string;
+        const sent = link.match(/token=([\w-]+)/)![1];
+
+        const kept = database.db
+            .select({ tokenHash: passwordResets.tokenHash })
+            .from(passwordResets)
+            .all()
+            .map((row) => row.tokenHash);
+        expect(kept).toHaveLength(3);
+        expect(kept).toContain(hashToken(sent));
     });
 });

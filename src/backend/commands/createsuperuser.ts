@@ -16,7 +16,8 @@ async function main() {
         output: process.stdout
     });
     const username = (await rl.question("Username: ")).trim();
-    const email = (await rl.question("Email: ")).trim();
+    // Lowercase, like the emails of registered accounts, so sign-in finds it
+    const email = (await rl.question("Email: ")).trim().toLowerCase();
     const password = await rl.question("Password: ");
     const confirm = await rl.question("Confirm password: ");
     rl.close();
