@@ -17,6 +17,12 @@
             dark:bg-frost/8 dark:text-frost dark:hover:bg-frost/16;
     }
 
+    /* The iconbtn that opens the menu, on the green header */
+    .menu-button {
+        @apply bg-cream/14 text-cream hover:bg-cream/24
+            dark:bg-frost/8 dark:text-frost dark:hover:bg-frost/16;
+    }
+
     .brand-tile {
         @apply grid size-[46px] flex-none place-items-center rounded-[14px] bg-cream
             shadow-[0_6px_14px_-6px_rgb(0_0_0/.4)]

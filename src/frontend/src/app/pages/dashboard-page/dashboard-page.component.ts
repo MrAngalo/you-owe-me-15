@@ -55,8 +55,8 @@ interface ReceiptCard {
     hint: string;
 }
 
-function shortDate(date: string | null): string {
-    return formatDate(date!, 'MMM d', LOCALE);
+function shortDate(date: string): string {
+    return formatDate(date, 'MMM d', LOCALE);
 }
 
 function pluralize(count: number, noun: string): string {
@@ -86,11 +86,16 @@ function toCard(receipt: Receipt): ReceiptCard {
             hint = `All ${total} is allocated.`;
             break;
         case 'finalized':
-            details = `${people} · Finalized ${shortDate(receipt.finalizedAt)}`;
+            // The date stays null until the receipt reaches this status
+            details = receipt.finalizedAt
+                ? `${people} · Finalized ${shortDate(receipt.finalizedAt)}`
+                : people;
             hint = `Claims are locked at version ${receipt.version}.`;
             break;
         case 'settled':
-            details = `${people} · Settled ${shortDate(receipt.settledAt)}`;
+            details = receipt.settledAt
+                ? `${people} · Settled ${shortDate(receipt.settledAt)}`
+                : people;
             hint = 'Every repayment is recorded.';
             break;
     }

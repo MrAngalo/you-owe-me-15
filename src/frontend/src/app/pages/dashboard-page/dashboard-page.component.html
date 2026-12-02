@@ -3,7 +3,7 @@
         <div>
             <p class="eyebrow">Receipts</p>
             <h1 class="page-title">Your receipts</h1>
-            @if (cards()) {
+            @if (cards()?.length) {
                 <p class="page-subtitle">{{ summary() }}</p>
             }
         </div>
@@ -38,9 +38,7 @@
         @if (cards()!.length === 0) {
             <div class="card grid gap-1">
                 <h2 class="card-title">No receipts yet</h2>
-                <p class="muted">
-                    Receipts you create or join will show up here.
-                </p>
+                <p class="muted">Receipts you create will show up here.</p>
             </div>
         } @else {
             <!-- Status filter. Each receipt card carries the status of one of these buttons. -->
@@ -88,5 +86,7 @@
                 }
             </ul>
         }
+    } @else {
+        <p class="muted">Loading your receipts…</p>
     }
 </div>
