@@ -1,0 +1,52 @@
+@reference "#styles";
+
+@layer components {
+    /* Page head: eyebrow above the title, subtitle below */
+    .eyebrow {
+        @apply text-[13px] font-black tracking-[.12em] text-ocean uppercase dark:text-gold;
+    }
+    .page-title {
+        @apply mt-1.5 font-heading text-[clamp(2rem,4vw+1rem,2.75rem)] leading-[1.08] font-semibold text-green dark:text-leaf;
+    }
+    .page-subtitle {
+        @apply mt-2 text-lg leading-[1.55] dark:text-frost/80;
+    }
+
+    .card {
+        @apply rounded-3xl bg-white p-6
+            shadow-[0_1px_2px_rgb(39_71_78/.06),0_14px_32px_-12px_rgb(39_71_78/.22)]
+            dark:bg-navy dark:shadow-[0_14px_32px_-12px_rgb(0_0_0/.55)];
+    }
+    .card-title {
+        @apply font-heading text-[1.375rem] leading-[1.2] font-semibold;
+    }
+    .muted {
+        @apply text-muted dark:text-frost/65;
+    }
+    .hint {
+        @apply text-[.9375rem] text-muted dark:text-frost/65;
+    }
+
+    /* Status filter button; the one for the shown receipts fills with the accent color */
+    .filter {
+        @apply inline-flex min-h-10 items-center justify-center rounded-full bg-[#eef5eb] px-4 text-[.9375rem]
+            leading-[1.1] font-black text-teal transition-colors duration-120 hover:bg-[#e1eedb]
+            dark:bg-frost/8 dark:text-frost dark:hover:bg-frost/16
+            [&.active]:bg-ocean [&.active]:text-cream
+            dark:[&.active]:bg-gold dark:[&.active]:text-midnight;
+    }
+
+    /* Status label on a card; the tone is set from the template */
+    .pill {
+        @apply inline-flex min-h-7 items-center gap-1.5 rounded-full px-3 py-[3px] text-sm font-black whitespace-nowrap;
+    }
+    .pill-green {
+        @apply bg-green/10 text-green dark:bg-leaf/16 dark:text-leaf;
+    }
+    .pill-ocean {
+        @apply bg-ocean/10 text-ocean dark:bg-gold/14 dark:text-gold;
+    }
+    .pill-muted {
+        @apply bg-muted/12 text-[#4d6166] dark:bg-frost/10 dark:text-frost/75;
+    }
+}

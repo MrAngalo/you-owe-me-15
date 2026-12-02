@@ -1,39 +1,169 @@
-import { Component, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Router } from '@angular/router';
-import { AuthService } from '../../shared/auth.service';
+import { formatCurrency, formatDate } from '@angular/common';
+import { Component, computed, inject, signal } from '@angular/core';
+import { IconComponent, IconName } from '../../shared/icon/icon.component';
+import {
+    Receipt,
+    ReceiptService,
+    ReceiptStatus
+} from '../../shared/receipt.service';
+
+const LOCALE = 'en-US';
+
+// What each status looks like on a card, and which filter button it is counted under
+type ReceiptFilter = 'all' | 'draft' | 'ready' | 'done';
+
+interface StatusStyle {
+    label: string;
+    icon: IconName;
+    tone: 'green' | 'ocean' | 'muted';
+    filter: Exclude<ReceiptFilter, 'all'>;
+}
+
+const STATUS_STYLES: Record<ReceiptStatus, StatusStyle> = {
+    draft: { label: 'Draft', icon: 'pencil', tone: 'muted', filter: 'draft' },
+    ready: {
+        label: 'Ready to finalize',
+        icon: 'check',
+        tone: 'green',
+        filter: 'ready'
+    },
+    finalized: {
+        label: 'Finalized',
+        icon: 'lock',
+        tone: 'ocean',
+        filter: 'done'
+    },
+    settled: { label: 'Settled', icon: 'wallet', tone: 'green', filter: 'done' }
+};
+
+const FILTERS: { value: ReceiptFilter; label: string }[] = [
+    { value: 'all', label: 'All' },
+    { value: 'draft', label: 'Drafts' },
+    { value: 'ready', label: 'Ready' },
+    { value: 'done', label: 'Finalized & settled' }
+];
+
+// Everything a card shows, already formatted
+interface ReceiptCard {
+    id: string;
+    name: string;
+    total: string;
+    style: StatusStyle;
+    // Shown under the name
+    details: string;
+    // Shown under the status
+    hint: string;
+}
+
+function shortDate(date: string | null): string {
+    return formatDate(date!, 'MMM d', LOCALE);
+}
+
+function pluralize(count: number, noun: string): string {
+    return `${count} ${noun}${count === 1 ? '' : 's'}`;
+}
+
+function toCard(receipt: Receipt): ReceiptCard {
+    const total = formatCurrency(receipt.totalCents / 100, LOCALE, '$', 'USD');
+    const people =
+        receipt.people === 1 ? 'Only you' : `${receipt.people} people`;
+
+    let details: string;
+    let hint: string;
+    switch (receipt.status) {
+        case 'draft':
+            // Today's edits show "today", older ones show the date
+            details = `${people} · Updated ${
+                new Date(receipt.updatedAt).toDateString() ===
+                new Date().toDateString()
+                    ? 'today'
+                    : shortDate(receipt.updatedAt)
+            }`;
+            hint = 'Editable and not ready to split.';
+            break;
+        case 'ready':
+            details = `${people} · ${shortDate(receipt.createdAt)}`;
+            hint = `All ${total} is allocated.`;
+            break;
+        case 'finalized':
+            details = `${people} · Finalized ${shortDate(receipt.finalizedAt)}`;
+            hint = `Claims are locked at version ${receipt.version}.`;
+            break;
+        case 'settled':
+            details = `${people} · Settled ${shortDate(receipt.settledAt)}`;
+            hint = 'Every repayment is recorded.';
+            break;
+    }
+
+    return {
+        id: receipt.id,
+        name: receipt.name,
+        total,
+        style: STATUS_STYLES[receipt.status],
+        details,
+        hint
+    };
+}
 
 @Component({
     selector: 'app-dashboard-page',
-    templateUrl: './dashboard-page.component.html'
+    imports: [IconComponent],
+    templateUrl: './dashboard-page.component.html',
+    styleUrl: './dashboard-page.component.scss'
 })
 export class DashboardPageComponent {
-    private readonly auth = inject(AuthService);
-    private readonly router = inject(Router);
+    private readonly receiptService = inject(ReceiptService);
 
-    // Stays null until the server answers, so the greeting never shows a blank name
-    protected readonly username = signal<string | null>(null);
-    protected readonly busy = signal(false);
+    // Stays null until the server answers
+    private readonly receipts = signal<Receipt[] | null>(null);
+    protected readonly failed = signal(false);
+    protected readonly filter = signal<ReceiptFilter>('all');
+
+    protected readonly cards = computed(
+        () => this.receipts()?.map(toCard) ?? null
+    );
+
+    protected readonly visibleCards = computed(() =>
+        this.cards()?.filter(
+            (card) =>
+                this.filter() === 'all' || card.style.filter === this.filter()
+        )
+    );
+
+    // Buttons with how many receipts each one shows
+    protected readonly filters = computed(() =>
+        FILTERS.map(({ value, label }) => ({
+            value,
+            label,
+            count: (this.cards() ?? []).filter(
+                (card) => value === 'all' || card.style.filter === value
+            ).length
+        }))
+    );
+
+    protected readonly summary = computed(() => {
+        const cards = this.cards() ?? [];
+        // Finalized and settled receipts have nothing left to do
+        const open = cards.filter(
+            (card) => card.style.filter !== 'done'
+        ).length;
+        return `${pluralize(cards.length, 'receipt')} · ${
+            open === 0
+                ? 'nothing needs your attention'
+                : `${open} ${open === 1 ? 'needs' : 'need'} your attention`
+        }`;
+    });
 
     constructor() {
-        this.auth
-            .me()
-            .pipe(takeUntilDestroyed())
-            .subscribe({
-                next: (user) => this.username.set(user.username),
-                // Not signed in, or the session expired
-                error: () => this.router.navigateByUrl('/sign-in')
-            });
+        this.load();
     }
 
-    protected signOut(): void {
-        if (this.busy()) {
-            return;
-        }
-        this.busy.set(true);
-        this.auth.signOut().subscribe({
-            next: () => this.router.navigateByUrl('/sign-in'),
-            error: () => this.busy.set(false)
+    protected load(): void {
+        this.failed.set(false);
+        this.receiptService.list().subscribe({
+            next: (receipts) => this.receipts.set(receipts),
+            // A 401 never gets here, the interceptor sends the user to sign in
+            error: () => this.failed.set(true)
         });
     }
 }

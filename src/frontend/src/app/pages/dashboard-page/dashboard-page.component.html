@@ -1,22 +1,92 @@
-<div class="mx-auto max-w-6xl px-6 py-10 md:py-14">
-    @if (username(); as name) {
-        <h1
-            class="font-heading text-[clamp(2rem,4vw+1rem,2.75rem)] leading-[1.08] font-semibold text-green dark:text-leaf"
-        >
-            Hello, {{ name }}!
-        </h1>
-
-        <button
-            type="button"
-            class="btn-primary mt-6"
-            [disabled]="busy()"
-            (click)="signOut()"
-        >
-            @if (busy()) {
-                Signing out…
-            } @else {
-                Sign out
+<div class="mx-auto grid max-w-6xl gap-8 px-6 py-10 md:py-14">
+    <div class="flex flex-wrap items-end justify-between gap-6">
+        <div>
+            <p class="eyebrow">Receipts</p>
+            <h1 class="page-title">Your receipts</h1>
+            @if (cards()) {
+                <p class="page-subtitle">{{ summary() }}</p>
             }
+        </div>
+        <button type="button" class="btn-primary gap-2">
+            <app-icon name="plus" class="size-5" />
+            New receipt
         </button>
+    </div>
+
+    <!-- The server did not answer -->
+    @if (failed()) {
+        <div
+            class="flex items-start gap-3 rounded-[18px] bg-[#b7791f]/13 px-[18px] py-4 dark:bg-gold/12"
+        >
+            <app-icon
+                name="alert"
+                class="mt-px size-[22px] text-amber dark:text-gold"
+            />
+            <p>
+                <b class="block">We couldn't load your receipts.</b>
+                Something went wrong on our end.
+                <button
+                    type="button"
+                    class="font-black text-ocean underline underline-offset-4 dark:text-gold"
+                    (click)="load()"
+                >
+                    Try again
+                </button>
+            </p>
+        </div>
+    } @else if (visibleCards(); as visible) {
+        @if (cards()!.length === 0) {
+            <div class="card grid gap-1">
+                <h2 class="card-title">No receipts yet</h2>
+                <p class="muted">
+                    Receipts you create or join will show up here.
+                </p>
+            </div>
+        } @else {
+            <!-- Status filter. Each receipt card carries the status of one of these buttons. -->
+            <div class="flex flex-wrap gap-2">
+                @for (item of filters(); track item.value) {
+                    <button
+                        type="button"
+                        class="filter"
+                        [class.active]="filter() === item.value"
+                        (click)="filter.set(item.value)"
+                    >
+                        {{ item.label }} · {{ item.count }}
+                    </button>
+                }
+            </div>
+
+            @if (visible.length === 0) {
+                <p class="muted">No receipts in this view.</p>
+            }
+
+            <ul class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                @for (card of visible; track card.id) {
+                    <li class="card flex flex-col gap-5">
+                        <div class="flex items-start justify-between gap-4">
+                            <div>
+                                <h2 class="card-title">{{ card.name }}</h2>
+                                <p class="muted mt-1">{{ card.details }}</p>
+                            </div>
+                            <strong
+                                class="font-heading text-2xl font-semibold"
+                                >{{ card.total }}</strong
+                            >
+                        </div>
+                        <div class="mt-auto grid justify-items-start gap-2">
+                            <span [class]="'pill pill-' + card.style.tone">
+                                <app-icon
+                                    [name]="card.style.icon"
+                                    class="size-3.5"
+                                />
+                                {{ card.style.label }}
+                            </span>
+                            <p class="hint">{{ card.hint }}</p>
+                        </div>
+                    </li>
+                }
+            </ul>
+        }
     }
 </div>
