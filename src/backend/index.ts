@@ -4,6 +4,7 @@ import { scheduleCleanup } from "./auth/cleanup";
 import { createAuthRouter } from "./auth/routes";
 import { openDatabase } from "./core/database";
 import { createMailer } from "./core/mailer";
+import { createReceiptsRouter } from "./receipts/routes";
 
 const app = express();
 
@@ -40,6 +41,7 @@ if (mailer.enabled) {
 app.use(express.json());
 
 app.use("/api/auth", createAuthRouter(db, mailer));
+app.use("/api/receipts", createReceiptsRouter(db));
 
 // Allows static files (images, fonts, icons) to be fetched under root
 app.use(express.static(STATIC_DIR));
