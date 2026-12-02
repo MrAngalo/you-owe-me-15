@@ -39,7 +39,6 @@
         "better-sqlite3": "^13.0.3",
         "drizzle-orm": "^0.45.4",
         "express": "^5.2.1",
-        "nodemailer": "^10.3.1",
         "nunjucks": "^3.2.4",
         "zod": "^4.6.7"
     },
@@ -48,7 +47,6 @@
         "@types/better-sqlite3": "^9.6.0",
         "@types/express": "^5.0.6",
         "@types/node": "^26.6.4",
-        "@types/nodemailer": "^8.0.2",
         "@types/nunjucks": "^3.2.6",
         "drizzle-kit": "^0.31.11",
         "eslint": "^10.12.0",

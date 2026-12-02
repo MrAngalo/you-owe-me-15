@@ -19,13 +19,14 @@ cp .env.example .env
 
 ## Email
 
-Emails are sent over SMTP. Any SMTP server works, set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` and `MAIL_FROM` in `.env` to match it.
+Emails are sent through the [Mailgun](https://www.mailgun.com) HTTPS API, so no SMTP port is needed. Add and verify a sending domain in Mailgun, then set these in `.env`:
 
-The template defaults to Gmail. If using Gmail, set `SMTP_USER` and `MAIL_FROM` to the sending Gmail address, and `SMTP_PASS` to an app password:
+- `MAILGUN_API_KEY`: the private API key of the domain, from the Mailgun dashboard
+- `MAILGUN_DOMAIN`: the verified sending domain
+- `MAILGUN_API_URL`: `https://api.mailgun.net`, or `https://api.eu.mailgun.net` for the EU region
+- `MAIL_FROM`: the sender shown in the From header, its address must be on `MAILGUN_DOMAIN`
 
-1. Enable 2-Step Verification on the Google account
-2. Create an app password at https://myaccount.google.com/apppasswords
-3. Paste it into `SMTP_PASS` without spaces
+A Mailgun sandbox domain only sends to recipients authorized in the dashboard. If any of the first two or `MAIL_FROM` is missing, the server still starts but logs a warning and does not send email.
 
 Email clients load images from a public URL, so `MAIL_ASSETS_URL` cannot be localhost. Upload the contents of `src/backend/templates/assets/` to a public server, keeping the `img/` folder, and set `MAIL_ASSETS_URL` to the uploaded folder's URL.
 

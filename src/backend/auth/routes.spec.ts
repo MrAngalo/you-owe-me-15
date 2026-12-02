@@ -244,9 +244,9 @@ describe("register", () => {
 describe("forgot-password", () => {
     it("keeps the new link and the 2 newest other links", async () => {
         vi.stubEnv("APP_URL", "http://localhost");
-        const sendMail = vi.fn().mockResolvedValue(undefined);
+        const send = vi.fn().mockResolvedValue(undefined);
         mailer.enabled = true;
-        mailer.transporter = { sendMail } as unknown as Mailer["transporter"];
+        mailer.send = send;
         const userId = addUser("alice", "alice@test.dev", "Password123");
         for (let i = 0; i < 3; i++) {
             addReset(userId);
@@ -256,8 +256,8 @@ describe("forgot-password", () => {
 
         expect(res.status).toBe(204);
         // The email is sent in the background
-        await vi.waitFor(() => expect(sendMail).toHaveBeenCalledOnce());
-        const link = sendMail.mock.calls[0][0].text as string;
+        await vi.waitFor(() => expect(send).toHaveBeenCalledOnce());
+        const link = send.mock.calls[0][0].text as string;
         const sent = link.match(/token=([\w-]+)/)![1];
 
         const kept = database.db

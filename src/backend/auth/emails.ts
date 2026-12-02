@@ -17,8 +17,7 @@ export async function sendResetPasswordEmail(
     // Without the trailing slash, since the templates add "/img/..."
     const assetsUrl = process.env.MAIL_ASSETS_URL?.replace(/\/+$/, "");
 
-    await mailer.transporter.sendMail({
-        from: process.env.MAIL_FROM,
+    await mailer.send({
         to: user.email,
         subject: "Reset your password",
         html: htmlTemplates.render("reset-password.html", {

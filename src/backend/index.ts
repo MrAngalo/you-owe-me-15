@@ -28,19 +28,14 @@ console.log("[init] Scheduled cleanup of expired sessions and reset links");
 
 const mailer = createMailer();
 
-// Runs in the background, the server still starts but emails will fail to send
-console.log("[init] Verifying SMTP connection...");
-mailer.transporter
-    .verify()
-    .then(() => {
-        mailer.enabled = true;
-        console.log("[init] SMTP connection verified");
-    })
-    .catch((error: Error) =>
-        console.warn(
-            `[init] WARNING: Could not connect to SMTP server: ${error.message}`
-        )
+// The server still starts without these, but emails will not be sent
+if (mailer.enabled) {
+    console.log("[init] Mailgun configured");
+} else {
+    console.warn(
+        "[init] WARNING: MAILGUN_API_KEY, MAILGUN_DOMAIN or MAIL_FROM is not set"
     );
+}
 
 app.use(express.json());
 
