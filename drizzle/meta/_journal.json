@@ -43,6 +43,13 @@
       "when": 1796245759982,
       "tag": "0005_optimal_shadow_king",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1796265051351,
+      "tag": "0006_busy_domino",
+      "breakpoints": true
     }
   ]
 }

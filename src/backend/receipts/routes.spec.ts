@@ -76,7 +76,14 @@ function addReceipt(
 ): string {
     const [receipt] = database.db
         .insert(receipts)
-        .values({ ownerId, name, status, updatedAt, totalCents: 1234 })
+        .values({
+            ownerId,
+            name,
+            receiptDate: "2026-04-12",
+            status,
+            updatedAt,
+            totalCents: 1234
+        })
         .returning({ id: receipts.id })
         .all();
 
