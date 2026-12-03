@@ -71,6 +71,19 @@
             disabled:translate-y-0 disabled:cursor-not-allowed disabled:opacity-55 disabled:shadow-none;
     }
 
+    /* Button beside the green primary one */
+    .btn-secondary {
+        @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-[#eef5eb] px-[22px] text-center leading-[1.1]
+            font-black text-teal transition-colors duration-120 hover:bg-[#e1eedb]
+            disabled:cursor-not-allowed disabled:opacity-55
+            dark:bg-frost/8 dark:text-frost dark:hover:bg-frost/16;
+    }
+
+    /* Small caps label above a title or under a value */
+    .tag {
+        @apply block text-xs font-black tracking-[.1em] text-muted uppercase dark:text-frost/60;
+    }
+
     /* Page head: eyebrow above the title, subtitle below */
     .eyebrow {
         @apply text-[13px] font-black tracking-[.12em] text-ocean uppercase dark:text-gold;
