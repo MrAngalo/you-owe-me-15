@@ -34,30 +34,9 @@
     >
         <!-- REFERENCE IMAGE -->
 
-        <!-- Images are not stored yet, so the button does nothing -->
-        <section
+        <app-image-picker
             class="card lg:sticky lg:top-26 lg:col-start-1 lg:row-span-2 lg:row-start-1"
-        >
-            <span class="tag">Optional</span>
-            <h2 class="card-title mt-1">Reference image</h2>
-            <div
-                class="mt-5 grid justify-items-center gap-3 rounded-[20px] border-2 border-dashed border-line px-5 py-9 text-center dark:border-frost/16"
-            >
-                <span
-                    class="grid size-18 place-items-center rounded-[22px] bg-ocean/10 text-ocean dark:bg-gold/14 dark:text-gold"
-                >
-                    <app-icon name="image" class="size-9" />
-                </span>
-                <b class="text-lg">No image attached</b>
-                <p class="hint">
-                    JPG, PNG, or HEIC · 10 MB maximum<br />Only you can see it.
-                </p>
-                <button type="button" class="btn-secondary mt-1">
-                    <app-icon name="camera" class="size-5" />
-                    Take photo or upload
-                </button>
-            </div>
-        </section>
+        />
 
         <div class="grid gap-6 lg:col-start-2">
             <!-- STEP 1: RECEIPT DETAILS -->

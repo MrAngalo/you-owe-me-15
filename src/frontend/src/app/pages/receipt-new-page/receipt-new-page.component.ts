@@ -22,6 +22,7 @@ import {
 import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom, map } from 'rxjs';
 import { IconComponent } from '../../shared/icon/icon.component';
+import { ImagePickerComponent } from '../../shared/image-picker/image-picker.component';
 import { ReceiptService } from '../../shared/receipt.service';
 import {
     DATE_PATTERN,
@@ -49,7 +50,13 @@ function parseCents(text: string): number {
 
 @Component({
     selector: 'app-receipt-new-page',
-    imports: [ReactiveFormsModule, RouterLink, CurrencyPipe, IconComponent],
+    imports: [
+        ReactiveFormsModule,
+        RouterLink,
+        CurrencyPipe,
+        IconComponent,
+        ImagePickerComponent
+    ],
     templateUrl: './receipt-new-page.component.html',
     styleUrl: './receipt-new-page.component.scss'
 })
