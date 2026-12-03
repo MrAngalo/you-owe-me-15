@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 import { BaseLayoutComponent } from './layout/base-layout/base-layout.component';
 import { DashboardPageComponent } from './pages/dashboard-page/dashboard-page.component';
 import { LandingPageComponent } from './pages/landing-page/landing-page.component';
+import { ReceiptNewPageComponent } from './pages/receipt-new-page/receipt-new-page.component';
 import { ForgotPasswordPageComponent } from './pages/auth/forgot-password-page/forgot-password-page.component';
 import { RegisterPageComponent } from './pages/auth/register-page/register-page.component';
 import { ResetPasswordPageComponent } from './pages/auth/reset-password-page/reset-password-page.component';
@@ -50,6 +51,11 @@ export const routes: Routes = [
                 path: 'dashboard',
                 component: DashboardPageComponent,
                 title: 'Your receipts - You Owe Me 15'
+            },
+            {
+                path: 'receipts/new',
+                component: ReceiptNewPageComponent,
+                title: 'New receipt - You Owe Me 15'
             }
         ]
     }

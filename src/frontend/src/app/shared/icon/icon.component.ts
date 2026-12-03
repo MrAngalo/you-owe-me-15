@@ -2,11 +2,13 @@ import { Component, computed, input } from '@angular/core';
 
 export type IconName =
     | 'alert'
+    | 'arrow-left'
     | 'arrow-right'
     | 'calc'
     | 'camera'
     | 'check'
     | 'close'
+    | 'image'
     | 'instagram'
     | 'itemized'
     | 'link'

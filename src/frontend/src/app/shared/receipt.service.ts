@@ -24,6 +24,16 @@ export interface Receipt {
     settledAt: string | null;
 }
 
+// What the receipt form sends. Money is in integer cents
+export interface CreateReceiptRequest {
+    name: string;
+    // YYYY-MM-DD
+    receiptDate: string;
+    items: { description: string; priceCents: number }[];
+    // Negative for a discount
+    adjustments: { name: string; amountCents: number }[];
+}
+
 @Injectable({ providedIn: 'root' })
 export class ReceiptService {
     private readonly http = inject(HttpClient);
@@ -31,5 +41,10 @@ export class ReceiptService {
     // Receipts the user created, most recently edited first. Fails with a 401 when nobody is signed in
     list(): Observable<Receipt[]> {
         return this.http.get<Receipt[]>('/api/receipts');
+    }
+
+    // Creates a draft and answers its id. Fails with a 400 when the server does not accept the receipt
+    create(receipt: CreateReceiptRequest): Observable<{ id: string }> {
+        return this.http.post<{ id: string }>('/api/receipts', receipt);
     }
 }
