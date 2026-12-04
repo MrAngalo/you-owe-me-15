@@ -17,7 +17,8 @@ import {
     NonNullableFormBuilder,
     ReactiveFormsModule,
     ValidationErrors,
-    ValidatorFn
+    ValidatorFn,
+    Validators
 } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom, map } from 'rxjs';
@@ -48,6 +49,24 @@ function parseCents(text: string): number {
     return Number(dollars || '0') * 100 + Number(fraction.padEnd(2, '0'));
 }
 
+function receiptTotal(value: {
+    items: { price: string }[];
+    adjustments: { amount: string; subtracts: boolean }[];
+}): number {
+    const adjustments = value.adjustments.reduce((sum, row) => {
+        const amount = parseCents(row.amount);
+        if (!Number.isFinite(amount)) {
+            return sum;
+        }
+        return sum + (row.subtracts ? -amount : amount);
+    }, 0);
+    const items = value.items.reduce((sum, row) => {
+        const price = parseCents(row.price);
+        return Number.isFinite(price) ? sum + price : sum;
+    }, 0);
+    return items + adjustments;
+}
+
 @Component({
     selector: 'app-receipt-new-page',
     imports: [
@@ -74,19 +93,27 @@ export class ReceiptNewPageComponent {
      * Tax, tip and discount are there to fill in. "fixed" rows keep their name, and "subtracts"
      * rows are taken off the total. Both are kept in the row so removing another row cannot mix them up
      */
-    protected readonly form = this.fb.group({
-        name: ['', matches(NOT_BLANK_PATTERN)],
-        date: [
-            formatDate(new Date(), 'yyyy-MM-dd', 'en-US'),
-            matches(DATE_PATTERN)
-        ],
-        items: this.fb.array([this.newItem()]),
-        adjustments: this.fb.array([
-            this.newAdjustment('Tax', { fixed: true }),
-            this.newAdjustment('Tip', { fixed: true }),
-            this.newAdjustment('Discount', { fixed: true, subtracts: true })
-        ])
-    });
+    protected readonly form = this.fb.group(
+        {
+            name: ['', [matches(NOT_BLANK_PATTERN), Validators.maxLength(100)]],
+            date: [
+                formatDate(new Date(), 'yyyy-MM-dd', 'en-US'),
+                matches(DATE_PATTERN)
+            ],
+            items: this.fb.array([this.newItem()], Validators.required),
+            adjustments: this.fb.array([
+                this.newAdjustment('Tax', { fixed: true }),
+                this.newAdjustment('Tip', { fixed: true }),
+                this.newAdjustment('Discount', { fixed: true, subtracts: true })
+            ])
+        },
+        {
+            validators: (control: AbstractControl): ValidationErrors | null =>
+                receiptTotal(control.getRawValue()) < 0
+                    ? { negativeTotal: true }
+                    : null
+        }
+    );
 
     // Errors stay hidden until the first save
     protected readonly submitted = signal(false);
@@ -99,27 +126,17 @@ export class ReceiptNewPageComponent {
         this.form.valueChanges.pipe(map(() => this.form.getRawValue())),
         { initialValue: this.form.getRawValue() }
     );
-    protected readonly total = computed(() => {
-        const adjustments = this.value().adjustments.reduce((sum, row) => {
-            const amount = parseCents(row.amount);
-            if (!Number.isFinite(amount)) {
-                return sum;
-            }
-            return sum + (row.subtracts ? -amount : amount);
-        }, 0);
-        const items = this.value().items.reduce((sum, row) => {
-            const price = parseCents(row.price);
-            return Number.isFinite(price) ? sum + price : sum;
-        }, 0);
-        return items + adjustments;
-    });
+    protected readonly total = computed(() => receiptTotal(this.value()));
 
     private readonly addItemButton =
         viewChild.required<ElementRef<HTMLButtonElement>>('addItemButton');
 
     private newItem() {
         return this.fb.group({
-            description: ['', matches(NOT_BLANK_PATTERN)],
+            description: [
+                '',
+                [matches(NOT_BLANK_PATTERN), Validators.maxLength(100)]
+            ],
             price: ['', matches(MONEY_PATTERN)]
         });
     }
@@ -129,7 +146,10 @@ export class ReceiptNewPageComponent {
         { fixed = false, subtracts = false } = {}
     ) {
         return this.fb.group({
-            name: [name, matches(NOT_BLANK_PATTERN)],
+            name: [
+                name,
+                [matches(NOT_BLANK_PATTERN), Validators.maxLength(100)]
+            ],
             amount: [fixed ? '0.00' : '', matches(MONEY_PATTERN)],
             fixed: [fixed],
             subtracts: [subtracts]
@@ -198,15 +218,16 @@ export class ReceiptNewPageComponent {
         this.submitted.set(true);
         this.problem.set(null);
 
-        const noItems = this.form.controls.items.length === 0;
-        if (this.form.invalid || noItems || this.total() < 0) {
+        if (this.form.invalid) {
             afterNextRender(
                 () => {
                     const target =
                         this.host.nativeElement.querySelector<HTMLElement>(
                             '.invalid'
                         ) ??
-                        (noItems ? this.addItemButton().nativeElement : null);
+                        (this.form.controls.items.hasError('required')
+                            ? this.addItemButton().nativeElement
+                            : null);
                     target?.focus();
                 },
                 { injector: this.injector }
