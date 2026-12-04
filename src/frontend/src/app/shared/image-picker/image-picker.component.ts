@@ -1,15 +1,20 @@
 import {
     Component,
     ElementRef,
-    Injector,
-    afterNextRender,
     inject,
+    output,
     signal,
     viewChild
 } from '@angular/core';
 import { IconComponent } from '../icon/icon.component';
+import { ScannedReceipt, parseReceiptLines } from '../receipt-parser';
+import { ReceiptReaderService } from '../receipt-reader.service';
 
 const MAX_BYTES = 10 * 1024 * 1024;
+
+function dollars(cents: number): string {
+    return (cents / 100).toFixed(2);
+}
 
 @Component({
     selector: 'app-image-picker',
@@ -17,19 +22,24 @@ const MAX_BYTES = 10 * 1024 * 1024;
     templateUrl: './image-picker.component.html'
 })
 export class ImagePickerComponent {
-    private readonly injector = inject(Injector);
+    private readonly reader = inject(ReceiptReaderService);
 
-    private readonly dropzone = viewChild<ElementRef<HTMLElement>>('dropzone');
-    private readonly canvas =
-        viewChild<ElementRef<HTMLCanvasElement>>('canvas');
     private readonly input =
         viewChild.required<ElementRef<HTMLInputElement>>('input');
 
-    // The picked image, or null while the upload field is shown
+    // The picked image for the reader, or null while the upload field is shown
     protected readonly bitmap = signal<ImageBitmap | null>(null);
-    // The canvas takes the size the upload field had when the image was picked
-    protected readonly size = signal({ width: 0, height: 0 });
+    // The same image for the page to show
+    protected readonly url = signal<string | null>(null);
     protected readonly problem = signal<string | null>(null);
+
+    // What was found on the receipt, for the form to take in
+    readonly scanned = output<ScannedReceipt>();
+    protected readonly reading = signal(false);
+    // Reading the same image twice would add its items twice
+    protected readonly done = signal(false);
+    // What the reading found, shown under the image
+    protected readonly note = signal<string | null>(null);
 
     protected browse(): void {
         this.input().nativeElement.click();
@@ -59,47 +69,54 @@ export class ImagePickerComponent {
             return;
         }
 
-        const box = this.dropzone()?.nativeElement.getBoundingClientRect();
-        this.size.set({
-            width: Math.round(box?.width ?? bitmap.width),
-            height: Math.round(box?.height ?? bitmap.height)
-        });
         this.bitmap.set(bitmap);
-        afterNextRender(
-            { write: () => this.draw(bitmap) },
-            {
-                injector: this.injector
+        this.url.set(URL.createObjectURL(file));
+    }
+
+    protected async read(): Promise<void> {
+        const bitmap = this.bitmap();
+        if (!bitmap || this.reading() || this.done()) {
+            return;
+        }
+        this.problem.set(null);
+        this.note.set(null);
+        this.reading.set(true);
+        try {
+            const scan = parseReceiptLines(await this.reader.read(bitmap));
+            if (scan.items.length === 0) {
+                this.note.set(
+                    "Couldn't find any items. Try a brighter, flatter photo, or add them by hand."
+                );
+                return;
             }
-        );
+            this.scanned.emit(scan);
+            this.done.set(true);
+            const added = `Added ${scan.items.length} ${scan.items.length === 1 ? 'item' : 'items'}.`;
+            const mismatch = scan.mismatch;
+            this.note.set(
+                mismatch
+                    ? `${added} They add up to $${dollars(mismatch.itemsCents)}, but the receipt says $${dollars(mismatch.subtotalCents)}. Check them against your receipt.`
+                    : `${added} Check them against your receipt.`
+            );
+        } catch {
+            this.problem.set("Couldn't read that receipt. Please try again.");
+        } finally {
+            this.reading.set(false);
+        }
     }
 
     protected clear(): void {
         this.bitmap()?.close();
         this.bitmap.set(null);
+        const url = this.url();
+        if (url) {
+            URL.revokeObjectURL(url);
+        }
+        this.url.set(null);
         this.problem.set(null);
+        this.note.set(null);
+        this.done.set(false);
         // Lets the same file be picked again
         this.input().nativeElement.value = '';
-    }
-
-    // Fits the whole image inside the canvas, centered
-    private draw(bitmap: ImageBitmap): void {
-        const canvas = this.canvas()?.nativeElement;
-        const context = canvas?.getContext('2d');
-        if (!canvas || !context) {
-            return;
-        }
-        const scale = Math.min(
-            canvas.width / bitmap.width,
-            canvas.height / bitmap.height
-        );
-        const width = bitmap.width * scale;
-        const height = bitmap.height * scale;
-        context.drawImage(
-            bitmap,
-            (canvas.width - width) / 2,
-            (canvas.height - height) / 2,
-            width,
-            height
-        );
     }
 }

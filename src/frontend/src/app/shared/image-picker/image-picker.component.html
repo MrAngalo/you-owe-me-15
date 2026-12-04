@@ -8,19 +8,30 @@
     (change)="pick()"
 />
 @if (bitmap()) {
-    <canvas
-        #canvas
-        class="mt-5 h-auto w-full rounded-[20px] border-2 border-line dark:border-frost/16"
-        [width]="size().width"
-        [height]="size().height"
-    ></canvas>
-    <button type="button" class="btn-secondary mt-4 w-full" (click)="clear()">
+    <img
+        [src]="url()"
+        alt="Receipt"
+        class="mt-5 max-h-96 w-full rounded-[20px] border-2 border-line object-contain dark:border-frost/16"
+    />
+    <button
+        type="button"
+        class="btn-primary mt-4 w-full"
+        [disabled]="reading() || done()"
+        (click)="read()"
+    >
+        {{ reading() ? "Reading…" : done() ? "Items added" : "Read items" }}
+    </button>
+    <button
+        type="button"
+        class="btn-secondary mt-4 w-full"
+        [disabled]="reading()"
+        (click)="clear()"
+    >
         <app-icon name="close" class="size-5" />
         Remove image
     </button>
 } @else {
     <div
-        #dropzone
         class="mt-5 grid justify-items-center gap-3 rounded-[20px] border-2 border-dashed border-line px-5 py-9 text-center dark:border-frost/16"
     >
         <span
@@ -37,6 +48,9 @@
             Take photo or upload
         </button>
     </div>
+}
+@if (note(); as message) {
+    <p class="hint mt-3">{{ message }}</p>
 }
 @if (problem(); as message) {
     <p class="field-error mt-3">{{ message }}</p>

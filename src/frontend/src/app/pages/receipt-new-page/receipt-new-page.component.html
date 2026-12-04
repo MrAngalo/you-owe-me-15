@@ -36,6 +36,7 @@
 
         <app-image-picker
             class="card lg:sticky lg:top-26 lg:col-start-1 lg:row-span-2 lg:row-start-1"
+            (scanned)="addScanned($event)"
         />
 
         <div class="grid gap-6 lg:col-start-2">

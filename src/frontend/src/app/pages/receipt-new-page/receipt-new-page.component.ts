@@ -24,6 +24,7 @@ import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom, map } from 'rxjs';
 import { IconComponent } from '../../shared/icon/icon.component';
 import { ImagePickerComponent } from '../../shared/image-picker/image-picker.component';
+import { ScannedReceipt } from '../../shared/receipt-parser';
 import { ReceiptService } from '../../shared/receipt.service';
 import {
     DATE_PATTERN,
@@ -46,6 +47,10 @@ function parseCents(text: string): number {
         return NaN;
     }
     return Math.round(Number(value) * 100);
+}
+
+function centsToText(cents: number): string {
+    return (cents / 100).toFixed(2);
 }
 
 function receiptTotal(value: {
@@ -166,6 +171,41 @@ export class ReceiptNewPageComponent {
 
     protected removeAdjustment(index: number): void {
         this.form.controls.adjustments.removeAt(index);
+    }
+
+    // Adds what was read from the receipt image next to what is already in the form
+    protected addScanned(scan: ScannedReceipt): void {
+        const { items, adjustments } = this.form.controls;
+
+        // The empty row the form starts with would only be in the way
+        for (let i = items.length - 1; i >= 0; i--) {
+            const { description, price } = items.at(i).getRawValue();
+            if (!description.trim() && !price.trim()) {
+                items.removeAt(i);
+            }
+        }
+        for (const item of scan.items.slice(0, MAX_ITEMS - items.length)) {
+            const row = this.newItem();
+            row.setValue({
+                description: item.description,
+                price: centsToText(item.priceCents)
+            });
+            items.push(row);
+        }
+
+        // Amounts the person already typed are left alone
+        const found = {
+            Tax: scan.taxCents,
+            Tip: scan.tipCents,
+            Discount: scan.discountCents
+        };
+        for (const row of adjustments.controls) {
+            const { name, amount, fixed } = row.getRawValue();
+            const cents = fixed ? found[name as keyof typeof found] : 0;
+            if (cents && !amount.trim()) {
+                row.controls.amount.setValue(centsToText(cents));
+            }
+        }
     }
 
     // Puts the cursor in the first field of the row that was just added
