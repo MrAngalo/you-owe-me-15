@@ -39,26 +39,25 @@ function matches(pattern: RegExp): ValidatorFn {
         pattern.test(String(control.value).trim()) ? null : { pattern: true };
 }
 
-// Money as typed ("12", "$12.5", ".50") in cents, or NaN when it is not an amount
+// Plain decimal amounts ("12", "12.50", "-0.50") in cents, or NaN when invalid
 function parseCents(text: string): number {
     const value = text.trim();
     if (!MONEY_PATTERN.test(value)) {
         return NaN;
     }
-    const [dollars, fraction = ''] = value.replace('$', '').split('.');
-    return Number(dollars || '0') * 100 + Number(fraction.padEnd(2, '0'));
+    return Math.round(Number(value) * 100);
 }
 
 function receiptTotal(value: {
     items: { price: string }[];
-    adjustments: { amount: string; subtracts: boolean }[];
+    adjustments: { amount: string }[];
 }): number {
     const adjustments = value.adjustments.reduce((sum, row) => {
         const amount = parseCents(row.amount);
         if (!Number.isFinite(amount)) {
             return sum;
         }
-        return sum + (row.subtracts ? -amount : amount);
+        return sum + amount;
     }, 0);
     const items = value.items.reduce((sum, row) => {
         const price = parseCents(row.price);
@@ -89,10 +88,7 @@ export class ReceiptNewPageComponent {
     protected readonly MAX_ITEMS = MAX_ITEMS;
     protected readonly MAX_ADJUSTMENTS = MAX_ADJUSTMENTS;
 
-    /*
-     * Tax, tip and discount are there to fill in. "fixed" rows keep their name, and "subtracts"
-     * rows are taken off the total. Both are kept in the row so removing another row cannot mix them up
-     */
+    // Presets keep their names; every amount accepts either sign
     protected readonly form = this.fb.group(
         {
             name: ['', [matches(NOT_BLANK_PATTERN), Validators.maxLength(100)]],
@@ -104,7 +100,7 @@ export class ReceiptNewPageComponent {
             adjustments: this.fb.array([
                 this.newAdjustment('Tax', { fixed: true }),
                 this.newAdjustment('Tip', { fixed: true }),
-                this.newAdjustment('Discount', { fixed: true, subtracts: true })
+                this.newAdjustment('Discount', { fixed: true })
             ])
         },
         {
@@ -137,22 +133,18 @@ export class ReceiptNewPageComponent {
                 '',
                 [matches(NOT_BLANK_PATTERN), Validators.maxLength(100)]
             ],
-            price: ['', matches(MONEY_PATTERN)]
+            price: ['0.00', matches(MONEY_PATTERN)]
         });
     }
 
-    private newAdjustment(
-        name: string,
-        { fixed = false, subtracts = false } = {}
-    ) {
+    private newAdjustment(name: string, { fixed = false } = {}) {
         return this.fb.group({
             name: [
                 name,
                 [matches(NOT_BLANK_PATTERN), Validators.maxLength(100)]
             ],
-            amount: [fixed ? '0.00' : '', matches(MONEY_PATTERN)],
-            fixed: [fixed],
-            subtracts: [subtracts]
+            amount: ['0.00', matches(MONEY_PATTERN)],
+            fixed: [fixed]
         });
     }
 
@@ -250,9 +242,7 @@ export class ReceiptNewPageComponent {
                     adjustments: adjustments
                         .map((row) => ({
                             name: row.name.trim(),
-                            amountCents:
-                                parseCents(row.amount) *
-                                (row.subtracts ? -1 : 1)
+                            amountCents: parseCents(row.amount)
                         }))
                         .filter((row) => row.amountCents !== 0)
                 })

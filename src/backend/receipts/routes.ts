@@ -77,7 +77,7 @@ export function createReceiptsRouter(
 
         if (totalCents < 0) {
             res.status(400).json({
-                error: "Discounts cannot be more than the receipt"
+                error: "The receipt total cannot be negative"
             });
             return;
         }

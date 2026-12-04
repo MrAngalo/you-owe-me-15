@@ -14,5 +14,5 @@ export const NOT_BLANK_PATTERN = /\S/;
 // YYYY-MM-DD, what a date input gives
 export const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
-// Up to $9,999,999.99 as typed, with an optional dollar sign and at least one digit
-export const MONEY_PATTERN = /^(?=.*\d)\$?\d{0,7}(\.\d{0,2})?$/;
+// Signed decimal amounts within 9999999.99, with up to two decimal places
+export const MONEY_PATTERN = /^-?\d{1,7}(\.\d{1,2})?$/;
