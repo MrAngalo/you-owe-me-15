@@ -180,7 +180,7 @@
                         </div>
                     }
                 </div>
-                @if (submitted() && form.controls.items.length === 0) {
+                @if (submitted() && form.controls.items.hasError("required")) {
                     <p class="field-error mt-3">Add at least one item.</p>
                 }
                 <p class="hint mt-3">
@@ -323,7 +323,7 @@
                         >{{ total() / 100 | currency }}</strong
                     >
                 </div>
-                @if (submitted() && total() < 0) {
+                @if (submitted() && form.hasError("negativeTotal")) {
                     <p class="field-error mt-3">
                         Discounts cannot be more than the receipt.
                     </p>
