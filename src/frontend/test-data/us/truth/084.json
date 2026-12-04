@@ -1,0 +1,76 @@
+{
+    "locale": "US",
+    "merchant": "GARCIA'S MINIMART",
+    "address": "180 ELM AVE",
+    "phone": null,
+    "tax_id": null,
+    "date": "11/27/2025",
+    "time": "17:57",
+    "receipt_no": "1-25074-185",
+    "cashier": "TILL 3",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "VIC FIR ELEM EDUCAT",
+            "qty": 1,
+            "unit_price": 0.99,
+            "total": 0.99,
+            "tax_rate": 0.06,
+            "source_title": "Vic Firth Elementary Education Pack (includes SD1, M5, M14, BSB)"
+        },
+        {
+            "name": "HONEY-CA HONEY-CAN-DO 3-",
+            "qty": 1,
+            "unit_price": 0.99,
+            "total": 0.99,
+            "tax_rate": 0.06,
+            "source_title": "Honey-Can-Do 3-Tier Heavy Duty Adjustable Shelving Unit, Black"
+        },
+        {
+            "name": "CURT 11276 CLASS",
+            "qty": 2,
+            "unit_price": 3.49,
+            "total": 6.98,
+            "tax_rate": 0.06,
+            "source_title": "CURT 11276 Class 1 Trailer Hitch, 1-1/4-Inch Receiver, Compatible with Select Toyota Prius , Black"
+        },
+        {
+            "name": "BRB DRE",
+            "qty": 1,
+            "unit_price": 0.98,
+            "total": 0.98,
+            "tax_rate": 0.06,
+            "source_title": "Barbie Dreamtopia Unicorn Styling Head, 10-pieces, by Just Play"
+        },
+        {
+            "name": "UNDER ARMOUR BOYS ARM",
+            "qty": 1,
+            "unit_price": 1.29,
+            "total": 1.29,
+            "tax_rate": 0.06,
+            "source_title": "Under Armour Boys' Armour Fleece Hoodie, Steel Light Heather (035)/Black, Youth Small"
+        },
+        {
+            "name": "DLCLX PINK OVERNI",
+            "qty": 1,
+            "unit_price": 25.98,
+            "total": 25.98,
+            "tax_rate": 0.06,
+            "source_title": "Dulcolax Pink Overnight Relief Stimulant Laxative, Bisacodyl, 5 mg Comfort Coated Tablets, 25 Count"
+        }
+    ],
+    "subtotal": 37.21,
+    "taxes": [
+        {
+            "label": "TAX",
+            "rate": 0.06,
+            "amount": 2.23
+        }
+    ],
+    "tax_included": false,
+    "total": 39.44,
+    "payment": "MASTERCARD",
+    "tendered": null,
+    "change": null,
+    "loyalty": null
+}

@@ -1,0 +1,36 @@
+{
+    "locale": "US",
+    "merchant": "AGSTUM'S STORES",
+    "address": "100 5TH AVENUE",
+    "phone": null,
+    "tax_id": null,
+    "date": "11/14/2024",
+    "time": "10:56",
+    "receipt_no": "3-91014-615",
+    "cashier": "OP-04",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "TOO LATE DIE YOUNG",
+            "qty": 1,
+            "unit_price": 1.49,
+            "total": 1.49,
+            "tax_rate": 0.0725,
+            "source_title": "Too Late to Die Young (Tarde Para Morir Joven)"
+        }
+    ],
+    "subtotal": 1.49,
+    "taxes": [
+        {
+            "label": "TAX",
+            "rate": 0.0725,
+            "amount": 0.11
+        }
+    ],
+    "tax_included": false,
+    "total": 1.6,
+    "payment": "CONTACTLESS",
+    "tendered": null,
+    "change": null,
+    "loyalty": null
+}

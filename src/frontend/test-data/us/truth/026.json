@@ -1,0 +1,36 @@
+{
+    "locale": "US",
+    "merchant": "ANDERSONS'S SUPERMARKET",
+    "address": "246 MAPLE DR",
+    "phone": "+1 (751) 606-1564",
+    "tax_id": null,
+    "date": "04/06/2021",
+    "time": "11:05",
+    "receipt_no": "9-77108-582",
+    "cashier": "ANNA",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "KLEAN-ST KLEA 2-PACK QRT",
+            "qty": 1,
+            "unit_price": 99.98,
+            "total": 99.98,
+            "tax_rate": 0.06,
+            "source_title": "Klean-Strip 2-Pack Quart Easy Liquid Sander Deglosser"
+        }
+    ],
+    "subtotal": 99.98,
+    "taxes": [
+        {
+            "label": "TAX",
+            "rate": 0.06,
+            "amount": 6.0
+        }
+    ],
+    "tax_included": false,
+    "total": 105.98,
+    "payment": "MASTERCARD",
+    "tendered": null,
+    "change": null,
+    "loyalty": null
+}

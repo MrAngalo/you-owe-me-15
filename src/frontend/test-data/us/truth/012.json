@@ -1,0 +1,44 @@
+{
+    "locale": "US",
+    "merchant": "KOWALSKI'S STORES",
+    "address": "46 MAIN ST",
+    "phone": null,
+    "tax_id": null,
+    "date": "09/24/2020",
+    "time": "14:51",
+    "receipt_no": "6-53873-690",
+    "cashier": "REG 02",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "GRIP MSTR DRBL TOUGH",
+            "qty": 1,
+            "unit_price": 99.98,
+            "total": 99.98,
+            "tax_rate": 0.0725,
+            "source_title": "GRIP MASTER Durable Tough Natural Rubber Doormats, 29x17 Size, Waterproof Boots Scraper Mats, Heavy Duty Indoor Outdoor"
+        },
+        {
+            "name": "MEETING PRGRSS NOT",
+            "qty": 1,
+            "unit_price": 11.98,
+            "total": 11.98,
+            "tax_rate": 0.0725,
+            "source_title": "Meeting in Progress, Do Not Disturb Door Hanger Sign, 8 Pack Double Sided 3.5 x 8.7 inches PVC Plastic Perfect for Offic"
+        }
+    ],
+    "subtotal": 111.96,
+    "taxes": [
+        {
+            "label": "TAX",
+            "rate": 0.0725,
+            "amount": 8.12
+        }
+    ],
+    "tax_included": false,
+    "total": 120.08,
+    "payment": "AMEX",
+    "tendered": null,
+    "change": null,
+    "loyalty": null
+}

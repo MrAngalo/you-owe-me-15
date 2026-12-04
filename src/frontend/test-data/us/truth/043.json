@@ -1,0 +1,68 @@
+{
+    "locale": "US",
+    "merchant": "AESACKIR'S SUPERMARKET",
+    "address": "116 MAIN ST",
+    "phone": "+1 (861) 469-3821",
+    "tax_id": null,
+    "date": "06/06/2021",
+    "time": "11:47",
+    "receipt_no": "2-68759-349",
+    "cashier": "TILL 3",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "WEESPROU WSPRT BABY WRAP",
+            "qty": 1,
+            "unit_price": 2.99,
+            "total": 2.99,
+            "tax_rate": 0.0825,
+            "source_title": "WeeSprout Baby Wrap Carrier - Perfect Baby Carrier Wrap Sling for Newborn and Infant, Enhances Baby Bonding, Soft and Br"
+        },
+        {
+            "name": "SAGA VOLUME",
+            "qty": 3,
+            "unit_price": 1.99,
+            "total": 5.97,
+            "tax_rate": 0.0825,
+            "source_title": "Saga Volume 6 (Saga, 6)"
+        },
+        {
+            "name": "LEICK CHAIR SIDE END TBL",
+            "qty": 1,
+            "unit_price": 4.98,
+            "total": 4.98,
+            "tax_rate": 0.0825,
+            "source_title": "Leick Chair Side End Table, Slate Finish"
+        },
+        {
+            "name": "COOHO WMN ONE PIECE",
+            "qty": 1,
+            "unit_price": 6.98,
+            "total": 6.98,
+            "tax_rate": 0.0825,
+            "source_title": "Coohole Women's One Piece Sexy American Flag Beach Swimwear Monokini Bikini (M, Red)"
+        },
+        {
+            "name": "SONG INDIA TEMP",
+            "qty": 1,
+            "unit_price": 0.49,
+            "total": 0.49,
+            "tax_rate": 0.0825,
+            "source_title": "India Temple Incense - Song of India - 120 Stick Large Box"
+        }
+    ],
+    "subtotal": 21.41,
+    "taxes": [
+        {
+            "label": "TAX",
+            "rate": 0.0825,
+            "amount": 1.77
+        }
+    ],
+    "tax_included": false,
+    "total": 23.18,
+    "payment": "VISA DEBIT",
+    "tendered": null,
+    "change": null,
+    "loyalty": null
+}

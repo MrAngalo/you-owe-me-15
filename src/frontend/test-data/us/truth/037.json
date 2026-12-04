@@ -1,0 +1,60 @@
+{
+    "locale": "US",
+    "merchant": "BROWN'S SUPERMARKET",
+    "address": "236 5TH AVENUE",
+    "phone": "+1 (624) 529-3663",
+    "tax_id": null,
+    "date": "02/09/2023",
+    "time": "19:45",
+    "receipt_no": "3-98869-170",
+    "cashier": "OP-04",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "TRAHOME GOLD WALL DCL",
+            "qty": 1,
+            "unit_price": 49.99,
+            "total": 49.99,
+            "tax_rate": 0.04,
+            "source_title": "Gold Wall Decal Dots (200 Decals) Posh Dots Metallic Gold Circle Stickers Baby Nursery Kids Room Trendy Cute Fun Vinyl R"
+        },
+        {
+            "name": "ST. OUR FINAL INV",
+            "qty": 1,
+            "unit_price": 0.49,
+            "total": 0.49,
+            "tax_rate": 0.04,
+            "source_title": "Our Final Invention"
+        },
+        {
+            "name": "MORTAL KMBT LGNDS SCORPI",
+            "qty": 1,
+            "unit_price": 12.99,
+            "total": 12.99,
+            "tax_rate": 0.04,
+            "source_title": "Mortal Kombat Legends: Scorpion\u2019s Revenge"
+        },
+        {
+            "name": "EAGLE INTERNATIONAL NAVI",
+            "qty": 1,
+            "unit_price": 9.99,
+            "total": 9.99,
+            "tax_rate": 0.04,
+            "source_title": "International Navistar 3800 4600 4700 4800 4900 Series Heavy Duty Truck Radiator (Copper/Brass Unit)"
+        }
+    ],
+    "subtotal": 73.46,
+    "taxes": [
+        {
+            "label": "TAX 4%",
+            "rate": 0.04,
+            "amount": 2.94
+        }
+    ],
+    "tax_included": false,
+    "total": 76.4,
+    "payment": "VISA DEBIT",
+    "tendered": null,
+    "change": null,
+    "loyalty": null
+}

@@ -1,0 +1,60 @@
+{
+    "locale": "US",
+    "merchant": "BROWN CORNER SHOP",
+    "address": "72 MAPLE DR",
+    "phone": "+1 (724) 395-4545",
+    "tax_id": null,
+    "date": "02/16/2024",
+    "time": "15:34",
+    "receipt_no": "2-11762-380",
+    "cashier": "TILL 3",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "TOPC BIKE KICKS",
+            "qty": 2,
+            "unit_price": 0.99,
+            "total": 1.98,
+            "tax_rate": 0.06,
+            "source_title": "TOPCABIN Bike Kickstand,Child Bicycle Kickstand Single-Side Stand Folding Bicycle Stand Support Rear Mount for 12 14 16"
+        },
+        {
+            "name": "WILTON BAKIN CUPS ELEGAN",
+            "qty": 1,
+            "unit_price": 1.29,
+            "total": 1.29,
+            "tax_rate": 0.06,
+            "source_title": "Wilton Baking Cups, Elegance, 150 ct"
+        },
+        {
+            "name": "MVE SHO WOMEN",
+            "qty": 1,
+            "unit_price": 19.99,
+            "total": 19.99,
+            "tax_rate": 0.06,
+            "source_title": "MVE Shoes Women's Block Heel Lace Up Side Zipper Ankle Boots,Second Black ISU 7.5"
+        },
+        {
+            "name": "LIFTWARE LVL FORK",
+            "qty": 1,
+            "unit_price": 19.99,
+            "total": 19.99,
+            "tax_rate": 0.06,
+            "source_title": "Liftware Level Fork Attachment"
+        }
+    ],
+    "subtotal": 43.25,
+    "taxes": [
+        {
+            "label": "TAX",
+            "rate": 0.06,
+            "amount": 2.59
+        }
+    ],
+    "tax_included": false,
+    "total": 45.84,
+    "payment": "MASTERCARD",
+    "tendered": null,
+    "change": null,
+    "loyalty": null
+}

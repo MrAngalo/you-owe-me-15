@@ -1,0 +1,68 @@
+{
+    "locale": "US",
+    "merchant": "CUSVUEVI'S MARKET",
+    "address": "269 BROADWAY",
+    "phone": "+1 (937) 807-6632",
+    "tax_id": null,
+    "date": "11/18/2024",
+    "time": "21:05",
+    "receipt_no": "6-86940-439",
+    "cashier": "TILL 3",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "DJI OSMO",
+            "qty": 1,
+            "unit_price": 14.99,
+            "total": 14.99,
+            "tax_rate": 0.04,
+            "source_title": "DJI Osmo Mobile 3 Combo"
+        },
+        {
+            "name": "CHALA MINI CRSS-BDY MESS",
+            "qty": 1,
+            "unit_price": 9.99,
+            "total": 9.99,
+            "tax_rate": 0.04,
+            "source_title": "Chala Mini Cross-body Messenger Bag (Slim Cat Purple)"
+        },
+        {
+            "name": "MUMTOP 26 INCH HEIG",
+            "qty": 2,
+            "unit_price": 9.99,
+            "total": 19.98,
+            "tax_rate": 0.04,
+            "source_title": "MUMTOP 26 Inch Height Glass Bird Bath Garden Outdoor Birdbaths Birdfeeder with Metal Stake Pink"
+        },
+        {
+            "name": "BROOKLYN BOT FRA COCONUT",
+            "qty": 1,
+            "unit_price": 1.49,
+            "total": 1.49,
+            "tax_rate": 0.04,
+            "source_title": "Brooklyn Botany Fractionated Coconut Oil for Skin and Hair \u2013 100% Pure and Natural - Carrier Oil for Essential Oils, Aro"
+        },
+        {
+            "name": "GOSCOPE MAVIC AIR CASE",
+            "qty": 1,
+            "unit_price": 1.99,
+            "total": 1.99,
+            "tax_rate": 0.04,
+            "source_title": "GoScope Mavic AIR GO CASE {DRONEGEAR Edition} Compact Hardshell case DJI Mavic AIR Body, Controller, & 3 Spare Batteries"
+        }
+    ],
+    "subtotal": 48.44,
+    "taxes": [
+        {
+            "label": "TAX",
+            "rate": 0.04,
+            "amount": 1.94
+        }
+    ],
+    "tax_included": false,
+    "total": 50.38,
+    "payment": "CASH",
+    "tendered": 55.0,
+    "change": 4.62,
+    "loyalty": null
+}

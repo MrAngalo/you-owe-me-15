@@ -1,0 +1,44 @@
+{
+    "locale": "US",
+    "merchant": "EZ MARKET",
+    "address": "205 OAK BLVD",
+    "phone": "+1 (917) 336-9865",
+    "tax_id": null,
+    "date": "12/06/2022",
+    "time": "15:55",
+    "receipt_no": "8-60670-663",
+    "cashier": "REG 02",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "BOVEKEEY 70 94WH 0A36303",
+            "qty": 1,
+            "unit_price": 1.99,
+            "total": 1.99,
+            "tax_rate": 0.0825,
+            "source_title": "70++ 94Wh 0A36303 Laptop Battery Compatible with Lenovo ThinkPad T430 T420 T410 T530 T520 T510 W530 W520 W510 L430 L420"
+        },
+        {
+            "name": "SKINOMI BLCK CARBON FIBE",
+            "qty": 1,
+            "unit_price": 5.98,
+            "total": 5.98,
+            "tax_rate": 0.0825,
+            "source_title": "Skinomi Black Carbon Fiber Full Body Skin Compatible with Razer Blade Stealth (RZ09-0168, 12.5 inch)(Full Coverage) Tech"
+        }
+    ],
+    "subtotal": 7.97,
+    "taxes": [
+        {
+            "label": "TAX",
+            "rate": 0.0825,
+            "amount": 0.66
+        }
+    ],
+    "tax_included": false,
+    "total": 8.63,
+    "payment": "APPLE PAY",
+    "tendered": null,
+    "change": null,
+    "loyalty": null
+}

@@ -1,0 +1,68 @@
+{
+    "locale": "US",
+    "merchant": "WEBER'S CORNER SHOP",
+    "address": "103 ELM AVE",
+    "phone": "+1 (357) 952-9860",
+    "tax_id": null,
+    "date": "11/23/2019",
+    "time": "07:13",
+    "receipt_no": "6-97928-197",
+    "cashier": "MIKE",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "IDESIGN CADE SLIM BTHRM",
+            "qty": 1,
+            "unit_price": 14.99,
+            "total": 14.99,
+            "tax_rate": 0.06,
+            "source_title": "iDesign Cade Slim Bathroom Trash Can, for Bedroom, Kitchen, Office, Waste, Matte Black"
+        },
+        {
+            "name": "BTHRM VANITY GLSS STOR",
+            "qty": 1,
+            "unit_price": 4.99,
+            "total": 4.99,
+            "tax_rate": 0.06,
+            "source_title": "Bathroom Vanity Glass Storage Organizer Holder Canister Apothecary Jars for Cotton Swabs, Rounds, Balls, Qtips,Makeup Sp"
+        },
+        {
+            "name": "CITIZEN ECO-DR CORSO",
+            "qty": 1,
+            "unit_price": 0.79,
+            "total": 0.79,
+            "tax_rate": 0.06,
+            "source_title": "Citizen Eco-Drive Corso Quartz Mens Watch, Stainless Steel with Leather strap, Classic, Black (Model: AW1236-03A)"
+        },
+        {
+            "name": "HEALTHLL BICYC HANDLEBAR",
+            "qty": 2,
+            "unit_price": 2.49,
+            "total": 4.98,
+            "tax_rate": 0.06,
+            "source_title": "HEALTHLL Bicycle Handlebar Extended Bracket Bike Headlight Mount Bar Computer Holder Lantern Lamp Support Rack Alloy Fib"
+        },
+        {
+            "name": "CORSAIR CRBD SPEC",
+            "qty": 1,
+            "unit_price": 1.49,
+            "total": 1.49,
+            "tax_rate": 0.06,
+            "source_title": "CORSAIR CARBIDE SPEC-06 RGB Mid-Tower Gaming Case, Tempered Glass- Black"
+        }
+    ],
+    "subtotal": 27.24,
+    "taxes": [
+        {
+            "label": "TAX",
+            "rate": 0.06,
+            "amount": 1.63
+        }
+    ],
+    "tax_included": false,
+    "total": 28.87,
+    "payment": "VISA DEBIT",
+    "tendered": null,
+    "change": null,
+    "loyalty": null
+}

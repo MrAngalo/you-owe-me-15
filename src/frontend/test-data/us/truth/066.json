@@ -1,0 +1,60 @@
+{
+    "locale": "US",
+    "merchant": "LARSEN'S SUPERMARKET",
+    "address": "296 MAIN ST",
+    "phone": null,
+    "tax_id": null,
+    "date": "03/07/2021",
+    "time": "08:25",
+    "receipt_no": "1-63290-260",
+    "cashier": "OP-04",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "ABIDE WITH NOVEL",
+            "qty": 1,
+            "unit_price": 59.98,
+            "total": 59.98,
+            "tax_rate": 0.095,
+            "source_title": "Abide with Me: A Novel"
+        },
+        {
+            "name": "RST-LM HDLCA WIPE",
+            "qty": 1,
+            "unit_price": 1.99,
+            "total": 1.99,
+            "tax_rate": 0.095,
+            "source_title": "Rust-Oleum HDLCAL Wipe New Headlight Restore, 0.5 FL OZ"
+        },
+        {
+            "name": "OFM ESS CLLCTN",
+            "qty": 1,
+            "unit_price": 59.98,
+            "total": 59.98,
+            "tax_rate": 0.095,
+            "source_title": "OFM ESS Collection Bonded Leather Executive Armless Guest Chair with Wooden Legs, in Black (ESS-9020-BLK)"
+        },
+        {
+            "name": "MILOO PREMIU HEAT REFLEC",
+            "qty": 1,
+            "unit_price": 0.99,
+            "total": 0.99,
+            "tax_rate": 0.095,
+            "source_title": "Premium Heat Reflective Insulation Roll (12\" x 50') with Foam Core- Reflective Aluminum Insulation Roll with Foam for Wa"
+        }
+    ],
+    "subtotal": 122.94,
+    "taxes": [
+        {
+            "label": "TAX 9.5%",
+            "rate": 0.095,
+            "amount": 11.68
+        }
+    ],
+    "tax_included": false,
+    "total": 134.62,
+    "payment": "VISA DEBIT",
+    "tendered": null,
+    "change": null,
+    "loyalty": "LOYALTY PTS +66"
+}

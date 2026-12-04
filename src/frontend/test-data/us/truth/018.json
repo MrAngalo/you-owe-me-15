@@ -1,0 +1,60 @@
+{
+    "locale": "US",
+    "merchant": "LARSEN'S MARKET",
+    "address": "35 BROADWAY",
+    "phone": "+1 (607) 947-2450",
+    "tax_id": null,
+    "date": "08/10/2020",
+    "time": "21:24",
+    "receipt_no": "9-18514-724",
+    "cashier": "J.SMITH",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "HARLEY-D HARLEY-DAVIDSON",
+            "qty": 1,
+            "unit_price": 9.99,
+            "total": 9.99,
+            "tax_rate": 0.06,
+            "source_title": "Harley-Davidson Women's Belhaven Knee-High Motorcycle Boots. D87082 (Black 7.5)"
+        },
+        {
+            "name": "DESTI 2 DSTNY",
+            "qty": 1,
+            "unit_price": 49.98,
+            "total": 49.98,
+            "tax_rate": 0.06,
+            "source_title": "Destiny 2: Destiny 2 - 3000 (+500 BONUS) Destiny 2 Silver - PS4 [Digital Code]"
+        },
+        {
+            "name": "HONEY BASEM",
+            "qty": 1,
+            "unit_price": 1.99,
+            "total": 1.99,
+            "tax_rate": 0.06,
+            "source_title": "Honeywell Basement & Large Room Up to 4000 Sq. Ft, TP70AWKN Smart Wi-Fi Energy Star Dehumidifier, 70 Pint, White"
+        },
+        {
+            "name": "LASERMAX CENTERFIRE LASE",
+            "qty": 1,
+            "unit_price": 1.99,
+            "total": 1.99,
+            "tax_rate": 0.06,
+            "source_title": "LaserMax Centerfire Laser (Red) Sight For Shield Compatible with S&W Shield 9mm/.40"
+        }
+    ],
+    "subtotal": 63.95,
+    "taxes": [
+        {
+            "label": "TAX",
+            "rate": 0.06,
+            "amount": 3.84
+        }
+    ],
+    "tax_included": false,
+    "total": 67.79,
+    "payment": "CONTACTLESS",
+    "tendered": null,
+    "change": null,
+    "loyalty": null
+}

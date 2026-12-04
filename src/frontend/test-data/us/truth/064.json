@@ -1,0 +1,76 @@
+{
+    "locale": "US",
+    "merchant": "EZORKAS'S TRADING",
+    "address": "32 MAIN ST",
+    "phone": null,
+    "tax_id": null,
+    "date": "06/10/2023",
+    "time": "17:44",
+    "receipt_no": "7-55335-481",
+    "cashier": "J.SMITH",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "DEWALT 20V",
+            "qty": 3,
+            "unit_price": 99.98,
+            "total": 299.94,
+            "tax_rate": 0.0725,
+            "source_title": "DEWALT 20V MAX Cordless Grease Gun (DCGG571M1)"
+        },
+        {
+            "name": "AZ FLAG HUNG",
+            "qty": 1,
+            "unit_price": 2.58,
+            "total": 2.58,
+            "tax_rate": 0.0725,
+            "source_title": "AZ FLAG Hungary Coat of arms Table Flag 5'' x 8'' - Hungarian Desk Flag 21 x 14 cm - Black Plastic Stick and Base"
+        },
+        {
+            "name": "POPHYLIS PER IMAG WRAP",
+            "qty": 1,
+            "unit_price": 1.29,
+            "total": 1.29,
+            "tax_rate": 0.0725,
+            "source_title": "Pophylis Personalized Imagine Wrap Ring Hand Stamped Peace Symbol Adjustable Band Inspire Motivation Gifts"
+        },
+        {
+            "name": "K. JACQ WOMEN DRT",
+            "qty": 2,
+            "unit_price": 0.99,
+            "total": 1.98,
+            "tax_rate": 0.0725,
+            "source_title": "K. Jacques Women's Diorite Thong Wedges, Velours Sultan, Tan, 5 Medium US"
+        },
+        {
+            "name": "THE WIN WTHT PTCHNG",
+            "qty": 1,
+            "unit_price": 4.99,
+            "total": 4.99,
+            "tax_rate": 0.0725,
+            "source_title": "The Win Without Pitching Manifesto"
+        },
+        {
+            "name": "CONTROLLER CHAR",
+            "qty": 1,
+            "unit_price": 12.99,
+            "total": 12.99,
+            "tax_rate": 0.0725,
+            "source_title": "Controller Charger for Switch, 4 in 1 Switch Joy Con Charger with Charging Indicator and Type C Charging Cable"
+        }
+    ],
+    "subtotal": 323.77,
+    "taxes": [
+        {
+            "label": "TAX",
+            "rate": 0.0725,
+            "amount": 23.47
+        }
+    ],
+    "tax_included": false,
+    "total": 347.24,
+    "payment": "CASH",
+    "tendered": 350.0,
+    "change": 2.76,
+    "loyalty": null
+}

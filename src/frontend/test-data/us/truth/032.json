@@ -1,0 +1,132 @@
+{
+    "locale": "US",
+    "merchant": "BROWN SUPERMARKET",
+    "address": "47 OAK BLVD",
+    "phone": "+1 (961) 555-9040",
+    "tax_id": null,
+    "date": "01/01/2021",
+    "time": "21:34",
+    "receipt_no": "8-73445-511",
+    "cashier": "OP-04",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "STREAMLI STRMLGHT TLR-3",
+            "qty": 1,
+            "unit_price": 3.49,
+            "total": 3.49,
+            "tax_rate": 0.04,
+            "source_title": "STREAMLIGHT TLR-3 Ups Conversion Kit"
+        },
+        {
+            "name": "UNIKEEP FAMILY HSTRY REC",
+            "qty": 1,
+            "unit_price": 1.29,
+            "total": 1.29,
+            "tax_rate": 0.04,
+            "source_title": "UniKeep Family History Records Organizer and Binder"
+        },
+        {
+            "name": "THERM-A-REST LITE ORIGIN",
+            "qty": 1,
+            "unit_price": 99.98,
+            "total": 99.98,
+            "tax_rate": 0.04,
+            "source_title": "Therm-a-Rest Z Lite Original Ultralight Foam Camping Pad, Model Number: 040818023020"
+        },
+        {
+            "name": "WARNER IMAGI JOHN LENNON",
+            "qty": 1,
+            "unit_price": 1.49,
+            "total": 1.49,
+            "tax_rate": 0.04,
+            "source_title": "Imagine; John Lennon Deluxe Edition DVD"
+        },
+        {
+            "name": "THE PNRS THE HER",
+            "qty": 1,
+            "unit_price": 1.99,
+            "total": 1.99,
+            "tax_rate": 0.04,
+            "source_title": "The Pioneers: The Heroic Story of the Settlers Who Brought the American Ideal West"
+        },
+        {
+            "name": "VIOLET LINEN LUXURIOUS D",
+            "qty": 1,
+            "unit_price": 6.98,
+            "total": 6.98,
+            "tax_rate": 0.04,
+            "source_title": "Violet Linen Luxurious Damask Crocodile Design Tablecloths, 70\" x 108\", White"
+        },
+        {
+            "name": "THE WIND THE WILLO",
+            "qty": 1,
+            "unit_price": 4.98,
+            "total": 4.98,
+            "tax_rate": 0.04,
+            "source_title": "The Wind in the Willows"
+        },
+        {
+            "name": "TATTU R-LINE 11. 1300MAH",
+            "qty": 1,
+            "unit_price": 12.99,
+            "total": 12.99,
+            "tax_rate": 0.04,
+            "source_title": "Tattu R-Line 11.1V 1300mAh 75C 3S LiPo Battery Pack with XT60 Plug for FPV Racing"
+        },
+        {
+            "name": "OFOOT WMNS CMFRTBL",
+            "qty": 1,
+            "unit_price": 7.99,
+            "total": 7.99,
+            "tax_rate": 0.04,
+            "source_title": "ofoot Womens Comfortable House Bedroom Slippers Soft Knit Fleece Fur Lined Non Slip Rubber Sole Indoor Outdoor Red/Black"
+        },
+        {
+            "name": "KEY LANYA FOR",
+            "qty": 1,
+            "unit_price": 12.99,
+            "total": 12.99,
+            "tax_rate": 0.04,
+            "source_title": "Key Lanyard for Men, 2 Pack Breakaway White Black Purple Keychain Lanyard Sport Badge ID Holder Phone Wallet Whistle Lan"
+        },
+        {
+            "name": "YES TOMAT DETOXIFYING",
+            "qty": 1,
+            "unit_price": 14.99,
+            "total": 14.99,
+            "tax_rate": 0.04,
+            "source_title": "Yes To Tomatoes detoxifying charcoal acne spot treatment for clear skin, 0.5 Fl Oz"
+        },
+        {
+            "name": "PAZALOR KTCHN SHEA 2-PAC",
+            "qty": 2,
+            "unit_price": 12.99,
+            "total": 25.98,
+            "tax_rate": 0.04,
+            "source_title": "Kitchen Shears,2-Pack Kitchen Scissors Heavy Duty Meat Scissors, Dishwasher Safe Cooking Scissors, Multipurpose Stainles"
+        },
+        {
+            "name": "MAKEMECH MAKEMECHIC WOM",
+            "qty": 1,
+            "unit_price": 0.98,
+            "total": 0.98,
+            "tax_rate": 0.04,
+            "source_title": "MakeMeChic Women's Boho Maxi Short Sleeve Split Pockets Tie Dye Long Dress White Solid M"
+        }
+    ],
+    "subtotal": 196.12,
+    "taxes": [
+        {
+            "label": "TAX",
+            "rate": 0.04,
+            "amount": 7.84
+        }
+    ],
+    "tax_included": false,
+    "total": 203.96,
+    "payment": "AMEX",
+    "tendered": null,
+    "change": null,
+    "loyalty": null
+}

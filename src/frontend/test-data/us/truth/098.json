@@ -1,0 +1,52 @@
+{
+    "locale": "US",
+    "merchant": "KOWALSKI MARKET",
+    "address": "33 MAIN ST",
+    "phone": "+1 (824) 270-9094",
+    "tax_id": null,
+    "date": "07/19/2025",
+    "time": "17:21",
+    "receipt_no": "5-13607-273",
+    "cashier": "MIKE",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "FFF WRKT OTFTS",
+            "qty": 1,
+            "unit_price": 3.49,
+            "total": 3.49,
+            "tax_rate": 0.06,
+            "source_title": "FAFOFA Workout Outfits for Women 2 Piece Ribbed Seamless Crop Tank High Waist Yoga Leggings Sets Light Blue L"
+        },
+        {
+            "name": "TRAHOME GOLD WALL DECA D",
+            "qty": 1,
+            "unit_price": 24.99,
+            "total": 24.99,
+            "tax_rate": 0.06,
+            "source_title": "Gold Wall Decal Dots (200 Decals) Posh Dots Metallic Gold Circle Stickers Baby Nursery Kids Room Trendy Cute Fun Vinyl R"
+        },
+        {
+            "name": "AV AUTO CUP HLDR",
+            "qty": 1,
+            "unit_price": 4.99,
+            "total": 4.99,
+            "tax_rate": 0.06,
+            "source_title": "Auovo Auto Cup Holder Inserts Coaster Fit for 2018 -2022 Wrangler JL JLU 2020-2022 Gladiator JT Cup Mat Pad Interior Dec"
+        }
+    ],
+    "subtotal": 33.47,
+    "taxes": [
+        {
+            "label": "TAX",
+            "rate": 0.06,
+            "amount": 2.01
+        }
+    ],
+    "tax_included": false,
+    "total": 35.48,
+    "payment": "MASTERCARD",
+    "tendered": null,
+    "change": null,
+    "loyalty": null
+}

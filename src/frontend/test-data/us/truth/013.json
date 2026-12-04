@@ -1,0 +1,68 @@
+{
+    "locale": "US",
+    "merchant": "BROWN'S TRADING",
+    "address": "252 5TH AVENUE",
+    "phone": null,
+    "tax_id": null,
+    "date": "03/04/2024",
+    "time": "19:36",
+    "receipt_no": "2-89652-635",
+    "cashier": "OP-04",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "EDIGITAL SONY HAN FDR-X7",
+            "qty": 1,
+            "unit_price": 9.98,
+            "total": 9.98,
+            "tax_rate": 0.095,
+            "source_title": "Sony Handycam FDR-AX700 4K HD Video Camera Camcorder + Extra Battery and Charger + 3 Piece Filter Kit + Wide Angle Lens"
+        },
+        {
+            "name": "MY EMPRSS PRSS NAILS SAL",
+            "qty": 1,
+            "unit_price": 7.99,
+            "total": 7.99,
+            "tax_rate": 0.095,
+            "source_title": "My Empress Press On Nails Salon Acrylic Nail Kit-24 Pcs Nail Tips Coffin Ballerina Fake Nails Tips-Press On Nails For Wo"
+        },
+        {
+            "name": "MARVEL STDS THE",
+            "qty": 2,
+            "unit_price": 19.99,
+            "total": 39.98,
+            "tax_rate": 0.095,
+            "source_title": "Marvel Studios: The First Ten Years Thor: The Dark World Thor and Sif"
+        },
+        {
+            "name": "BLAUPUNK BLPNKT 6 8-NCH",
+            "qty": 1,
+            "unit_price": 1.49,
+            "total": 1.49,
+            "tax_rate": 0.095,
+            "source_title": "Blaupunkt 6 x 8-Inch 300W 4-Way Coaxial Car Audio Speaker, Set of 2"
+        },
+        {
+            "name": "MOCOTONO MEN SHRT",
+            "qty": 1,
+            "unit_price": 3.49,
+            "total": 3.49,
+            "tax_rate": 0.095,
+            "source_title": "Men's Short Sleeve Oxford Button Down Casual Shirt (Small, Navy)"
+        }
+    ],
+    "subtotal": 62.93,
+    "taxes": [
+        {
+            "label": "TAX",
+            "rate": 0.095,
+            "amount": 5.98
+        }
+    ],
+    "tax_included": false,
+    "total": 68.91,
+    "payment": "AMEX",
+    "tendered": null,
+    "change": null,
+    "loyalty": null
+}

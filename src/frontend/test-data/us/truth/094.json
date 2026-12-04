@@ -1,0 +1,68 @@
+{
+    "locale": "US",
+    "merchant": "DECORIGHT'S MARKET",
+    "address": "260 5TH AVENUE",
+    "phone": null,
+    "tax_id": null,
+    "date": "10/09/2020",
+    "time": "14:10",
+    "receipt_no": "8-75711-695",
+    "cashier": "MIKE",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "ZEPHYR SUPE SHI POLISHIN",
+            "qty": 1,
+            "unit_price": 7.99,
+            "total": 7.99,
+            "tax_rate": 0.04,
+            "source_title": "Zephyr Super Shine X Polishing Kit"
+        },
+        {
+            "name": "GARMIN FEN 6 MULTI",
+            "qty": 1,
+            "unit_price": 1.99,
+            "total": 1.99,
+            "tax_rate": 0.04,
+            "source_title": "Garmin Fenix 6 Multisport GPS Smartwatch (47mm, Silver/Black Band) with Charging Stand and Microfiber Cloth"
+        },
+        {
+            "name": "90 SETS",
+            "qty": 1,
+            "unit_price": 29.99,
+            "total": 29.99,
+            "tax_rate": 0.04,
+            "source_title": "90 Sets 18 Colors A7 Invitation Envelopes Peel & Press 5x7 Greeting Cards Envelopes Self Seal and Blank 5x7 Cardstock Fl"
+        },
+        {
+            "name": "MILIBOO MTT609A HVY DUTY",
+            "qty": 1,
+            "unit_price": 3.98,
+            "total": 3.98,
+            "tax_rate": 0.04,
+            "source_title": "miliboo MTT609A Heavy Duty Aluminum Fluid Head Camera Video Tripod for Camcorder/DSLR Professional Monopod Tripod Stand"
+        },
+        {
+            "name": "WILBAR MEADOWS REPR",
+            "qty": 1,
+            "unit_price": 14.99,
+            "total": 14.99,
+            "tax_rate": 0.04,
+            "source_title": "Meadows Reprieve 24' Round AboveGround Swimming Pool|52\" Height|Resin Protected Steel-Sided Walls|Includes 25 Gauge Over"
+        }
+    ],
+    "subtotal": 58.94,
+    "taxes": [
+        {
+            "label": "TAX",
+            "rate": 0.04,
+            "amount": 2.36
+        }
+    ],
+    "tax_included": false,
+    "total": 61.3,
+    "payment": "CASH",
+    "tendered": 65.0,
+    "change": 3.7,
+    "loyalty": null
+}

@@ -1,0 +1,132 @@
+{
+    "locale": "US",
+    "merchant": "GARCIA'S MINIMART",
+    "address": "287 5TH AVENUE",
+    "phone": "+1 (358) 642-8912",
+    "tax_id": null,
+    "date": "09/09/2019",
+    "time": "20:43",
+    "receipt_no": "3-53109-142",
+    "cashier": "OP-04",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "IMAGE SAGA VOLUME 6 SAGA",
+            "qty": 1,
+            "unit_price": 49.99,
+            "total": 49.99,
+            "tax_rate": 0.0825,
+            "source_title": "Saga Volume 6 (Saga, 6)"
+        },
+        {
+            "name": "ASUS VG278QR",
+            "qty": 2,
+            "unit_price": 49.99,
+            "total": 99.98,
+            "tax_rate": 0.0825,
+            "source_title": "ASUS VG278QR 27\u201d Gaming Monitor, 1080P Full HD, 165Hz (Supports 144Hz), G-SYNC Compatible, 0.5ms, Extreme Low Motion Blu"
+        },
+        {
+            "name": "FEATHER STTCH 4 PIE SHEE",
+            "qty": 1,
+            "unit_price": 29.99,
+            "total": 29.99,
+            "tax_rate": 0.0825,
+            "source_title": "Feather & Stitch 4 Piece Sheet Set 100% Cotton Sheets 650 Thread Count 18 Inch Deep Pocket Soft Solid Bedding Luxury Fla"
+        },
+        {
+            "name": "TYNDALE DEFYI JIH THE",
+            "qty": 1,
+            "unit_price": 0.49,
+            "total": 0.49,
+            "tax_rate": 0.0825,
+            "source_title": "Defying Jihad: The Dramatic True Story of a Woman Who Volunteered to Kill Infidels--and Then Faced Death for Becoming On"
+        },
+        {
+            "name": "AUDIBLE JAWS",
+            "qty": 1,
+            "unit_price": 2.49,
+            "total": 2.49,
+            "tax_rate": 0.0825,
+            "source_title": "Jaws"
+        },
+        {
+            "name": "FARBOA 4STS BED HNGS",
+            "qty": 1,
+            "unit_price": 24.99,
+            "total": 24.99,
+            "tax_rate": 0.0825,
+            "source_title": "FarBoat 4Sets Bed Hinges Bed Rail Brackets 3.4\" Double Hooks Heavy Duty Iron Replacement Part for Bed Frames Headboard F"
+        },
+        {
+            "name": "JACOB HOT SHOT MEN CAMO",
+            "qty": 1,
+            "unit_price": 4.99,
+            "total": 4.99,
+            "tax_rate": 0.0825,
+            "source_title": "Hot Shot Men\u2019s Camo Reversible Wolf Balaclava \u2013 Realtree Edge/Blaze Orange Hunting Facemask Outdoor"
+        },
+        {
+            "name": "KVFA SLR LAMP",
+            "qty": 1,
+            "unit_price": 2.58,
+            "total": 2.58,
+            "tax_rate": 0.0825,
+            "source_title": "m\u00b7kvfa Solar Lamp Column Head Light Outdoor Waterproof Decorative Courtyard White 1LED for Wood Fence Posts Pathway, Dec"
+        },
+        {
+            "name": "NAMOFA PRSNLZD LOVE YOU",
+            "qty": 1,
+            "unit_price": 99.98,
+            "total": 99.98,
+            "tax_rate": 0.0825,
+            "source_title": "Namofactur Personalized I Love You Photo Picture Frame 4\" x 6\" \u2013 Engraved Keepsake And Unique Gift For Any Couple To Cap"
+        },
+        {
+            "name": "SET LRG",
+            "qty": 1,
+            "unit_price": 0.49,
+            "total": 0.49,
+            "tax_rate": 0.0825,
+            "source_title": "HC Set: Large 4.6lb 9.75\" Orthoceras Fossilized Cephalopod Standing Tower Nautiloid Squid Chambered Fossil Seashell Coll"
+        },
+        {
+            "name": "X-MEN BLUE 26 LEG",
+            "qty": 1,
+            "unit_price": 29.99,
+            "total": 29.99,
+            "tax_rate": 0.0825,
+            "source_title": "X-MEN BLUE #26 LEG"
+        },
+        {
+            "name": "SISER GLIT 20 BLACK",
+            "qty": 1,
+            "unit_price": 2.49,
+            "total": 2.49,
+            "tax_rate": 0.0825,
+            "source_title": "Siser Glitter 20\" (Black)"
+        },
+        {
+            "name": "JESSICA SIMPSON WOM RBKH",
+            "qty": 1,
+            "unit_price": 7.99,
+            "total": 7.99,
+            "tax_rate": 0.0825,
+            "source_title": "Jessica Simpson Women's Rebekah Ankle Boot, Porcini, 8.5 M US"
+        }
+    ],
+    "subtotal": 356.44,
+    "taxes": [
+        {
+            "label": "TAX",
+            "rate": 0.0825,
+            "amount": 29.41
+        }
+    ],
+    "tax_included": false,
+    "total": 385.85,
+    "payment": "APPLE PAY",
+    "tendered": null,
+    "change": null,
+    "loyalty": null
+}

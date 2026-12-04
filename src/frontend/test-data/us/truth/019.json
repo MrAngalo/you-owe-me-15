@@ -1,0 +1,44 @@
+{
+    "locale": "US",
+    "merchant": "KOWALSKI'S CORNER SHOP",
+    "address": "117 MAIN ST",
+    "phone": null,
+    "tax_id": null,
+    "date": "02/14/2019",
+    "time": "07:48",
+    "receipt_no": "8-40891-906",
+    "cashier": "MIKE",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "ZZJDSL 8X10 NATURAL WOOD",
+            "qty": 1,
+            "unit_price": 1.99,
+            "total": 1.99,
+            "tax_rate": 0.095,
+            "source_title": "zzjdsl 8x10 Natural Wood Picture Frame Set of 4,Made of Solid Wood,Display 4x6 and 5x7 with Mat HD Plexiglass,for Table"
+        },
+        {
+            "name": "SUNCO LGHTNG 20 PACK",
+            "qty": 1,
+            "unit_price": 4.99,
+            "total": 4.99,
+            "tax_rate": 0.095,
+            "source_title": "Sunco Lighting 20 Pack T8 LED 4FT Tube Light Bulbs Ballast Bypass Fluorescent Replacement, 5000K Daylight, 18W=40W, Clea"
+        }
+    ],
+    "subtotal": 6.98,
+    "taxes": [
+        {
+            "label": "TAX 9.5%",
+            "rate": 0.095,
+            "amount": 0.66
+        }
+    ],
+    "tax_included": false,
+    "total": 7.64,
+    "payment": "VISA CREDIT",
+    "tendered": null,
+    "change": null,
+    "loyalty": null
+}

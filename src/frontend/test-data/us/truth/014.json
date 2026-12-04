@@ -1,0 +1,92 @@
+{
+    "locale": "US",
+    "merchant": "DJT'S CORNER SHOP",
+    "address": "134 MAPLE DR",
+    "phone": "+1 (323) 894-3514",
+    "tax_id": null,
+    "date": "02/19/2024",
+    "time": "09:33",
+    "receipt_no": "6-38169-468",
+    "cashier": "TILL 3",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "REELS SPNNNG PFLGR PRS6S",
+            "qty": 1,
+            "unit_price": 99.98,
+            "total": 99.98,
+            "tax_rate": 0.04,
+            "source_title": "Reels Spinning Pflueger PRES6USCX President Sizeunder Spin Reel, 5 BRG. 3.4: 1 Ratio, 6"
+        },
+        {
+            "name": "48 36 DRY",
+            "qty": 2,
+            "unit_price": 9.99,
+            "total": 19.98,
+            "tax_rate": 0.04,
+            "source_title": "48\" x 36\" Dry Erase Board, Ohuhu Magnetic Large Whiteboard/White Board with 6 Color Dry Erase Markers, 4 x Magnetic Stic"
+        },
+        {
+            "name": "YES TMTS DETOXI",
+            "qty": 1,
+            "unit_price": 1.58,
+            "total": 1.58,
+            "tax_rate": 0.04,
+            "source_title": "Yes To Tomatoes detoxifying charcoal acne spot treatment for clear skin, 0.5 Fl Oz"
+        },
+        {
+            "name": "DIVERSIT DVRSTCH CVNT-2",
+            "qty": 1,
+            "unit_price": 4.99,
+            "total": 4.99,
+            "tax_rate": 0.04,
+            "source_title": "Diversitech CVENT-2 Concentric Vent, 2\""
+        },
+        {
+            "name": "JA-RU PULL POP TBS",
+            "qty": 1,
+            "unit_price": 9.99,
+            "total": 9.99,
+            "tax_rate": 0.04,
+            "source_title": "JA-RU Pull Pop Tubes Sensory Fidget Toys (3 Tubes in 1 Pack) Pop Play Tubes Sensory Toys Pipe Tools for Stress Toys and"
+        },
+        {
+            "name": "MTYS PLA DRAWE",
+            "qty": 1,
+            "unit_price": 49.98,
+            "total": 49.98,
+            "tax_rate": 0.04,
+            "source_title": "Maitys Plastic Drawer Guides Drawer Track Guides Replacement Furniture Parts for Dressers, Hutches and Drawer Systems, W"
+        },
+        {
+            "name": "COLUMBIA MEN MNTNSHYR RC",
+            "qty": 1,
+            "unit_price": 0.99,
+            "total": 0.99,
+            "tax_rate": 0.04,
+            "source_title": "Columbia Men's Mountainshyre Rectangular Sunglasses, Matte Black/Smoke Polarized, 63 mm"
+        },
+        {
+            "name": "RPLCMNT BRSH HDS FOR",
+            "qty": 1,
+            "unit_price": 0.79,
+            "total": 0.79,
+            "tax_rate": 0.04,
+            "source_title": "Replacement Brush Heads for Oral B- Pack of 4 Cross Generic Electric Toothbrush Heads for Oralb Braun- Crossact Toothbru"
+        }
+    ],
+    "subtotal": 188.28,
+    "taxes": [
+        {
+            "label": "TAX",
+            "rate": 0.04,
+            "amount": 7.53
+        }
+    ],
+    "tax_included": false,
+    "total": 195.81,
+    "payment": "AMEX",
+    "tendered": null,
+    "change": null,
+    "loyalty": null
+}

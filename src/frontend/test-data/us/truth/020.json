@@ -1,0 +1,92 @@
+{
+    "locale": "US",
+    "merchant": "ARRICASTLE'S MINIMART",
+    "address": "107 BROADWAY",
+    "phone": "+1 (288) 667-1145",
+    "tax_id": null,
+    "date": "11/09/2019",
+    "time": "15:41",
+    "receipt_no": "1-56312-932",
+    "cashier": "MIKE",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "HOME OFF CHR",
+            "qty": 1,
+            "unit_price": 0.99,
+            "total": 0.99,
+            "tax_rate": 0.04,
+            "source_title": "Home Office Chair Task Chair Computer Desk Chairs Armless Mesh Chair Swivel Rolling Ergonomic Chair with Lumbar Support"
+        },
+        {
+            "name": "BICYCLE DIRT BIKE",
+            "qty": 1,
+            "unit_price": 7.99,
+            "total": 7.99,
+            "tax_rate": 0.04,
+            "source_title": "Bicycle Dirt Bike Spoke Cover 72Pcs Wheel Rim Spoke Skins Cover Wraps Set Universal for 8\"-21\" Rims Tubes Decor Protecto"
+        },
+        {
+            "name": "ESYPR CAS2",
+            "qty": 1,
+            "unit_price": 1.99,
+            "total": 1.99,
+            "tax_rate": 0.04,
+            "source_title": "Easypro CAS2 Compact Adjustable Flow Aeration System For Ponds up to 2000 Gallons & 4ft. Deep - Water Garden, Goldfish &"
+        },
+        {
+            "name": "HI-CHEW MOR STICK CHWY",
+            "qty": 1,
+            "unit_price": 12.99,
+            "total": 12.99,
+            "tax_rate": 0.04,
+            "source_title": "Hi-Chew Morinaga Sticks Chewy Fruit Candy 7 FLAVORS Variety Pack Strawberry, Green Apple, Grape, Mango, Banana, Kiwi, an"
+        },
+        {
+            "name": "GENUINES 2012-2017 SUBAR",
+            "qty": 1,
+            "unit_price": 1.99,
+            "total": 1.99,
+            "tax_rate": 0.04,
+            "source_title": "2012-2017 Subaru Crosstrek 2012-2016 Impreza Hood Protector Bug Deflector E231SFJ000 Genuine"
+        },
+        {
+            "name": "INTELI-T 64 INCH",
+            "qty": 1,
+            "unit_price": 24.99,
+            "total": 24.99,
+            "tax_rate": 0.04,
+            "source_title": "64 Inch Garage Hooks Tool Organizer Wall Mounted, Adjustable Storage System Wall Organizer for Garden Tools, Heavy Duty"
+        },
+        {
+            "name": "BSSLL PROF STN",
+            "qty": 3,
+            "unit_price": 2.58,
+            "total": 7.74,
+            "tax_rate": 0.04,
+            "source_title": "BISSELL Professional Stain & Odor, 22 Fl Oz, 77X7 (Packaging May Vary)"
+        },
+        {
+            "name": "FULL MOON ANIME DARLING",
+            "qty": 2,
+            "unit_price": 2.49,
+            "total": 4.98,
+            "tax_rate": 0.04,
+            "source_title": "Full Moon Anime Darling in The FRANXX Figure Zero Two 02 PVC Action Figure"
+        }
+    ],
+    "subtotal": 63.66,
+    "taxes": [
+        {
+            "label": "TAX",
+            "rate": 0.04,
+            "amount": 2.55
+        }
+    ],
+    "tax_included": false,
+    "total": 66.21,
+    "payment": "CONTACTLESS",
+    "tendered": null,
+    "change": null,
+    "loyalty": null
+}

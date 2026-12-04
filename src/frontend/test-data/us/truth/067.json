@@ -1,0 +1,132 @@
+{
+    "locale": "US",
+    "merchant": "LARSEN'S CORNER SHOP",
+    "address": "64 5TH AVENUE",
+    "phone": "+1 (890) 504-2194",
+    "tax_id": null,
+    "date": "08/07/2025",
+    "time": "09:57",
+    "receipt_no": "6-40003-194",
+    "cashier": "MIKE",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "IIT 89808 LADI TOOL BAG",
+            "qty": 1,
+            "unit_price": 4.99,
+            "total": 4.99,
+            "tax_rate": 0.06,
+            "source_title": "IIT 89808 Ladies Tool Bag (9 Piece)"
+        },
+        {
+            "name": "MUSSYBENG 6 PCS",
+            "qty": 1,
+            "unit_price": 24.99,
+            "total": 24.99,
+            "tax_rate": 0.06,
+            "source_title": "mussybeng 6 Pcs Theme Christmas Bags Drawstring 26.5 x 18.5 Inch Large Cotton Santa Sacks Canvas Bags Xmas Bags For Gift"
+        },
+        {
+            "name": "MAXPOWER 9-PC 3/8-NCH E-",
+            "qty": 2,
+            "unit_price": 1.99,
+            "total": 3.98,
+            "tax_rate": 0.06,
+            "source_title": "MAXPOWER 9-Piece 3/8-inch E-Torx Star Socket Set - E7, E8, E10, E11, E12, E14, E16, E18, E20"
+        },
+        {
+            "name": "FXBUY 100 PCS MIXE",
+            "qty": 1,
+            "unit_price": 5.99,
+            "total": 5.99,
+            "tax_rate": 0.06,
+            "source_title": "100 PCS Mixed Different Funny Internet Memes and Celebrity Stickers Network Popular Meme Sticker for Kids Laptop Skatebo"
+        },
+        {
+            "name": "WAKE COU",
+            "qty": 1,
+            "unit_price": 9.99,
+            "total": 9.99,
+            "tax_rate": 0.06,
+            "source_title": "Wake Up: Country"
+        },
+        {
+            "name": "6-LI ADJUS DIMM TRACK",
+            "qty": 1,
+            "unit_price": 2.49,
+            "total": 2.49,
+            "tax_rate": 0.06,
+            "source_title": "6-Light Adjustable Dimmable Track Lighting Kit by AIBOO,Flexible Foldable Arms, Matt Black Color Perfect for Kitchen,Hal"
+        },
+        {
+            "name": "PITTMAN AIRB LITE",
+            "qty": 1,
+            "unit_price": 2.99,
+            "total": 2.99,
+            "tax_rate": 0.06,
+            "source_title": "AirBedz Lite (PPI PV203C) Mid-Size 6'-6.5' Short Truck Bed Air Mattress (72\" x 55\" x 12\" Inflated)"
+        },
+        {
+            "name": "MATCH MEN CARGO PANTS",
+            "qty": 1,
+            "unit_price": 12.99,
+            "total": 12.99,
+            "tax_rate": 0.06,
+            "source_title": "Match Men's Cargo Pants(34,6053 Grayish Blue)"
+        },
+        {
+            "name": "YAMAHA PSREW3 76-KY PORT",
+            "qty": 1,
+            "unit_price": 1.58,
+            "total": 1.58,
+            "tax_rate": 0.06,
+            "source_title": "Yamaha PSREW300 76-Key Portable Digital Keyboard, a Double Braced X-Style Keyboard Stand, X-Syle Piano Bench, Power Supp"
+        },
+        {
+            "name": "VINTAGE THE RIV NVL",
+            "qty": 2,
+            "unit_price": 6.98,
+            "total": 13.96,
+            "tax_rate": 0.06,
+            "source_title": "The River: A novel (Vintage Contemporaries)"
+        },
+        {
+            "name": "SAMONPOW WALLET",
+            "qty": 3,
+            "unit_price": 5.99,
+            "total": 17.97,
+            "tax_rate": 0.06,
+            "source_title": "SAMONPOW Wallet Case for iPhone XR Case with Card Holder Protective Case Dual Layer Shockproof Hard PC Soft Hybrid Rubbe"
+        },
+        {
+            "name": "AMAZO ESSNTLS WMN",
+            "qty": 1,
+            "unit_price": 49.99,
+            "total": 49.99,
+            "tax_rate": 0.06,
+            "source_title": "Amazon Essentials Women's Studio Terry Relaxed-Fit Jogger Pant, Navy Heather, M"
+        },
+        {
+            "name": "MRM BEERMAN EXPRSSNG",
+            "qty": 1,
+            "unit_price": 24.99,
+            "total": 24.99,
+            "tax_rate": 0.06,
+            "source_title": "Miriam Beerman: Expressing the Chaos"
+        }
+    ],
+    "subtotal": 176.9,
+    "taxes": [
+        {
+            "label": "TAX",
+            "rate": 0.06,
+            "amount": 10.61
+        }
+    ],
+    "tax_included": false,
+    "total": 187.51,
+    "payment": "VISA CREDIT",
+    "tendered": null,
+    "change": null,
+    "loyalty": "LOYALTY PTS +43"
+}

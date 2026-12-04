@@ -1,0 +1,68 @@
+{
+    "locale": "US",
+    "merchant": "BCATCHER'S CORNER SHOP",
+    "address": "93 OAK BLVD",
+    "phone": "+1 (633) 588-8789",
+    "tax_id": null,
+    "date": "05/18/2020",
+    "time": "20:41",
+    "receipt_no": "6-51959-746",
+    "cashier": "J.SMITH",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "DORMAN 523-085 FRNT",
+            "qty": 1,
+            "unit_price": 59.98,
+            "total": 59.98,
+            "tax_rate": 0.0825,
+            "source_title": "Dorman 523-085 Front Leaf Spring Bumper for Select Ford Models"
+        },
+        {
+            "name": "THE PRNP",
+            "qty": 1,
+            "unit_price": 1.98,
+            "total": 1.98,
+            "tax_rate": 0.0825,
+            "source_title": "The PreNup"
+        },
+        {
+            "name": "FRNKLN SPORTS NFL KNSS",
+            "qty": 1,
+            "unit_price": 14.99,
+            "total": 14.99,
+            "tax_rate": 0.0825,
+            "source_title": "Franklin Sports NFL Kansas City Chiefs Kids Football Helmet and Jersey Set - Youth Football Uniform Costume - Helmet, Je"
+        },
+        {
+            "name": "YALULU",
+            "qty": 2,
+            "unit_price": 49.99,
+            "total": 99.98,
+            "tax_rate": 0.0825,
+            "source_title": "Yalulu 20 Yards Embroidered Trim Ribbon Pompoms Trim Fringe Ribbon Pom Pom Crafts Tassel Lace DIY Sewing Accessories Sup"
+        },
+        {
+            "name": "EZYSHADE WINDSHIELD SUN",
+            "qty": 2,
+            "unit_price": 29.99,
+            "total": 59.98,
+            "tax_rate": 0.0825,
+            "source_title": "EzyShade Windshield Sun Shade with Shield-X Reflective Technology. See Size-Chart with Your Vehicle. Foldable 2-Piece Ca"
+        }
+    ],
+    "subtotal": 236.91,
+    "taxes": [
+        {
+            "label": "TAX 8.25%",
+            "rate": 0.0825,
+            "amount": 19.55
+        }
+    ],
+    "tax_included": false,
+    "total": 256.46,
+    "payment": "VISA CREDIT",
+    "tendered": null,
+    "change": null,
+    "loyalty": null
+}

@@ -1,0 +1,44 @@
+{
+    "locale": "US",
+    "merchant": "WEBER'S TRADING",
+    "address": "191 MAIN ST",
+    "phone": "+1 (386) 838-4945",
+    "tax_id": null,
+    "date": "11/26/2020",
+    "time": "12:16",
+    "receipt_no": "9-68630-860",
+    "cashier": "ANNA",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "NIKKO CRAW ECLPS 3.2",
+            "qty": 1,
+            "unit_price": 11.98,
+            "total": 11.98,
+            "tax_rate": 0.0725,
+            "source_title": "NIKKO Craw, Eclipse, 3.2\""
+        },
+        {
+            "name": "OSPREY PACKS DAYL DAYP B",
+            "qty": 1,
+            "unit_price": 3.49,
+            "total": 3.49,
+            "tax_rate": 0.0725,
+            "source_title": "Osprey Packs Daylite Daypack, Beryl Blue, One Size"
+        }
+    ],
+    "subtotal": 15.47,
+    "taxes": [
+        {
+            "label": "TAX 7.25%",
+            "rate": 0.0725,
+            "amount": 1.12
+        }
+    ],
+    "tax_included": false,
+    "total": 16.59,
+    "payment": "CONTACTLESS",
+    "tendered": null,
+    "change": null,
+    "loyalty": "LOYALTY PTS +60"
+}

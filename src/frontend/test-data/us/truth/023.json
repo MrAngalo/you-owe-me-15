@@ -1,0 +1,76 @@
+{
+    "locale": "US",
+    "merchant": "WEBER'S MINIMART",
+    "address": "160 5TH AVENUE",
+    "phone": "+1 (907) 822-6598",
+    "tax_id": null,
+    "date": "11/05/2021",
+    "time": "22:14",
+    "receipt_no": "2-69928-807",
+    "cashier": "J.SMITH",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "WOMEN LONG SLEEVES VLVT",
+            "qty": 1,
+            "unit_price": 0.79,
+            "total": 0.79,
+            "tax_rate": 0.04,
+            "source_title": "Women's Long Sleeves Velvet Button Up Swing Midi Pockets Dress Black"
+        },
+        {
+            "name": "BATTL ATLAS",
+            "qty": 1,
+            "unit_price": 0.49,
+            "total": 0.49,
+            "tax_rate": 0.04,
+            "source_title": "A Battlefield Atlas of the American Revolution"
+        },
+        {
+            "name": "MILWAUKE MIL 48-22-82 UL",
+            "qty": 1,
+            "unit_price": 1.49,
+            "total": 1.49,
+            "tax_rate": 0.04,
+            "source_title": "Milwaukee 48-22-8201 Ultimate Jobsite Backpack"
+        },
+        {
+            "name": "IPOWER GLRPX2 2-PR 1/8",
+            "qty": 1,
+            "unit_price": 9.99,
+            "total": 9.99,
+            "tax_rate": 0.04,
+            "source_title": "iPower GLROPEX2 2-Pair 1/8 Inch 8-Feet Long Heavy Duty Adjustable Rope Clip Hanger (150lbs Weight Capacity) Reinforced M"
+        },
+        {
+            "name": "GARMIN ECHOMA CHIRP",
+            "qty": 2,
+            "unit_price": 4.99,
+            "total": 9.98,
+            "tax_rate": 0.04,
+            "source_title": "Garmin Echomap Chirp 94SV with transducer, 010-01805-01 (Renewed)"
+        },
+        {
+            "name": "QUALITY FRAGRANCE OILS I",
+            "qty": 1,
+            "unit_price": 14.99,
+            "total": 14.99,
+            "tax_rate": 0.04,
+            "source_title": "Quality Fragrance Oils' Impression of Allure Homme Sport (10ml Roll On)"
+        }
+    ],
+    "subtotal": 37.73,
+    "taxes": [
+        {
+            "label": "TAX 4%",
+            "rate": 0.04,
+            "amount": 1.51
+        }
+    ],
+    "tax_included": false,
+    "total": 39.24,
+    "payment": "MASTERCARD",
+    "tendered": null,
+    "change": null,
+    "loyalty": "LOYALTY PTS +39"
+}

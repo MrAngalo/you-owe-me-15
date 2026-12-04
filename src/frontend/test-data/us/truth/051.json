@@ -1,0 +1,68 @@
+{
+    "locale": "US",
+    "merchant": "BROADSTREET EXPRESS",
+    "address": "284 5TH AVENUE",
+    "phone": "+1 (858) 901-5974",
+    "tax_id": null,
+    "date": "04/18/2025",
+    "time": "21:45",
+    "receipt_no": "4-68301-964",
+    "cashier": "REG 02",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "XERO PCKS INFUSED FLVRD",
+            "qty": 1,
+            "unit_price": 19.99,
+            "total": 19.99,
+            "tax_rate": 0.06,
+            "source_title": "Xero Picks Infused Flavored Toothpicks to help QUIT Smoking - NICOTINE FREE (Variety Pack, 4 Pack)"
+        },
+        {
+            "name": "ESS SCNT SIZE",
+            "qty": 1,
+            "unit_price": 39.98,
+            "total": 39.98,
+            "tax_rate": 0.06,
+            "source_title": "A&H Ess Fr Scent Size 2.5z Arm & Hammer Essentials Fresh Natural Deodorant (Pack of 6)"
+        },
+        {
+            "name": "CONTRO CHAR FOR",
+            "qty": 1,
+            "unit_price": 4.99,
+            "total": 4.99,
+            "tax_rate": 0.06,
+            "source_title": "Controller Charger for Switch, 4 in 1 Switch Joy Con Charger with Charging Indicator and Type C Charging Cable"
+        },
+        {
+            "name": "YANKEE CAN CNCNTRTD ROOM",
+            "qty": 1,
+            "unit_price": 24.99,
+            "total": 24.99,
+            "tax_rate": 0.06,
+            "source_title": "Yankee Candle Concentrated Room Spray 3-Pack (Balsam and Cedar)"
+        },
+        {
+            "name": "AVIDLOVE WOM ONE PIECE",
+            "qty": 2,
+            "unit_price": 5.99,
+            "total": 11.98,
+            "tax_rate": 0.06,
+            "source_title": "Avidlove Women One Piece Teddy Lingerie Halter Babydoll Mini Bodysuit Dark Red XL"
+        }
+    ],
+    "subtotal": 101.93,
+    "taxes": [
+        {
+            "label": "TAX 6%",
+            "rate": 0.06,
+            "amount": 6.12
+        }
+    ],
+    "tax_included": false,
+    "total": 108.05,
+    "payment": "AMEX",
+    "tendered": null,
+    "change": null,
+    "loyalty": null
+}

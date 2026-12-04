@@ -1,0 +1,92 @@
+{
+    "locale": "US",
+    "merchant": "MORETTI MINIMART",
+    "address": "246 BROADWAY",
+    "phone": null,
+    "tax_id": null,
+    "date": "12/25/2023",
+    "time": "18:39",
+    "receipt_no": "4-91239-412",
+    "cashier": "MIKE",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "SMSNG GALAXY NOTE",
+            "qty": 2,
+            "unit_price": 29.98,
+            "total": 59.96,
+            "tax_rate": 0.0825,
+            "source_title": "Samsung Galaxy Note 10+ Plus Star Wars Special Edition Factory Unlocked Cell Phone with 256GB (U.S. Warranty), Aura Blac"
+        },
+        {
+            "name": "DELTA CHILDREN CNTN 4-IN",
+            "qty": 1,
+            "unit_price": 24.99,
+            "total": 24.99,
+            "tax_rate": 0.0825,
+            "source_title": "Delta Children Canton 4-in-1 Convertible Crib - Easy to Assemble, Espresso Cherry"
+        },
+        {
+            "name": "SHIHAN TAE KWN-D BLACK",
+            "qty": 1,
+            "unit_price": 5.99,
+            "total": 5.99,
+            "tax_rate": 0.0825,
+            "source_title": "Shihan TAE Kwon-DO Black Red Belt Poomsae 320cm Length Korean Martial Arts Belt Taekwondo"
+        },
+        {
+            "name": "YINGE PLSTC WINDO",
+            "qty": 1,
+            "unit_price": 1.58,
+            "total": 1.58,
+            "tax_rate": 0.0825,
+            "source_title": "YINGERHUAN Plastic Window Box Planter 15 Inch, 6 Packs Countryside Flower Box Planter with Attached Tray for Windowsill"
+        },
+        {
+            "name": "PUMA MEN KING PRO",
+            "qty": 1,
+            "unit_price": 19.98,
+            "total": 19.98,
+            "tax_rate": 0.0825,
+            "source_title": "PUMA Men's King PRO TT Sneaker, Black White, 9 M US"
+        },
+        {
+            "name": "CASOFU BUR BLNKT GIANT F",
+            "qty": 1,
+            "unit_price": 0.98,
+            "total": 0.98,
+            "tax_rate": 0.0825,
+            "source_title": "CASOFU Burritos Blanket, Giant Flour Tortilla Throw Blanket, Novelty Tortilla Blanket for Your Family, Soft and Comforta"
+        },
+        {
+            "name": "CAFEPRES CAFEPRESS SHHH.",
+            "qty": 1,
+            "unit_price": 39.98,
+            "total": 39.98,
+            "tax_rate": 0.0825,
+            "source_title": "CafePress Shhh. I'm Binge Watching Grey's Anatomy Women's Womens Novelty Cotton Pajama Set, Comfortable PJ Sleepwear"
+        },
+        {
+            "name": "DC BTMN 4-INCH BATMA",
+            "qty": 1,
+            "unit_price": 7.99,
+            "total": 7.99,
+            "tax_rate": 0.0825,
+            "source_title": "BATMAN, 4-Inch BATMAN and MAN-BAT Action Figures For Boys with 6 Mystery Accessories"
+        }
+    ],
+    "subtotal": 161.45,
+    "taxes": [
+        {
+            "label": "TAX 8.25%",
+            "rate": 0.0825,
+            "amount": 13.32
+        }
+    ],
+    "tax_included": false,
+    "total": 174.77,
+    "payment": "CASH",
+    "tendered": 175.0,
+    "change": 0.23,
+    "loyalty": null
+}

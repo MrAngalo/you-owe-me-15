@@ -1,0 +1,52 @@
+{
+    "locale": "US",
+    "merchant": "BROWN CORNER SHOP",
+    "address": "3 ELM AVE",
+    "phone": null,
+    "tax_id": null,
+    "date": "03/18/2021",
+    "time": "15:18",
+    "receipt_no": "4-28508-806",
+    "cashier": "REG 02",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "VSQ WOM",
+            "qty": 1,
+            "unit_price": 5.99,
+            "total": 5.99,
+            "tax_rate": 0.0725,
+            "source_title": "Vasque Women's Sundowner Gore-Tex Backpacking Boot, Red Oak,9 M US"
+        },
+        {
+            "name": "PKBM HAPPY 14TH",
+            "qty": 1,
+            "unit_price": 9.99,
+            "total": 9.99,
+            "tax_rate": 0.0725,
+            "source_title": "PAKBOOM Happy 14th Birthday Banner Backdrop - 14 Birthday Party Decorations Supplies for Girl - Pink Purple Gold 4 x 6ft"
+        },
+        {
+            "name": "A CHRFL GIVER LAVEND",
+            "qty": 1,
+            "unit_price": 0.99,
+            "total": 0.99,
+            "tax_rate": 0.0725,
+            "source_title": "A Cheerful Giver - Lavender Vanilla Mama Scented Glass Jar Candle (22oz) with Lid & True to Life Fragrance Made in USA"
+        }
+    ],
+    "subtotal": 16.97,
+    "taxes": [
+        {
+            "label": "TAX",
+            "rate": 0.0725,
+            "amount": 1.23
+        }
+    ],
+    "tax_included": false,
+    "total": 18.2,
+    "payment": "VISA CREDIT",
+    "tendered": null,
+    "change": null,
+    "loyalty": "LOYALTY PTS +23"
+}

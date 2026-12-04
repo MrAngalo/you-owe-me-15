@@ -1,0 +1,68 @@
+{
+    "locale": "US",
+    "merchant": "WEBER'S MINIMART",
+    "address": "247 ELM AVE",
+    "phone": "+1 (398) 929-7423",
+    "tax_id": null,
+    "date": "01/24/2024",
+    "time": "21:28",
+    "receipt_no": "7-26315-871",
+    "cashier": "REG 02",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "HUAVIEWI HUAVIE HAIR BRA",
+            "qty": 1,
+            "unit_price": 24.99,
+            "total": 24.99,
+            "tax_rate": 0.06,
+            "source_title": "Huaviewin Hair Braids Dreadlock Beads Adjustable Hair Braid Rings Cuff Clips Tubes Jewelry 50pcs Mixed Beads (Gold)"
+        },
+        {
+            "name": "LOV HUNGAR",
+            "qty": 1,
+            "unit_price": 9.99,
+            "total": 9.99,
+            "tax_rate": 0.06,
+            "source_title": "L LOVSOUL Hungarian Goose Down Pillow,White Down Pillow Queen Size Pillow for Sleeping,100% Egyptian Cotton Cover 1200 T"
+        },
+        {
+            "name": "ROYAL ANTI-F COMF MAT",
+            "qty": 1,
+            "unit_price": 59.98,
+            "total": 59.98,
+            "tax_rate": 0.06,
+            "source_title": "Royal Anti-Fatigue Comfort Mat by Zeppoli- 20\" x 32\" x 3/4\" Thick Cushioned - Multi Surface All-Purpose Luxurious Comfor"
+        },
+        {
+            "name": "OHBIGER WOMENS WALK SHO",
+            "qty": 1,
+            "unit_price": 24.99,
+            "total": 24.99,
+            "tax_rate": 0.06,
+            "source_title": "Ohbiger Womens Walking Shoes Slip on Sock Sneakers Lady Girls Nurse Mesh Air Cushion Platform Loafers Fashion Casual"
+        },
+        {
+            "name": "BL-RY 12-PCK",
+            "qty": 1,
+            "unit_price": 5.99,
+            "total": 5.99,
+            "tax_rate": 0.06,
+            "source_title": "Blu-ray 12-pack (Black Hawk Down / Casino Royale / The Fifth Element / Gattaca / Hellboy / House of Flying Daggers / A K"
+        }
+    ],
+    "subtotal": 125.94,
+    "taxes": [
+        {
+            "label": "TAX 6%",
+            "rate": 0.06,
+            "amount": 7.56
+        }
+    ],
+    "tax_included": false,
+    "total": 133.5,
+    "payment": "APPLE PAY",
+    "tendered": null,
+    "change": null,
+    "loyalty": "LOYALTY PTS +4"
+}

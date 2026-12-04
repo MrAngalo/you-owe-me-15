@@ -1,0 +1,92 @@
+{
+    "locale": "US",
+    "merchant": "BABY MARKET",
+    "address": "288 ELM AVE",
+    "phone": null,
+    "tax_id": null,
+    "date": "06/03/2025",
+    "time": "17:13",
+    "receipt_no": "7-68153-207",
+    "cashier": "OP-04",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "WSDM BABY GIRLS BOYS",
+            "qty": 1,
+            "unit_price": 0.99,
+            "total": 0.99,
+            "tax_rate": 0.0825,
+            "source_title": "WESIDOM Baby Girls Boys Snowsuit,Infant Toddler Hooded Down Jacket Coat with Ski Bib Pants Outfit Sets"
+        },
+        {
+            "name": "WILDKIN 15 INCH",
+            "qty": 1,
+            "unit_price": 5.99,
+            "total": 5.99,
+            "tax_rate": 0.0825,
+            "source_title": "Wildkin 15 Inch Kids Backpack for Boys & Girls, 600-Denier Polyester Backpack for Kids, Features Padded Back & Adjustabl"
+        },
+        {
+            "name": "CULTUREF CLTRFLY CHPTR",
+            "qty": 1,
+            "unit_price": 1.99,
+            "total": 1.99,
+            "tax_rate": 0.0825,
+            "source_title": "CultureFly IT Chapter 2 Collector's Gift Box - Officially Licensed Collectible Loot Box with 5 Exclusive Items"
+        },
+        {
+            "name": "CROCS MEN AND WMN",
+            "qty": 1,
+            "unit_price": 12.99,
+            "total": 12.99,
+            "tax_rate": 0.0825,
+            "source_title": "Crocs Men's and Women's Bistro Graphic Clog | Slip Resistant Work Shoes"
+        },
+        {
+            "name": "JUG NINJ",
+            "qty": 1,
+            "unit_price": 29.99,
+            "total": 29.99,
+            "tax_rate": 0.0825,
+            "source_title": "Jugader Ninja Warrior Obstacle Course for Kids - 65'' Ninja Slackline with 13 Accessories Swing, Ladder, Twister, Wheel,"
+        },
+        {
+            "name": "MILOO PRMM HEAT RFLCTV I",
+            "qty": 1,
+            "unit_price": 1.98,
+            "total": 1.98,
+            "tax_rate": 0.0825,
+            "source_title": "Premium Heat Reflective Insulation Roll (12\" x 50') with Foam Core- Reflective Aluminum Insulation Roll with Foam for Wa"
+        },
+        {
+            "name": "CORSAIR OBSDN SRS 500D",
+            "qty": 1,
+            "unit_price": 0.79,
+            "total": 0.79,
+            "tax_rate": 0.0825,
+            "source_title": "Corsair Obsidian Series 500D RGB SE Premium Mid-Tower Case, 3 RGB Fans, Smoked Tempered Glass, Aluminum Trim, Integrated"
+        },
+        {
+            "name": "RELIPO WOMEN STRET COT",
+            "qty": 2,
+            "unit_price": 2.99,
+            "total": 5.98,
+            "tax_rate": 0.0825,
+            "source_title": "Relipop Women's Stretchy Cotton High Waist Ruffle Wrap Tie Knot Fishtail Mini Skirt (T3, Medium)"
+        }
+    ],
+    "subtotal": 60.7,
+    "taxes": [
+        {
+            "label": "TAX 8.25%",
+            "rate": 0.0825,
+            "amount": 5.01
+        }
+    ],
+    "tax_included": false,
+    "total": 65.71,
+    "payment": "VISA CREDIT",
+    "tendered": null,
+    "change": null,
+    "loyalty": null
+}

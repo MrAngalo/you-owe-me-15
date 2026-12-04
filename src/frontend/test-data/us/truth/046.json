@@ -1,0 +1,76 @@
+{
+    "locale": "US",
+    "merchant": "LARSEN'S MINIMART",
+    "address": "98 5TH AVENUE",
+    "phone": "+1 (979) 328-9695",
+    "tax_id": null,
+    "date": "06/09/2021",
+    "time": "14:14",
+    "receipt_no": "2-40366-871",
+    "cashier": "TILL 3",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "DK EYWTNSS BOO WOND",
+            "qty": 1,
+            "unit_price": 2.99,
+            "total": 2.99,
+            "tax_rate": 0.0725,
+            "source_title": "DK Eyewitness Books: Wonders of the World: Take an Incredible Journey Around the World's Most Awesome Sights from the Py"
+        },
+        {
+            "name": "TOYOTA GENUINE LEXUS OEM",
+            "qty": 1,
+            "unit_price": 29.99,
+            "total": 29.99,
+            "tax_rate": 0.0725,
+            "source_title": "TOYOTA Genuine Lexus OEM F-Sport Carbon Automatic Gear Shifter Shift KNOB PTR51-53080"
+        },
+        {
+            "name": "CHRCHLL JAPANESE",
+            "qty": 2,
+            "unit_price": 19.99,
+            "total": 39.98,
+            "tax_rate": 0.0725,
+            "source_title": "Churchill (Japanese Edition)"
+        },
+        {
+            "name": "MOND'SUB PRFSSNL COSMETI",
+            "qty": 1,
+            "unit_price": 5.98,
+            "total": 5.98,
+            "tax_rate": 0.0725,
+            "source_title": "Professional Cosmetic Case-Makeup Brush Holder Organizer-Travelling Makeup Artist Case with Zipper-Waterproof Material &"
+        },
+        {
+            "name": "MILB U3764- 1 PHS",
+            "qty": 1,
+            "unit_price": 3.98,
+            "total": 3.98,
+            "tax_rate": 0.0725,
+            "source_title": "Milbank U3764-XL 1 Phase Ringless Meter Socket With Lever Bypass 4 Jaw 4 Position 125 Amp"
+        },
+        {
+            "name": "MIDEA AMRC CORP/IMPORT",
+            "qty": 1,
+            "unit_price": 1.49,
+            "total": 1.49,
+            "tax_rate": 0.0725,
+            "source_title": "Midea America Corp/Import WP 45PT Dehumidifier"
+        }
+    ],
+    "subtotal": 84.41,
+    "taxes": [
+        {
+            "label": "TAX 7.25%",
+            "rate": 0.0725,
+            "amount": 6.12
+        }
+    ],
+    "tax_included": false,
+    "total": 90.53,
+    "payment": "AMEX",
+    "tendered": null,
+    "change": null,
+    "loyalty": null
+}

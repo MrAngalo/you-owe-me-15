@@ -1,0 +1,60 @@
+{
+    "locale": "US",
+    "merchant": "MORETTI'S STORES",
+    "address": "285 ELM AVE",
+    "phone": "+1 (893) 982-9238",
+    "tax_id": null,
+    "date": "02/04/2021",
+    "time": "20:52",
+    "receipt_no": "6-48055-246",
+    "cashier": "MIKE",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "SKECHERS WOMEN ROAD ROOT",
+            "qty": 2,
+            "unit_price": 0.99,
+            "total": 1.98,
+            "tax_rate": 0.06,
+            "source_title": "Skechers womens Roadies-true Roots Sneaker, Red, 8.5 US"
+        },
+        {
+            "name": "E3D-ONLI E3D PRUSA MK3",
+            "qty": 2,
+            "unit_price": 1.58,
+            "total": 3.16,
+            "tax_rate": 0.06,
+            "source_title": "E3D Prusa MK3 MK3S V6 HotEnd Kit"
+        },
+        {
+            "name": "AMAZO ESS WMN LIGHT",
+            "qty": 2,
+            "unit_price": 9.99,
+            "total": 19.98,
+            "tax_rate": 0.06,
+            "source_title": "Amazon Essentials Women's Lightweight Waffle Mid-Length Robe, Black, Large"
+        },
+        {
+            "name": "OPSIK SUMMER STI 100PCS",
+            "qty": 1,
+            "unit_price": 0.99,
+            "total": 0.99,
+            "tax_rate": 0.06,
+            "source_title": "Summer Stickers - 100pcs Ocean Stickers Cute Stuff Vinyl Waterproof Stickers for Adults Teens Girls Boys Toddlers Kids f"
+        }
+    ],
+    "subtotal": 26.11,
+    "taxes": [
+        {
+            "label": "TAX",
+            "rate": 0.06,
+            "amount": 1.57
+        }
+    ],
+    "tax_included": false,
+    "total": 27.68,
+    "payment": "VISA CREDIT",
+    "tendered": null,
+    "change": null,
+    "loyalty": null
+}

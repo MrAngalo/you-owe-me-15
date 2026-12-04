@@ -1,0 +1,13 @@
+GARCIA'S SUPERMARKET
+216 MAIN ST
+04/07/2024                        18:33
+RECEIPT 6-49291-455               J. SMITH
+200 MED REPTISUN                 $2.99
+KASSA LARGE WHTBRD WALL           $24.99
+FIZ MONTE MNGNS                 $29.99
+RUST-OLE RUST OLM                 $29.99
+SUBTOTAL                        $87.96
+TAX                             $5.28
+TOTAL                           $93.24
+VISA DEBIT                      $93.24
+THANK YOU FOR SHOPPING WITH US

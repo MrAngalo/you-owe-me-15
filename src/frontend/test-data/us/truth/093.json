@@ -1,0 +1,52 @@
+{
+    "locale": "US",
+    "merchant": "BULKSUPPLEMENTSCOM STORES",
+    "address": "59 5TH AVENUE",
+    "phone": "+1 (836) 464-7532",
+    "tax_id": null,
+    "date": "08/10/2024",
+    "time": "12:19",
+    "receipt_no": "7-86848-396",
+    "cashier": "ANNA",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "FREYA WOMEN SNC UNDER SP",
+            "qty": 1,
+            "unit_price": 14.99,
+            "total": 14.99,
+            "tax_rate": 0.0825,
+            "source_title": "Freya Women's Sonic Underwire Spacer Molded Sports Bra, Carbon, 34D"
+        },
+        {
+            "name": "OBRECIS LGHT LED NEON",
+            "qty": 1,
+            "unit_price": 12.99,
+            "total": 12.99,
+            "tax_rate": 0.0825,
+            "source_title": "Light Up LED Neon Letter Sign Wall Decorative Neon Lights Warm White Alphabet Marquee Letter Lights for Birthday Wedding"
+        },
+        {
+            "name": "BROOKS WOMEN ADRNLN GTS",
+            "qty": 1,
+            "unit_price": 29.99,
+            "total": 29.99,
+            "tax_rate": 0.0825,
+            "source_title": "Brooks Women's Adrenaline GTS 21, Black/Black, 7 Medium"
+        }
+    ],
+    "subtotal": 57.97,
+    "taxes": [
+        {
+            "label": "TAX",
+            "rate": 0.0825,
+            "amount": 4.78
+        }
+    ],
+    "tax_included": false,
+    "total": 62.75,
+    "payment": "MASTERCARD",
+    "tendered": null,
+    "change": null,
+    "loyalty": null
+}

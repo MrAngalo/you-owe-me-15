@@ -1,0 +1,108 @@
+{
+    "locale": "US",
+    "merchant": "GARCIA'S SUPERMARKET",
+    "address": "81 OAK BLVD",
+    "phone": "+1 (386) 949-4063",
+    "tax_id": null,
+    "date": "05/13/2022",
+    "time": "07:29",
+    "receipt_no": "4-25062-269",
+    "cashier": "J.SMITH",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "ZHOL PINK STEERING WHL",
+            "qty": 1,
+            "unit_price": 14.99,
+            "total": 14.99,
+            "tax_rate": 0.0825,
+            "source_title": "ZHOL Pink Steering Wheel Cover for Women Girls, with Bling Bling Shiny Crystal Rhinestones Car Wheel Protector, Universa"
+        },
+        {
+            "name": "KNO KNOCK",
+            "qty": 2,
+            "unit_price": 19.98,
+            "total": 39.96,
+            "tax_rate": 0.0825,
+            "source_title": "Knock Knock Pack This! Pad Packing List Notepad, 6 x 9-inches"
+        },
+        {
+            "name": "CHRB BABY",
+            "qty": 1,
+            "unit_price": 1.49,
+            "total": 1.49,
+            "tax_rate": 0.0825,
+            "source_title": "Cherub Baby Bandana Drool Bibs 10 Pack, Absorbent Bandana Bib for Drooling and Teething, Soft Organic Cotton Baby Bibs f"
+        },
+        {
+            "name": "COWCOW WMNS",
+            "qty": 1,
+            "unit_price": 0.49,
+            "total": 0.49,
+            "tax_rate": 0.0825,
+            "source_title": "CowCow Womens Eye Balls Red Skater Dress, Red - XL"
+        },
+        {
+            "name": "DC BATMAN CURS THE WHITE",
+            "qty": 1,
+            "unit_price": 2.49,
+            "total": 2.49,
+            "tax_rate": 0.0825,
+            "source_title": "Batman: Curse of the White Knight"
+        },
+        {
+            "name": "SEYAL DRINK TEA READ",
+            "qty": 1,
+            "unit_price": 99.98,
+            "total": 99.98,
+            "tax_rate": 0.0825,
+            "source_title": "Seyal Drink Tea Read Book Be Happy Spoon Gift"
+        },
+        {
+            "name": "NABI 36PCS LIPSTICK",
+            "qty": 1,
+            "unit_price": 24.99,
+            "total": 24.99,
+            "tax_rate": 0.0825,
+            "source_title": "36pcs Lipstick Nabi Round Lipsticks"
+        },
+        {
+            "name": "SLAWA OTDR POST LGHTS",
+            "qty": 1,
+            "unit_price": 0.49,
+            "total": 0.49,
+            "tax_rate": 0.0825,
+            "source_title": "SLAWA Outdoor Post Lights Fixture, Modern Yard Entry Outdoor Column Lights with Aluminum Housing, Patio Pillar Lights Ou"
+        },
+        {
+            "name": "SLAVE ORC",
+            "qty": 1,
+            "unit_price": 0.49,
+            "total": 0.49,
+            "tax_rate": 0.0825,
+            "source_title": "Slave to Orc"
+        },
+        {
+            "name": "KNGDM WOMAN",
+            "qty": 1,
+            "unit_price": 1.99,
+            "total": 1.99,
+            "tax_rate": 0.0825,
+            "source_title": "Kingdom Woman by Chrystal Evans Hurst Tony Evans (2015-04-17)"
+        }
+    ],
+    "subtotal": 187.36,
+    "taxes": [
+        {
+            "label": "TAX 8.25%",
+            "rate": 0.0825,
+            "amount": 15.46
+        }
+    ],
+    "tax_included": false,
+    "total": 202.82,
+    "payment": "CASH",
+    "tendered": 205.0,
+    "change": 2.18,
+    "loyalty": null
+}

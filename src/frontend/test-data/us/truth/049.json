@@ -1,0 +1,36 @@
+{
+    "locale": "US",
+    "merchant": "WEBER MINIMART",
+    "address": "52 OAK BLVD",
+    "phone": "+1 (724) 791-5020",
+    "tax_id": null,
+    "date": "02/28/2022",
+    "time": "10:54",
+    "receipt_no": "3-12243-766",
+    "cashier": "REG 02",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "GAEA'S GAEA BLSSNG",
+            "qty": 1,
+            "unit_price": 3.49,
+            "total": 3.49,
+            "tax_rate": 0.095,
+            "source_title": "Gaea's Blessing Seeds - Tomato Seeds - Small Red Cherry Heirloom (100 Seeds) Non-GMO Seeds with Easy to Follow Planting"
+        }
+    ],
+    "subtotal": 3.49,
+    "taxes": [
+        {
+            "label": "TAX 9.5%",
+            "rate": 0.095,
+            "amount": 0.33
+        }
+    ],
+    "tax_included": false,
+    "total": 3.82,
+    "payment": "VISA CREDIT",
+    "tendered": null,
+    "change": null,
+    "loyalty": null
+}

@@ -1,0 +1,60 @@
+{
+    "locale": "US",
+    "merchant": "EVER'S MARKET",
+    "address": "2 5TH AVENUE",
+    "phone": "+1 (783) 538-5210",
+    "tax_id": null,
+    "date": "01/15/2022",
+    "time": "17:55",
+    "receipt_no": "7-66683-645",
+    "cashier": "MIKE",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "ADIDAS YUNG-96 KIDS",
+            "qty": 2,
+            "unit_price": 29.99,
+            "total": 59.98,
+            "tax_rate": 0.095,
+            "source_title": "adidas Yung-96 (Kids)"
+        },
+        {
+            "name": "AI DEMENT CLCKS WITH",
+            "qty": 1,
+            "unit_price": 1.29,
+            "total": 1.29,
+            "tax_rate": 0.095,
+            "source_title": "Dementia Clocks with 12 Alarm Options\uff0c8\" Digital Clock Large Display for Seniors,Visual Impairment, Alzheimer's Disease,"
+        },
+        {
+            "name": "ARTBLOX PERSONALIZED",
+            "qty": 2,
+            "unit_price": 1.29,
+            "total": 2.58,
+            "tax_rate": 0.095,
+            "source_title": "Artblox Personalized 100% Real Wood Garden Signs Decorative Outdoor | Farmhouse Decor for The Home| Last Name Signs for"
+        },
+        {
+            "name": "UGRN CABLE",
+            "qty": 1,
+            "unit_price": 3.49,
+            "total": 3.49,
+            "tax_rate": 0.095,
+            "source_title": "UGREEN Cable Alargador HDMI, Prolongador HDMI Macho a Hembra de Alta Velocidad con Ethernet 4K@60Hz 3D para Reproductore"
+        }
+    ],
+    "subtotal": 67.34,
+    "taxes": [
+        {
+            "label": "TAX 9.5%",
+            "rate": 0.095,
+            "amount": 6.4
+        }
+    ],
+    "tax_included": false,
+    "total": 73.74,
+    "payment": "MASTERCARD",
+    "tendered": null,
+    "change": null,
+    "loyalty": null
+}

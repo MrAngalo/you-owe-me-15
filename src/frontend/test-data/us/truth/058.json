@@ -1,0 +1,92 @@
+{
+    "locale": "US",
+    "merchant": "BON'S SUPERMARKET",
+    "address": "28 BROADWAY",
+    "phone": "+1 (231) 988-5353",
+    "tax_id": null,
+    "date": "01/22/2019",
+    "time": "08:01",
+    "receipt_no": "6-79920-620",
+    "cashier": "REG 02",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "DARK STATE",
+            "qty": 2,
+            "unit_price": 49.99,
+            "total": 99.98,
+            "tax_rate": 0.095,
+            "source_title": "Dark State"
+        },
+        {
+            "name": "AMIGO BUG BUS",
+            "qty": 1,
+            "unit_price": 2.99,
+            "total": 2.99,
+            "tax_rate": 0.095,
+            "source_title": "AMIGO Bug Buster with No-Fly Zone 81 Silver/Electr"
+        },
+        {
+            "name": "TAMRON 10-24MM F/3.5-4.",
+            "qty": 2,
+            "unit_price": 2.99,
+            "total": 5.98,
+            "tax_rate": 0.095,
+            "source_title": "Tamron 10-24mm F/3.5-4.5 Di-II VC HLD Wide Angle Zoom Lens for Canon APS-C Digital SLR Cameras (6 Year Limited USA Warra"
+        },
+        {
+            "name": "DL WOM OPEN TOE CRSS",
+            "qty": 1,
+            "unit_price": 0.49,
+            "total": 0.49,
+            "tax_rate": 0.095,
+            "source_title": "DL Women's Open Toe Cross Band Slippers, Memory Foam Slip on Home Slippers for Women with Indoor Outdoor Arch Support Ru"
+        },
+        {
+            "name": "IDSGN SLCN HEAT",
+            "qty": 1,
+            "unit_price": 14.99,
+            "total": 14.99,
+            "tax_rate": 0.095,
+            "source_title": "iDesign Silicone Heat Resistant Hair Styling Tool Mat - 8\" x 3.75\" x .0.77\", Aqua"
+        },
+        {
+            "name": "SANDYLIO SANDY NIGHT BEF",
+            "qty": 1,
+            "unit_price": 24.99,
+            "total": 24.99,
+            "tax_rate": 0.095,
+            "source_title": "Sandylion Nightmare Before Christmas Dimensional Stickers, Glow in The Dark"
+        },
+        {
+            "name": "OHUHU 48 36 DRY ERS",
+            "qty": 1,
+            "unit_price": 12.99,
+            "total": 12.99,
+            "tax_rate": 0.095,
+            "source_title": "48\" x 36\" Dry Erase Board, Ohuhu Magnetic Large Whiteboard/White Board with 6 Color Dry Erase Markers, 4 x Magnetic Stic"
+        },
+        {
+            "name": "CAF TAKE HAND",
+            "qty": 2,
+            "unit_price": 0.79,
+            "total": 1.58,
+            "tax_rate": 0.095,
+            "source_title": "CafePress Take My Hand, Not My Life Oval Sticker Oval Bumper Sticker, Euro Oval Car Decal"
+        }
+    ],
+    "subtotal": 163.99,
+    "taxes": [
+        {
+            "label": "TAX",
+            "rate": 0.095,
+            "amount": 15.58
+        }
+    ],
+    "tax_included": false,
+    "total": 179.57,
+    "payment": "CONTACTLESS",
+    "tendered": null,
+    "change": null,
+    "loyalty": null
+}

@@ -1,0 +1,92 @@
+{
+    "locale": "US",
+    "merchant": "MORETTI SUPERMARKET",
+    "address": "15 MAIN ST",
+    "phone": "+1 (376) 584-9265",
+    "tax_id": null,
+    "date": "07/09/2021",
+    "time": "12:42",
+    "receipt_no": "8-73997-463",
+    "cashier": "REG 02",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "GINO WOMEN GOLD WTCH",
+            "qty": 1,
+            "unit_price": 1.99,
+            "total": 1.99,
+            "tax_rate": 0.095,
+            "source_title": "Women's Gold Watch with Crystal Bling on The Bezel & Matching Baby Blue Wallet Gift Set"
+        },
+        {
+            "name": "FLORSHEI FLORSHEIM MEN",
+            "qty": 1,
+            "unit_price": 2.99,
+            "total": 2.99,
+            "tax_rate": 0.095,
+            "source_title": "Florsheim Men's Italian Full Grain Leather Feather Edge 32mm, Cognac, 34"
+        },
+        {
+            "name": "SCHLUTER SYSTEMS KERDI-L",
+            "qty": 3,
+            "unit_price": 99.98,
+            "total": 299.94,
+            "tax_rate": 0.095,
+            "source_title": "Schluter Systems Kerdi-Line Frameless 36\" Tileable Grate Assembly (KL1DRE90)"
+        },
+        {
+            "name": "FUNNY GUY MUGS GARDEN",
+            "qty": 1,
+            "unit_price": 19.99,
+            "total": 19.99,
+            "tax_rate": 0.095,
+            "source_title": "Funny Guy Mugs Garden Gnome Statue - T-Rex Fellowship - Indoor/Outdoor Garden Gnome Sculpture for Patio, Yard or Lawn"
+        },
+        {
+            "name": "RC RCSCREWZ STAIN STE",
+            "qty": 1,
+            "unit_price": 49.99,
+            "total": 49.99,
+            "tax_rate": 0.095,
+            "source_title": "RCScrewZ Stainless Steel Screw Kit tra039 Compatible with Traxxas Slash 4x4 68086"
+        },
+        {
+            "name": "PURINA PRO PLAN",
+            "qty": 2,
+            "unit_price": 0.49,
+            "total": 0.98,
+            "tax_rate": 0.095,
+            "source_title": "Purina Pro Plan Grain Free Pate Wet Dog Food, SAVOR Chicken & Carrots Entree - (Pack of 12) 13 oz. Cans"
+        },
+        {
+            "name": "SEIKO DUAL TONE JUBILEE",
+            "qty": 2,
+            "unit_price": 0.49,
+            "total": 0.98,
+            "tax_rate": 0.095,
+            "source_title": "Seiko Dual Tone Jubilee Style 20mm Watch Band"
+        },
+        {
+            "name": "GALLERY CONT NOVEL",
+            "qty": 2,
+            "unit_price": 0.99,
+            "total": 1.98,
+            "tax_rate": 0.095,
+            "source_title": "Contact: A Novel"
+        }
+    ],
+    "subtotal": 378.84,
+    "taxes": [
+        {
+            "label": "TAX 9.5%",
+            "rate": 0.095,
+            "amount": 35.99
+        }
+    ],
+    "tax_included": false,
+    "total": 414.83,
+    "payment": "CASH",
+    "tendered": 416.83,
+    "change": 2.0,
+    "loyalty": null
+}

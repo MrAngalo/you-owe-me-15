@@ -1,0 +1,76 @@
+{
+    "locale": "US",
+    "merchant": "DURAMIC'S STORES",
+    "address": "60 OAK BLVD",
+    "phone": null,
+    "tax_id": null,
+    "date": "05/16/2020",
+    "time": "14:37",
+    "receipt_no": "9-57646-927",
+    "cashier": "TILL 3",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "ZERDOC WOMEN PLUS SIZE",
+            "qty": 1,
+            "unit_price": 12.99,
+            "total": 12.99,
+            "tax_rate": 0.0725,
+            "source_title": "ZERDOCEAN Women's Plus Size Short Sleeve Asymetric Hem Open Front Lightweight Soft Printed Drape Cardigan 109 1X"
+        },
+        {
+            "name": "NAUTICA KIDS SPRTS SAND",
+            "qty": 1,
+            "unit_price": 2.99,
+            "total": 2.99,
+            "tax_rate": 0.0725,
+            "source_title": "Nautica Kids Sports Sandals - Water Shoes Open Toe Athletic Summer Sandal Boy - Girl -Diera-Navy Hammerhead-6"
+        },
+        {
+            "name": "ROYOLIVING PREMIUM GS",
+            "qty": 1,
+            "unit_price": 1.29,
+            "total": 1.29,
+            "tax_rate": 0.0725,
+            "source_title": "Royoliving Premium Goose Feathers Down Comforter King Size All Season Medium Warmth Solid White 100% Cotton Cover Down P"
+        },
+        {
+            "name": "DEEP MET EXDS SPARTA",
+            "qty": 1,
+            "unit_price": 29.99,
+            "total": 29.99,
+            "tax_rate": 0.0725,
+            "source_title": "Metro Exodus + Spartan Survival Guide (Xbox One)"
+        },
+        {
+            "name": "OSTER RPLCMNT BLADE FOR",
+            "qty": 1,
+            "unit_price": 1.29,
+            "total": 1.29,
+            "tax_rate": 0.0725,
+            "source_title": "Oster Replacement Blade for Electric Pet Grooming Clippers, Size 10"
+        },
+        {
+            "name": "PHF 100% COTTO",
+            "qty": 1,
+            "unit_price": 19.99,
+            "total": 19.99,
+            "tax_rate": 0.0725,
+            "source_title": "PHF 100% Cotton Waffle Weave Blanket Queen Size 90\"x90\" - Pre-Washed Soft Lightweight Breathable Blanket for All Season"
+        }
+    ],
+    "subtotal": 68.54,
+    "taxes": [
+        {
+            "label": "TAX",
+            "rate": 0.0725,
+            "amount": 4.97
+        }
+    ],
+    "tax_included": false,
+    "total": 73.51,
+    "payment": "VISA CREDIT",
+    "tendered": null,
+    "change": null,
+    "loyalty": null
+}

@@ -1,0 +1,68 @@
+{
+    "locale": "US",
+    "merchant": "CAPSTONE MARKET",
+    "address": "191 MAPLE DR",
+    "phone": "+1 (859) 401-1099",
+    "tax_id": null,
+    "date": "05/07/2025",
+    "time": "16:06",
+    "receipt_no": "1-94193-419",
+    "cashier": "TILL 3",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "BANTAM NGHT",
+            "qty": 1,
+            "unit_price": 1.49,
+            "total": 1.49,
+            "tax_rate": 0.0725,
+            "source_title": "Night"
+        },
+        {
+            "name": "WOOMBIE ORIGINAL BABY SW",
+            "qty": 1,
+            "unit_price": 5.98,
+            "total": 5.98,
+            "tax_rate": 0.0725,
+            "source_title": "Woombie Original Baby Swaddling Blanket, Llama, 14-19 lbs"
+        },
+        {
+            "name": "JBL TUNE",
+            "qty": 1,
+            "unit_price": 24.99,
+            "total": 24.99,
+            "tax_rate": 0.0725,
+            "source_title": "JBL TUNE 500 - Wired On-Ear Headphones - Black"
+        },
+        {
+            "name": "HEA KID",
+            "qty": 1,
+            "unit_price": 14.99,
+            "total": 14.99,
+            "tax_rate": 0.0725,
+            "source_title": "Heavenly Kid"
+        },
+        {
+            "name": "MAX 14K YLLW GOLD",
+            "qty": 1,
+            "unit_price": 1.99,
+            "total": 1.99,
+            "tax_rate": 0.0725,
+            "source_title": "14k Yellow Gold Cushion Cut Swiss Blue Topaz Pendant Necklace & Stud Earring Boxed Set, 18\""
+        }
+    ],
+    "subtotal": 49.44,
+    "taxes": [
+        {
+            "label": "TAX 7.25%",
+            "rate": 0.0725,
+            "amount": 3.58
+        }
+    ],
+    "tax_included": false,
+    "total": 53.02,
+    "payment": "CASH",
+    "tendered": 54.02,
+    "change": 1.0,
+    "loyalty": "LOYALTY PTS +26"
+}

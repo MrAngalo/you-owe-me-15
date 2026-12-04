@@ -1,0 +1,92 @@
+{
+    "locale": "US",
+    "merchant": "LARSEN'S MINIMART",
+    "address": "297 5TH AVENUE",
+    "phone": "+1 (704) 890-7463",
+    "tax_id": null,
+    "date": "10/17/2022",
+    "time": "18:22",
+    "receipt_no": "1-55857-687",
+    "cashier": "MIKE",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "DICKINSO DCKNSN GRP JAM",
+            "qty": 1,
+            "unit_price": 2.99,
+            "total": 2.99,
+            "tax_rate": 0.04,
+            "source_title": "Dickinson's Grape Jam, 200 Count"
+        },
+        {
+            "name": "BREVILLE BTA BIT",
+            "qty": 1,
+            "unit_price": 0.49,
+            "total": 0.49,
+            "tax_rate": 0.04,
+            "source_title": "Breville BTA720XL Bit More 2-Slice Toaster, Brushed Stainless Steel"
+        },
+        {
+            "name": "LANCOME PARIS CONFORT",
+            "qty": 2,
+            "unit_price": 2.99,
+            "total": 5.98,
+            "tax_rate": 0.04,
+            "source_title": "LANCOME PARIS Confort Tonique - Comforting Rehydrating Toner - 6.7 Ounce"
+        },
+        {
+            "name": "SMPLHM AMHRST SOLID",
+            "qty": 1,
+            "unit_price": 5.99,
+            "total": 5.99,
+            "tax_rate": 0.04,
+            "source_title": "SIMPLIHOME Amherst SOLID WOOD 33 inch x 57 inch Transitional 8 Cube Storage Sofa Table in Distressed Grey with Storage,"
+        },
+        {
+            "name": "CEP WMN COMPRESSION RUN",
+            "qty": 1,
+            "unit_price": 2.99,
+            "total": 2.99,
+            "tax_rate": 0.04,
+            "source_title": "Women's Compression Run Socks \u2013 CEP Tall Socks 3.0, Blue/Grey III"
+        },
+        {
+            "name": "CTY ENDR MOUNTA",
+            "qty": 1,
+            "unit_price": 0.98,
+            "total": 0.98,
+            "tax_rate": 0.04,
+            "source_title": "CATEYE - Enduro Mountain Bike Computer CC-ED400"
+        },
+        {
+            "name": "DR. SCHOLL SHOES",
+            "qty": 1,
+            "unit_price": 2.99,
+            "total": 2.99,
+            "tax_rate": 0.04,
+            "source_title": "Dr. Scholl's Shoes womens Madison Sneaker, Greige, 10 Wide US"
+        },
+        {
+            "name": "KINYANCO 2-P ANLG JOYS",
+            "qty": 2,
+            "unit_price": 49.99,
+            "total": 99.98,
+            "tax_rate": 0.04,
+            "source_title": "2-Pack 3D Analog Joystick Joycon Analog Stick for NS Switch Joystick Replacement Joy Con Controller Thumb Stick Replace"
+        }
+    ],
+    "subtotal": 122.39,
+    "taxes": [
+        {
+            "label": "TAX 4%",
+            "rate": 0.04,
+            "amount": 4.9
+        }
+    ],
+    "tax_included": false,
+    "total": 127.29,
+    "payment": "CASH",
+    "tendered": 127.3,
+    "change": 0.01,
+    "loyalty": null
+}

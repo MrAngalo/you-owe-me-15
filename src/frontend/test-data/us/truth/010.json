@@ -1,0 +1,76 @@
+{
+    "locale": "US",
+    "merchant": "LARSEN'S SUPERMARKET",
+    "address": "107 OAK BLVD",
+    "phone": "+1 (939) 277-3809",
+    "tax_id": null,
+    "date": "02/20/2020",
+    "time": "13:59",
+    "receipt_no": "4-79277-212",
+    "cashier": "OP-04",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "DIANE VON FURSTENBERG",
+            "qty": 1,
+            "unit_price": 29.99,
+            "total": 29.99,
+            "tax_rate": 0.0725,
+            "source_title": "Diane von Furstenberg Tatiana Bath Oil 4 oz / 120 ml (Women)"
+        },
+        {
+            "name": "FASCLOT PLLW CASE GLOWIN",
+            "qty": 1,
+            "unit_price": 0.98,
+            "total": 0.98,
+            "tax_rate": 0.0725,
+            "source_title": "Pillow Case Glowing led Thanksgiving Pumpkin Sunflower Throw Pillow Sofa Cushion Pillowcase"
+        },
+        {
+            "name": "CRTV ARCA FULL SIZE",
+            "qty": 1,
+            "unit_price": 15.98,
+            "total": 15.98,
+            "tax_rate": 0.0725,
+            "source_title": "Creative Arcades Full Size Stand-Up Commercial Grade Arcade Machines | 2 Player | 3500 Games | 32\" LCD Screen | 2 Sanwa"
+        },
+        {
+            "name": "T-FAL INGENIO",
+            "qty": 1,
+            "unit_price": 24.99,
+            "total": 24.99,
+            "tax_rate": 0.0725,
+            "source_title": "T-fal Ingenio Hand-Powered Rapid Food Chopper, Black"
+        },
+        {
+            "name": "JBL TUNE",
+            "qty": 1,
+            "unit_price": 12.99,
+            "total": 12.99,
+            "tax_rate": 0.0725,
+            "source_title": "JBL TUNE 500 - Wired On-Ear Headphones - Black"
+        },
+        {
+            "name": "MONK GUI CLEAN HOUSE",
+            "qty": 1,
+            "unit_price": 5.98,
+            "total": 5.98,
+            "tax_rate": 0.0725,
+            "source_title": "A Monk's Guide to a Clean House and Mind"
+        }
+    ],
+    "subtotal": 90.91,
+    "taxes": [
+        {
+            "label": "TAX",
+            "rate": 0.0725,
+            "amount": 6.59
+        }
+    ],
+    "tax_included": false,
+    "total": 97.5,
+    "payment": "AMEX",
+    "tendered": null,
+    "change": null,
+    "loyalty": null
+}

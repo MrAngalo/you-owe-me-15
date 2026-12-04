@@ -1,0 +1,76 @@
+{
+    "locale": "US",
+    "merchant": "EARTH'S CORNER SHOP",
+    "address": "210 OAK BLVD",
+    "phone": null,
+    "tax_id": null,
+    "date": "03/02/2020",
+    "time": "11:11",
+    "receipt_no": "9-35544-877",
+    "cashier": "TILL 3",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "NICE DOT 2 CNNCTNG",
+            "qty": 1,
+            "unit_price": 11.98,
+            "total": 11.98,
+            "tax_rate": 0.0825,
+            "source_title": "\"NICE DOT 2\" Connecting the Dots Book (Dot-to-Dot): Activity Book for Kids, Aged 4 to 8 Years, Large 8.5 x 11 inches, Ke"
+        },
+        {
+            "name": "CROSMAN LM77",
+            "qty": 1,
+            "unit_price": 2.99,
+            "total": 2.99,
+            "tax_rate": 0.0825,
+            "source_title": "Crosman LUM77 Premier Domed Field 10.5g Target Pellets in a Tin (500 Count)"
+        },
+        {
+            "name": "SAMSTAR 8 PCKT WALL",
+            "qty": 2,
+            "unit_price": 0.49,
+            "total": 0.98,
+            "tax_rate": 0.0825,
+            "source_title": "Samstar 8 Pocket Wall File Organizer, Mesh Hanging File Holder Wall Mount Paper Letter Organizer, Magazine Rack, Black"
+        },
+        {
+            "name": "COSONSEN SRPH",
+            "qty": 1,
+            "unit_price": 1.29,
+            "total": 1.29,
+            "tax_rate": 0.0825,
+            "source_title": "Cosonsen Seraph of The End Mikaela Hyakuya Cosplay Costume White Cloak with Full Accessory Outfits Cosplay"
+        },
+        {
+            "name": "EVALD THE HEAV",
+            "qty": 1,
+            "unit_price": 5.99,
+            "total": 5.99,
+            "tax_rate": 0.0825,
+            "source_title": "EVALD The Heavy Duty Floating Shelf Hardware \u2013 Heavy Duty Floating Shelf Bracket- 4X Floating Shelves Brackets \u00bd\" Diamet"
+        },
+        {
+            "name": "KINDNESS ERRR 404 GENDER",
+            "qty": 1,
+            "unit_price": 2.98,
+            "total": 2.98,
+            "tax_rate": 0.0825,
+            "source_title": "Error 404 Gender Not Found Agender Non Binary Pride Premium T-Shirt"
+        }
+    ],
+    "subtotal": 26.21,
+    "taxes": [
+        {
+            "label": "TAX 8.25%",
+            "rate": 0.0825,
+            "amount": 2.16
+        }
+    ],
+    "tax_included": false,
+    "total": 28.37,
+    "payment": "AMEX",
+    "tendered": null,
+    "change": null,
+    "loyalty": null
+}

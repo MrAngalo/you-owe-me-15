@@ -1,0 +1,76 @@
+{
+    "locale": "US",
+    "merchant": "AMERICAN MARKET",
+    "address": "91 BROADWAY",
+    "phone": "+1 (203) 482-4013",
+    "tax_id": null,
+    "date": "01/21/2022",
+    "time": "21:40",
+    "receipt_no": "5-27659-566",
+    "cashier": "REG 02",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "SLIMYSAN SLIMYSAND BUC",
+            "qty": 1,
+            "unit_price": 2.49,
+            "total": 2.49,
+            "tax_rate": 0.04,
+            "source_title": "SLIMYSAND Bucket, 5 Pounds of SlimySand in 3 Colors (Blue, Green and Purple), 3 Molds, Reusable Bucket for Storage. Supe"
+        },
+        {
+            "name": "GMHOME 40 INCH",
+            "qty": 1,
+            "unit_price": 15.98,
+            "total": 15.98,
+            "tax_rate": 0.04,
+            "source_title": "GMHome 40 Inches Electric Fireplace Wall Mounted Freestanding Heater Crystal Stone Flame Effect 9 Changeable Flame Color"
+        },
+        {
+            "name": "EZ2WORLD SIL BODY",
+            "qty": 1,
+            "unit_price": 9.99,
+            "total": 9.99,
+            "tax_rate": 0.04,
+            "source_title": "EZ2WORLD Silver-White Body +80 Cm Tiger Folder Straight Pony Tail Cosplay Wig"
+        },
+        {
+            "name": "DORCOLL 3PCS/ST ROUND BA",
+            "qty": 1,
+            "unit_price": 0.99,
+            "total": 0.99,
+            "tax_rate": 0.04,
+            "source_title": "3Pcs/Set Round Base -Silicone \u00c0n\u00e2les Trainer Kit - Jewelry B\u00fbtt Pl'ugs Jeweled Massage Toys for Woman Man Beginners Best"
+        },
+        {
+            "name": "ADDS ORI",
+            "qty": 1,
+            "unit_price": 1.99,
+            "total": 1.99,
+            "tax_rate": 0.04,
+            "source_title": "adidas Originals Boys' Big 3-Stripes Tee, black/white, Large"
+        },
+        {
+            "name": "CALVIN KLEIN GRLS",
+            "qty": 1,
+            "unit_price": 3.49,
+            "total": 3.49,
+            "tax_rate": 0.04,
+            "source_title": "Calvin Klein Girls' Little Modern Racerback Cotton Bralette, Heather Grey with Leopard Band, L"
+        }
+    ],
+    "subtotal": 34.93,
+    "taxes": [
+        {
+            "label": "TAX",
+            "rate": 0.04,
+            "amount": 1.4
+        }
+    ],
+    "tax_included": false,
+    "total": 36.33,
+    "payment": "VISA DEBIT",
+    "tendered": null,
+    "change": null,
+    "loyalty": null
+}

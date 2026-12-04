@@ -1,0 +1,60 @@
+{
+    "locale": "US",
+    "merchant": "WEBER STORES",
+    "address": "31 BROADWAY",
+    "phone": "+1 (294) 852-2217",
+    "tax_id": null,
+    "date": "02/08/2019",
+    "time": "19:33",
+    "receipt_no": "9-17843-357",
+    "cashier": "REG 02",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "NOORVITAMINS PRENATAL VT",
+            "qty": 2,
+            "unit_price": 29.99,
+            "total": 59.98,
+            "tax_rate": 0.095,
+            "source_title": "NoorVitamins Prenatal Vitamins with DHA Includes Essential Vitamins, Folic Acid, DHA & Ginger To Soothe Mom's Stomach. N"
+        },
+        {
+            "name": "FLEECE",
+            "qty": 1,
+            "unit_price": 3.49,
+            "total": 3.49,
+            "tax_rate": 0.095,
+            "source_title": "we fleece 2 Pack High Waist Capri Leggings for Women-Soft Black Tummy Control Yoga Pants for Workout Athletic Running"
+        },
+        {
+            "name": "YHTCH KITCH BKR",
+            "qty": 1,
+            "unit_price": 19.99,
+            "total": 19.99,
+            "tax_rate": 0.095,
+            "source_title": "Yaheetech Kitchen Baker's Rack,Free Standing Utility Storage Shelf, 35.5 inches Industrial Microwave Oven Stand Shelf w/"
+        },
+        {
+            "name": "EZLS 10 WHT",
+            "qty": 1,
+            "unit_price": 0.49,
+            "total": 0.49,
+            "tax_rate": 0.095,
+            "source_title": "(10) White Zip Plug Inline Female SPT1 - Inline Gilbert plug - Vampire plug SPT-1"
+        }
+    ],
+    "subtotal": 83.95,
+    "taxes": [
+        {
+            "label": "TAX 9.5%",
+            "rate": 0.095,
+            "amount": 7.98
+        }
+    ],
+    "tax_included": false,
+    "total": 91.93,
+    "payment": "APPLE PAY",
+    "tendered": null,
+    "change": null,
+    "loyalty": null
+}

@@ -1,0 +1,60 @@
+{
+    "locale": "US",
+    "merchant": "KOWALSKI'S MINIMART",
+    "address": "285 BROADWAY",
+    "phone": "+1 (246) 217-7667",
+    "tax_id": null,
+    "date": "10/28/2020",
+    "time": "19:05",
+    "receipt_no": "9-87912-335",
+    "cashier": "OP-04",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "HARRY KATIE LEE EASY- EA",
+            "qty": 1,
+            "unit_price": 0.49,
+            "total": 0.49,
+            "tax_rate": 0.095,
+            "source_title": "Katie Lee's Easy-Breezy Eats: The Endless Summer Cookbook"
+        },
+        {
+            "name": "SIDI ERGO 5 CARB",
+            "qty": 1,
+            "unit_price": 14.99,
+            "total": 14.99,
+            "tax_rate": 0.095,
+            "source_title": "Ergo 5 Carbon Road Cycling Shoes (44.5, White/White)"
+        },
+        {
+            "name": "TOP SLD 14K",
+            "qty": 2,
+            "unit_price": 24.99,
+            "total": 49.98,
+            "tax_rate": 0.095,
+            "source_title": "Solid 14k Yellow White Rose Gold CZ Rifle Gun Pendant 29x91 MM"
+        },
+        {
+            "name": "SEXYBODY NVLTY COLO PRIN",
+            "qty": 1,
+            "unit_price": 3.49,
+            "total": 3.49,
+            "tax_rate": 0.095,
+            "source_title": "Novelty Colorful 7D Print Fruits Food Funny Crazy Crew Casual Tube Socks for Men and Women"
+        }
+    ],
+    "subtotal": 68.95,
+    "taxes": [
+        {
+            "label": "TAX 9.5%",
+            "rate": 0.095,
+            "amount": 6.55
+        }
+    ],
+    "tax_included": false,
+    "total": 75.5,
+    "payment": "CASH",
+    "tendered": 77.5,
+    "change": 2.0,
+    "loyalty": "LOYALTY PTS +80"
+}

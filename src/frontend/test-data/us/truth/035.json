@@ -1,0 +1,60 @@
+{
+    "locale": "US",
+    "merchant": "LARSEN'S TRADING",
+    "address": "45 5TH AVENUE",
+    "phone": null,
+    "tax_id": null,
+    "date": "05/17/2022",
+    "time": "13:02",
+    "receipt_no": "1-74529-133",
+    "cashier": "REG 02",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "NIKE TIEMP",
+            "qty": 1,
+            "unit_price": 3.49,
+            "total": 3.49,
+            "tax_rate": 0.04,
+            "source_title": "Nike Tiempo Premier II Sala IC Soccer Shoes (Pure Platinum) (Men's 6.5/Women's 8)"
+        },
+        {
+            "name": "KIDS FACE BNDN",
+            "qty": 1,
+            "unit_price": 12.99,
+            "total": 12.99,
+            "tax_rate": 0.04,
+            "source_title": "Kids Face Bandana Washsble Reusable Sun UV Protection Cotton Cloth for Girls Boys"
+        },
+        {
+            "name": "MAYFAIR 8100SL 000 COLLI",
+            "qty": 1,
+            "unit_price": 19.99,
+            "total": 19.99,
+            "tax_rate": 0.04,
+            "source_title": "MAYFAIR 8100SL 000 Collins Slow Close Plastic Toilet Seat that will Never Loosen, with Super Grip Bumpers, ROUND, Long L"
+        },
+        {
+            "name": "LUCKI 24 INCH",
+            "qty": 1,
+            "unit_price": 2.49,
+            "total": 2.49,
+            "tax_rate": 0.04,
+            "source_title": "LuckIn 24 Inch 4 Pieces Polished Chrome Bathroom Accessories Set, Modern Bath Hardware Set, SUS304 Stainless Steel, Easy"
+        }
+    ],
+    "subtotal": 38.96,
+    "taxes": [
+        {
+            "label": "TAX 4%",
+            "rate": 0.04,
+            "amount": 1.56
+        }
+    ],
+    "tax_included": false,
+    "total": 40.52,
+    "payment": "AMEX",
+    "tendered": null,
+    "change": null,
+    "loyalty": null
+}

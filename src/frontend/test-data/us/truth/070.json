@@ -1,0 +1,68 @@
+{
+    "locale": "US",
+    "merchant": "DEMERAS MINIMART",
+    "address": "19 BROADWAY",
+    "phone": "+1 (654) 341-8029",
+    "tax_id": null,
+    "date": "05/03/2020",
+    "time": "10:21",
+    "receipt_no": "2-55102-359",
+    "cashier": "REG 02",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "TSTY BITE IND BOM",
+            "qty": 1,
+            "unit_price": 3.49,
+            "total": 3.49,
+            "tax_rate": 0.0825,
+            "source_title": "Tasty Bite Indian Bombay Potatoes, Microwaveable Ready to Eat Entr\u00e9e, 10 Ounce (Pack of 6)"
+        },
+        {
+            "name": "HLLBBY MONI V\u00cdD",
+            "qty": 3,
+            "unit_price": 1.58,
+            "total": 4.74,
+            "tax_rate": 0.0825,
+            "source_title": "HelloBaby Monitor de V\u00eddeo para Beb\u00e9 con C\u00e1mara Remota, Panor\u00e1mico y Zoom Panor\u00e1mico, Pantalla LCD a Color de 3,2\", Visi"
+        },
+        {
+            "name": "GIGI PRE EPILAT",
+            "qty": 1,
+            "unit_price": 5.99,
+            "total": 5.99,
+            "tax_rate": 0.0825,
+            "source_title": "GiGi Pre Epilation Dusting Powder, 4.5 Ounce"
+        },
+        {
+            "name": "VIZ ASS CLASSR COMPLETE",
+            "qty": 1,
+            "unit_price": 14.99,
+            "total": 14.99,
+            "tax_rate": 0.0825,
+            "source_title": "Assassination Classroom Complete Box Set"
+        },
+        {
+            "name": "VINTAGE THE RVR NVL CON",
+            "qty": 1,
+            "unit_price": 49.99,
+            "total": 49.99,
+            "tax_rate": 0.0825,
+            "source_title": "The River: A novel (Vintage Contemporaries)"
+        }
+    ],
+    "subtotal": 79.2,
+    "taxes": [
+        {
+            "label": "TAX",
+            "rate": 0.0825,
+            "amount": 6.53
+        }
+    ],
+    "tax_included": false,
+    "total": 85.73,
+    "payment": "CONTACTLESS",
+    "tendered": null,
+    "change": null,
+    "loyalty": null
+}

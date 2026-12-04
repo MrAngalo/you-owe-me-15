@@ -1,0 +1,60 @@
+{
+    "locale": "US",
+    "merchant": "DR'S EXPRESS",
+    "address": "197 OAK BLVD",
+    "phone": "+1 (230) 460-7451",
+    "tax_id": null,
+    "date": "06/01/2020",
+    "time": "21:29",
+    "receipt_no": "6-91206-912",
+    "cashier": "MIKE",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "TCL 43S517 43-INCH",
+            "qty": 2,
+            "unit_price": 29.99,
+            "total": 59.98,
+            "tax_rate": 0.06,
+            "source_title": "TCL 43S517 43-Inch 4K Ultra HD Roku Smart LED TV (2018 Model) (Renewed)"
+        },
+        {
+            "name": "16 SHEETS FOAM",
+            "qty": 1,
+            "unit_price": 4.99,
+            "total": 4.99,
+            "tax_rate": 0.06,
+            "source_title": "16 Sheets Foam Dots Adhesive Foam Square Mount Dual-Adhesive 3D Foam Tapes 2 Sizes Foam Pop Dots for Craft DIY Office Su"
+        },
+        {
+            "name": "IBAYX TRCLSS WSHBL",
+            "qty": 3,
+            "unit_price": 29.99,
+            "total": 89.97,
+            "tax_rate": 0.06,
+            "source_title": "iBayx Traceless Washable Adhesive,Removable Reusable Adhesive Gel Grip Tape Duty Double Sided Tape Clear Silicone Tape f"
+        },
+        {
+            "name": "LICTOP 2 PACK GLSS",
+            "qty": 1,
+            "unit_price": 2.99,
+            "total": 2.99,
+            "tax_rate": 0.06,
+            "source_title": "LC LICTOP 2 Pack Glass Door Double Latch Lock Security Cabinet Display Showcase Lock with 4 Keys for 5-8mm Glass Door (K"
+        }
+    ],
+    "subtotal": 157.93,
+    "taxes": [
+        {
+            "label": "TAX",
+            "rate": 0.06,
+            "amount": 9.48
+        }
+    ],
+    "tax_included": false,
+    "total": 167.41,
+    "payment": "CONTACTLESS",
+    "tendered": null,
+    "change": null,
+    "loyalty": null
+}

@@ -1,0 +1,36 @@
+{
+    "locale": "US",
+    "merchant": "CAPE'S SUPERMARKET",
+    "address": "287 BROADWAY",
+    "phone": "+1 (498) 640-3581",
+    "tax_id": null,
+    "date": "07/28/2021",
+    "time": "09:57",
+    "receipt_no": "3-76566-452",
+    "cashier": "TILL 3",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "WANTDO WMN WATERPROOF",
+            "qty": 2,
+            "unit_price": 1.99,
+            "total": 3.98,
+            "tax_rate": 0.095,
+            "source_title": "Wantdo Women's Waterproof Mountain Jacket Fleece Outdoor Coat US XL Blue X-Large"
+        }
+    ],
+    "subtotal": 3.98,
+    "taxes": [
+        {
+            "label": "TAX 9.5%",
+            "rate": 0.095,
+            "amount": 0.38
+        }
+    ],
+    "tax_included": false,
+    "total": 4.36,
+    "payment": "VISA CREDIT",
+    "tendered": null,
+    "change": null,
+    "loyalty": "LOYALTY PTS +13"
+}

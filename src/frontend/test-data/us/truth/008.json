@@ -1,0 +1,52 @@
+{
+    "locale": "US",
+    "merchant": "GARCIA STORES",
+    "address": "274 5TH AVENUE",
+    "phone": "+1 (590) 477-7544",
+    "tax_id": null,
+    "date": "11/19/2020",
+    "time": "18:26",
+    "receipt_no": "7-47216-649",
+    "cashier": "J.SMITH",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "SHEIN WMN SLEEV STRAPPY",
+            "qty": 1,
+            "unit_price": 1.98,
+            "total": 1.98,
+            "tax_rate": 0.0725,
+            "source_title": "SheIn Women's Sleeveless Strappy Ribbed Knit Basic Plain Crop Tank Top Medium Black"
+        },
+        {
+            "name": "GENTLE 2 PACK ROMA",
+            "qty": 1,
+            "unit_price": 2.49,
+            "total": 2.49,
+            "tax_rate": 0.0725,
+            "source_title": "GentleGirl.USA 2 Pack Romania Car flag , Small Mini Romanian Window Hanging Banner stick flag, International Festival Pa"
+        },
+        {
+            "name": "URIAGE NOURIS AND CLE",
+            "qty": 1,
+            "unit_price": 5.98,
+            "total": 5.98,
+            "tax_rate": 0.0725,
+            "source_title": "Uriage Nourishing and Cleansing Cream 500ml"
+        }
+    ],
+    "subtotal": 10.45,
+    "taxes": [
+        {
+            "label": "TAX",
+            "rate": 0.0725,
+            "amount": 0.76
+        }
+    ],
+    "tax_included": false,
+    "total": 11.21,
+    "payment": "CASH",
+    "tendered": 15.0,
+    "change": 3.79,
+    "loyalty": null
+}

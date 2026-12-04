@@ -1,0 +1,76 @@
+{
+    "locale": "US",
+    "merchant": "KOWALSKI STORES",
+    "address": "58 ELM AVE",
+    "phone": "+1 (697) 609-8768",
+    "tax_id": null,
+    "date": "10/19/2023",
+    "time": "18:57",
+    "receipt_no": "8-31212-338",
+    "cashier": "OP-04",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "JKSAFETY HI-VIS SFTY POL",
+            "qty": 1,
+            "unit_price": 0.99,
+            "total": 0.99,
+            "tax_rate": 0.095,
+            "source_title": "JKSafety Hi-Vis Safety Polo Shirt, High Visibility Construction Work Shirt with Relective Strips, Neon Yellow-Blue, Meet"
+        },
+        {
+            "name": "AUNG ROSE CUTE",
+            "qty": 1,
+            "unit_price": 7.99,
+            "total": 7.99,
+            "tax_rate": 0.095,
+            "source_title": "Rose Cute Dad Hat Men Women Adjustable Cotton Floral Baseball Cap (Light Purple)"
+        },
+        {
+            "name": "FRY STRIN LGHTS CHRSTMS",
+            "qty": 2,
+            "unit_price": 29.99,
+            "total": 59.98,
+            "tax_rate": 0.095,
+            "source_title": "Fairy String Lights Christmas Decorative Lights 33 Feet 100 LEDs, 8 Flash Modes with Tail Plug Connectable Cherry Flower"
+        },
+        {
+            "name": "FOREX TRADING",
+            "qty": 1,
+            "unit_price": 0.99,
+            "total": 0.99,
+            "tax_rate": 0.095,
+            "source_title": "Forex Trading: A 21 Days Step by Step Guide to Invest like a Real Professional Forex Trader (Lessons Explained in Simple"
+        },
+        {
+            "name": "ELI DESKTOP COMPUT",
+            "qty": 1,
+            "unit_price": 14.99,
+            "total": 14.99,
+            "tax_rate": 0.095,
+            "source_title": "HP Elite Desktop Computer Package - Windows 10 Professional, Intel Quad Core i5 3.2GHz, 8GB RAM, 500GB HDD, 22inch LCD M"
+        },
+        {
+            "name": "SAP ICHBN INSTANT",
+            "qty": 1,
+            "unit_price": 12.99,
+            "total": 12.99,
+            "tax_rate": 0.095,
+            "source_title": "Sapporo Ichiban Instant Noodle Bag, Beef, 3.5 oz"
+        }
+    ],
+    "subtotal": 97.93,
+    "taxes": [
+        {
+            "label": "TAX",
+            "rate": 0.095,
+            "amount": 9.3
+        }
+    ],
+    "tax_included": false,
+    "total": 107.23,
+    "payment": "VISA DEBIT",
+    "tendered": null,
+    "change": null,
+    "loyalty": null
+}

@@ -1,0 +1,76 @@
+{
+    "locale": "US",
+    "merchant": "A'S TRADING",
+    "address": "64 5TH AVENUE",
+    "phone": null,
+    "tax_id": null,
+    "date": "02/21/2022",
+    "time": "14:55",
+    "receipt_no": "8-20291-169",
+    "cashier": "MIKE",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "MOUNT-IT MOBILE CART HEI",
+            "qty": 1,
+            "unit_price": 1.99,
+            "total": 1.99,
+            "tax_rate": 0.0825,
+            "source_title": "Mount-It! Mobile TV Cart, Height Adjustable Rolling Flatscreen Stand with Component Shelf and Rolling Casters, Fits Scre"
+        },
+        {
+            "name": "KINGLIGH KINGLI POM POM",
+            "qty": 1,
+            "unit_price": 14.99,
+            "total": 14.99,
+            "tax_rate": 0.0825,
+            "source_title": "Kinglighten Pom Pom Keychain Artificial Fur Ball Keychain Fluffy Accessories Car Bag Charm (white), 6 inch"
+        },
+        {
+            "name": "DARTON THIS BODY HEARING",
+            "qty": 1,
+            "unit_price": 29.98,
+            "total": 29.98,
+            "tax_rate": 0.0825,
+            "source_title": "This Is My Body: Hearing the theology of transgender Christians"
+        },
+        {
+            "name": "INDEPEND TRPL YHTZ SCORE",
+            "qty": 1,
+            "unit_price": 19.99,
+            "total": 19.99,
+            "tax_rate": 0.0825,
+            "source_title": "Triple Yahtzee Score Pads: Triple Score Sheet Book for Record Keeping , 120 Pages 8.5x11 Inch"
+        },
+        {
+            "name": "IN STV THE",
+            "qty": 1,
+            "unit_price": 9.99,
+            "total": 9.99,
+            "tax_rate": 0.0825,
+            "source_title": "STEVIA IN THE RAW, Zero Calorie Sweetener Packets 50 Count Box (1 Pack)"
+        },
+        {
+            "name": "VEVOR PWDR FLLNG MCHN",
+            "qty": 1,
+            "unit_price": 9.98,
+            "total": 9.98,
+            "tax_rate": 0.0825,
+            "source_title": "VEVOR Powder Filling Machine 500g, Automatic Powder Filler Machine 5-15 Bags/Min, Weighing and Filling Machine 220W, Pow"
+        }
+    ],
+    "subtotal": 86.92,
+    "taxes": [
+        {
+            "label": "TAX",
+            "rate": 0.0825,
+            "amount": 7.17
+        }
+    ],
+    "tax_included": false,
+    "total": 94.09,
+    "payment": "MASTERCARD",
+    "tendered": null,
+    "change": null,
+    "loyalty": null
+}

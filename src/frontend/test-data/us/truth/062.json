@@ -1,0 +1,52 @@
+{
+    "locale": "US",
+    "merchant": "COLIBROX'S EXPRESS",
+    "address": "137 MAIN ST",
+    "phone": "+1 (509) 310-1137",
+    "tax_id": null,
+    "date": "02/10/2025",
+    "time": "12:26",
+    "receipt_no": "5-57567-744",
+    "cashier": "TILL 3",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "AIR WICK ESSENTIAL",
+            "qty": 1,
+            "unit_price": 19.99,
+            "total": 19.99,
+            "tax_rate": 0.0825,
+            "source_title": "Air Wick Essential Mist, Essential Oil Diffuser, (Diffuser + 1 Refill), Apple Cinnamon Medley, Air Freshener"
+        },
+        {
+            "name": "VALEC COS BOKU HERO",
+            "qty": 1,
+            "unit_price": 19.99,
+            "total": 19.99,
+            "tax_rate": 0.0825,
+            "source_title": "Valecos Cosplay Boku No Hero Academia My Hero Academia Izuku Blazer Costume School Uniform Full Suit (Large)"
+        },
+        {
+            "name": "RAWLINGS TRIPOD TRVL TEE",
+            "qty": 1,
+            "unit_price": 5.99,
+            "total": 5.99,
+            "tax_rate": 0.0825,
+            "source_title": "Rawlings Tripod Travel Tee, Black, NS"
+        }
+    ],
+    "subtotal": 45.97,
+    "taxes": [
+        {
+            "label": "TAX",
+            "rate": 0.0825,
+            "amount": 3.79
+        }
+    ],
+    "tax_included": false,
+    "total": 49.76,
+    "payment": "MASTERCARD",
+    "tendered": null,
+    "change": null,
+    "loyalty": "LOYALTY PTS +7"
+}

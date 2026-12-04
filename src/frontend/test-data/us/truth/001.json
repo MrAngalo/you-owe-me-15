@@ -1,0 +1,68 @@
+{
+    "locale": "US",
+    "merchant": "AMAZER'S MARKET",
+    "address": "289 BROADWAY",
+    "phone": "+1 (284) 661-6977",
+    "tax_id": null,
+    "date": "08/17/2022",
+    "time": "16:54",
+    "receipt_no": "9-35283-989",
+    "cashier": "REG 02",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "5MM SOCKE",
+            "qty": 1,
+            "unit_price": 5.99,
+            "total": 5.99,
+            "tax_rate": 0.06,
+            "source_title": "M3 x 5mm Socket Set Grub Screws Cup Point Stainless Steel 10 Pack with 1.5 mm Hex Key Wrench (5mm Length)"
+        },
+        {
+            "name": "WUHOVILA WMNS PLSH HOODE",
+            "qty": 1,
+            "unit_price": 14.99,
+            "total": 14.99,
+            "tax_rate": 0.06,
+            "source_title": "Womens Plush Hooded Sweatshirts Long Sleeve Oversized Hoodies Zip Hood Sweater Fall Winter Pullover Zipper Coats with Po"
+        },
+        {
+            "name": "PORT CMPNY MEN",
+            "qty": 1,
+            "unit_price": 2.58,
+            "total": 2.58,
+            "tax_rate": 0.06,
+            "source_title": "Port & Company Men's Classic Crewneck Sweatshirt XL Lime"
+        },
+        {
+            "name": "OSTER REPLACEMENT BLADE",
+            "qty": 3,
+            "unit_price": 0.79,
+            "total": 2.37,
+            "tax_rate": 0.06,
+            "source_title": "Oster Replacement Blade for Electric Pet Grooming Clippers, Size 10"
+        },
+        {
+            "name": "KALA SLD SPRC TOP STRIPE",
+            "qty": 2,
+            "unit_price": 2.58,
+            "total": 5.16,
+            "tax_rate": 0.06,
+            "source_title": "Kala Solid Spruce Top Striped Ebony - Baritone with Cutaway and EQ"
+        }
+    ],
+    "subtotal": 31.09,
+    "taxes": [
+        {
+            "label": "TAX 6%",
+            "rate": 0.06,
+            "amount": 1.87
+        }
+    ],
+    "tax_included": false,
+    "total": 32.96,
+    "payment": "MASTERCARD",
+    "tendered": null,
+    "change": null,
+    "loyalty": "LOYALTY PTS +72"
+}

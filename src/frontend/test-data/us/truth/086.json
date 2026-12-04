@@ -1,0 +1,108 @@
+{
+    "locale": "US",
+    "merchant": "WEBER'S MINIMART",
+    "address": "88 MAPLE DR",
+    "phone": "+1 (916) 538-9225",
+    "tax_id": null,
+    "date": "09/03/2021",
+    "time": "17:51",
+    "receipt_no": "2-44236-938",
+    "cashier": "OP-04",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "SAFETYON CVN PORTAB FAN",
+            "qty": 1,
+            "unit_price": 1.99,
+            "total": 1.99,
+            "tax_rate": 0.04,
+            "source_title": "CAVEEN Portable Fan,Neck Fans Hand Free Mini Fan USB Battery Rechargeable Personal Neck Hanging Fans Small Wearable Spor"
+        },
+        {
+            "name": "HMH NUMBE THE STARS",
+            "qty": 1,
+            "unit_price": 9.99,
+            "total": 9.99,
+            "tax_rate": 0.04,
+            "source_title": "Number the Stars"
+        },
+        {
+            "name": "DACOOL INSLTD FOOD JAR",
+            "qty": 1,
+            "unit_price": 0.79,
+            "total": 0.79,
+            "tax_rate": 0.04,
+            "source_title": "DaCool Insulated Food Jar Vacuum Insulated Stainless Steel 16 oz Hot Food School Lunch Container for Kids Adult Office L"
+        },
+        {
+            "name": "WOOD DESIG WD34600",
+            "qty": 1,
+            "unit_price": 14.99,
+            "total": 14.99,
+            "tax_rate": 0.04,
+            "source_title": "Wood Designs WD34600 Big Book Holder"
+        },
+        {
+            "name": "GAP CREEK",
+            "qty": 1,
+            "unit_price": 6.98,
+            "total": 6.98,
+            "tax_rate": 0.04,
+            "source_title": "Gap Creek (Oprah's Book Club): A Novel"
+        },
+        {
+            "name": "SPALDING ALPH LEATH FOOT",
+            "qty": 1,
+            "unit_price": 1.58,
+            "total": 1.58,
+            "tax_rate": 0.04,
+            "source_title": "Spalding Alpha Leather Football, Light Brown/Red, Full Size"
+        },
+        {
+            "name": "DC MENS PURE",
+            "qty": 3,
+            "unit_price": 3.49,
+            "total": 10.47,
+            "tax_rate": 0.04,
+            "source_title": "DC mens Pure High-top Wc Skateboard, Skate Shoe, Fiery Red/White/Black, 10 US"
+        },
+        {
+            "name": "SIQUK 12 PIECES SATIN HE",
+            "qty": 1,
+            "unit_price": 0.99,
+            "total": 0.99,
+            "tax_rate": 0.04,
+            "source_title": "SIQUK 12 Pieces Satin Headbands 1 Inch Wide Non-slip Headband Colorful Headbands DIY Hair Headband for Women and Girls,1"
+        },
+        {
+            "name": "STUR COCON PINEAP NTRL",
+            "qty": 1,
+            "unit_price": 49.99,
+            "total": 49.99,
+            "tax_rate": 0.04,
+            "source_title": "Stur - Coconut Pineapple, Natural Water Enhancer (5 Bottles, Makes 100 Flavored Waters) - Sugar Free, Zero Calories, Kos"
+        },
+        {
+            "name": "DIONO SUN STOPPERS CAR",
+            "qty": 1,
+            "unit_price": 0.79,
+            "total": 0.79,
+            "tax_rate": 0.04,
+            "source_title": "Diono Sun Stoppers Car Window Shades 2 Pack, Car Sun Shade for Side Window with Suction Cups, Blocks Sun Glare UV Rays P"
+        }
+    ],
+    "subtotal": 98.56,
+    "taxes": [
+        {
+            "label": "TAX",
+            "rate": 0.04,
+            "amount": 3.94
+        }
+    ],
+    "tax_included": false,
+    "total": 102.5,
+    "payment": "MASTERCARD",
+    "tendered": null,
+    "change": null,
+    "loyalty": "LOYALTY PTS +70"
+}

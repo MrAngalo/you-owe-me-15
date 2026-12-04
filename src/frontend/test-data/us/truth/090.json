@@ -1,0 +1,60 @@
+{
+    "locale": "US",
+    "merchant": "MORETTI'S MARKET",
+    "address": "230 MAPLE DR",
+    "phone": null,
+    "tax_id": null,
+    "date": "04/26/2020",
+    "time": "08:28",
+    "receipt_no": "4-72793-802",
+    "cashier": "OP-04",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "MAYFA 1843SLW 000 LANNON",
+            "qty": 1,
+            "unit_price": 3.49,
+            "total": 3.49,
+            "tax_rate": 0.06,
+            "source_title": "MAYFAIR 1843SLOW 000 Lannon Toilet Seat will Slow Close and Never Loosen, ELONGATED, Durable Enameled Wood, White"
+        },
+        {
+            "name": "NCREDIBL NCR AX1 BLUETOO",
+            "qty": 2,
+            "unit_price": 24.99,
+            "total": 49.98,
+            "tax_rate": 0.06,
+            "source_title": "NCredible AX1 Bluetooth Wireless Headphones, Enhanced APT-X Audio, Tuned by Nick Cannon, Foldable Headset, Adjustable Pa"
+        },
+        {
+            "name": "WESTSO UNSWTND WSTSY",
+            "qty": 1,
+            "unit_price": 6.98,
+            "total": 6.98,
+            "tax_rate": 0.06,
+            "source_title": "Westsoy Unsweetened Westsoy 32 Oz, Pack of 12"
+        },
+        {
+            "name": "NUX OPTIMA AIR DUAL-S AC",
+            "qty": 1,
+            "unit_price": 14.99,
+            "total": 14.99,
+            "tax_rate": 0.06,
+            "source_title": "NUX Optima Air Dual-Switch Acoustic Guitar Simulator with a Preamp,IR Loader, Capturing Mode"
+        }
+    ],
+    "subtotal": 75.44,
+    "taxes": [
+        {
+            "label": "TAX 6%",
+            "rate": 0.06,
+            "amount": 4.53
+        }
+    ],
+    "tax_included": false,
+    "total": 79.97,
+    "payment": "VISA DEBIT",
+    "tendered": null,
+    "change": null,
+    "loyalty": "LOYALTY PTS +22"
+}

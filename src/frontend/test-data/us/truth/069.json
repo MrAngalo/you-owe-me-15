@@ -1,0 +1,60 @@
+{
+    "locale": "US",
+    "merchant": "CARDINAL'S STORES",
+    "address": "14 MAIN ST",
+    "phone": "+1 (969) 698-7537",
+    "tax_id": null,
+    "date": "07/11/2025",
+    "time": "15:42",
+    "receipt_no": "1-84658-565",
+    "cashier": "MIKE",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "TROADLOP WOMEN RUNNI SHS",
+            "qty": 2,
+            "unit_price": 0.99,
+            "total": 1.98,
+            "tax_rate": 0.0725,
+            "source_title": "Troadlop Women's Running Shoes Lightweight Non Slip Breathable Mesh Sneakers Sports Athletic Walking Work Shoes Size 9 B"
+        },
+        {
+            "name": "\u00dcLLO ULLO SIN GLASS SLCT",
+            "qty": 1,
+            "unit_price": 29.99,
+            "total": 29.99,
+            "tax_rate": 0.0725,
+            "source_title": "Ullo Single Glass Selective Sulfite Replacement Filters (12 Pack)"
+        },
+        {
+            "name": "ALWAYS PANTONE 292 MAKE",
+            "qty": 1,
+            "unit_price": 1.49,
+            "total": 1.49,
+            "tax_rate": 0.0725,
+            "source_title": "Pantone 292 Make Me Blue Music Love T Shirt Red X-Large"
+        },
+        {
+            "name": "BLLBNG WOMEN",
+            "qty": 1,
+            "unit_price": 3.49,
+            "total": 3.49,
+            "tax_rate": 0.0725,
+            "source_title": "Billabong Women's On The Fringes Scarf, Deep Jade, ONE"
+        }
+    ],
+    "subtotal": 36.95,
+    "taxes": [
+        {
+            "label": "TAX",
+            "rate": 0.0725,
+            "amount": 2.68
+        }
+    ],
+    "tax_included": false,
+    "total": 39.63,
+    "payment": "VISA CREDIT",
+    "tendered": null,
+    "change": null,
+    "loyalty": "LOYALTY PTS +13"
+}

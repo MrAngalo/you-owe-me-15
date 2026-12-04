@@ -1,0 +1,92 @@
+{
+    "locale": "US",
+    "merchant": "GARCIA CORNER SHOP",
+    "address": "26 MAPLE DR",
+    "phone": "+1 (769) 672-1275",
+    "tax_id": null,
+    "date": "09/21/2022",
+    "time": "21:25",
+    "receipt_no": "1-47946-457",
+    "cashier": "MIKE",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "KINYANCO 2-PCK ANALOG",
+            "qty": 1,
+            "unit_price": 14.99,
+            "total": 14.99,
+            "tax_rate": 0.0825,
+            "source_title": "2-Pack 3D Analog Joystick Joycon Analog Stick for NS Switch Joystick Replacement Joy Con Controller Thumb Stick Replace"
+        },
+        {
+            "name": "HYSTER LIVE 2LP",
+            "qty": 2,
+            "unit_price": 0.49,
+            "total": 0.98,
+            "tax_rate": 0.0825,
+            "source_title": "HYSTERIA LIVE(2LP)"
+        },
+        {
+            "name": "STRIDE RITE BABY",
+            "qty": 1,
+            "unit_price": 9.99,
+            "total": 9.99,
+            "tax_rate": 0.0825,
+            "source_title": "Stride Rite baby boys Stride Rite Ace Boy's and Girl's Premium Leather Sneaker, Pink, 5.5 Toddler US"
+        },
+        {
+            "name": "MAN EQUA",
+            "qty": 1,
+            "unit_price": 0.99,
+            "total": 0.99,
+            "tax_rate": 0.0825,
+            "source_title": "Manduka eQua Yoga Mat Towel, Absorbent, Quick Drying, Non-Slip for Yoga, Gym, Pilates, Outdoor Fitness, Magic, 72\""
+        },
+        {
+            "name": "NIKE TIEMPO PREMIE",
+            "qty": 1,
+            "unit_price": 5.99,
+            "total": 5.99,
+            "tax_rate": 0.0825,
+            "source_title": "Nike Tiempo Premier II Sala IC Soccer Shoes (Pure Platinum) (Men's 6.5/Women's 8)"
+        },
+        {
+            "name": "UNKNOWN GDBSS MILK PANS",
+            "qty": 1,
+            "unit_price": 49.99,
+            "total": 49.99,
+            "tax_rate": 0.0825,
+            "source_title": "GDBSS Milk Pans, Stainless Steel Saucepan with Toughened Glass Lid,Small Milk Pan for Home Kitchen Restaurant Cooking"
+        },
+        {
+            "name": "PLUSTEK FLTBD SCANNER",
+            "qty": 3,
+            "unit_price": 2.99,
+            "total": 8.97,
+            "tax_rate": 0.0825,
+            "source_title": "Plustek A3 Flatbed Scanner OS 1180: 11.7x17 Tama\u00f1o de escaneo de gran formato para planos y documentos. Dise\u00f1o para Bibl"
+        },
+        {
+            "name": "KINGTOP LED STRING LIG",
+            "qty": 1,
+            "unit_price": 1.99,
+            "total": 1.99,
+            "tax_rate": 0.0825,
+            "source_title": "KINGTOP Led String Lights 6 Pack Fairy Micro Lights 2M 20 LEDs Battery Powered Silver Wire Waterproof Lights for Holiday"
+        }
+    ],
+    "subtotal": 93.89,
+    "taxes": [
+        {
+            "label": "TAX 8.25%",
+            "rate": 0.0825,
+            "amount": 7.75
+        }
+    ],
+    "tax_included": false,
+    "total": 101.64,
+    "payment": "APPLE PAY",
+    "tendered": null,
+    "change": null,
+    "loyalty": null
+}

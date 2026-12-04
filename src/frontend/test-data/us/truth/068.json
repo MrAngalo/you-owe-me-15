@@ -1,0 +1,52 @@
+{
+    "locale": "US",
+    "merchant": "LARSEN'S EXPRESS",
+    "address": "141 OAK BLVD",
+    "phone": null,
+    "tax_id": null,
+    "date": "01/03/2021",
+    "time": "10:55",
+    "receipt_no": "3-78622-298",
+    "cashier": "J.SMITH",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "GOTO COM",
+            "qty": 1,
+            "unit_price": 5.99,
+            "total": 5.99,
+            "tax_rate": 0.095,
+            "source_title": "Goton Compatible Samsung Galaxy Watch 46mm Case 2018 ( for SM-R805 and SM-R800 and Gear S3 Frontier SM-R760 ) , (2 Packs"
+        },
+        {
+            "name": "HAN PINE TAR SOAP",
+            "qty": 1,
+            "unit_price": 7.99,
+            "total": 7.99,
+            "tax_rate": 0.095,
+            "source_title": "Handmade Pine Tar Soap Bar with Coconut, Oat, Honey & Chamomile \u2013 Biodegradable Sustainable & All Natural Body Wash Exfo"
+        },
+        {
+            "name": "LGHTSPD MAGA ISS",
+            "qty": 2,
+            "unit_price": 1.58,
+            "total": 3.16,
+            "tax_rate": 0.095,
+            "source_title": "Lightspeed Magazine, Issue 92 (January 2018)"
+        }
+    ],
+    "subtotal": 17.14,
+    "taxes": [
+        {
+            "label": "TAX 9.5%",
+            "rate": 0.095,
+            "amount": 1.63
+        }
+    ],
+    "tax_included": false,
+    "total": 18.77,
+    "payment": "CASH",
+    "tendered": 20.0,
+    "change": 1.23,
+    "loyalty": "LOYALTY PTS +59"
+}

@@ -1,0 +1,76 @@
+{
+    "locale": "US",
+    "merchant": "BARTON'S MINIMART",
+    "address": "22 OAK BLVD",
+    "phone": null,
+    "tax_id": null,
+    "date": "08/03/2020",
+    "time": "18:13",
+    "receipt_no": "8-74767-669",
+    "cashier": "MIKE",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "QBSM BULK CHRSTMS",
+            "qty": 1,
+            "unit_price": 2.49,
+            "total": 2.49,
+            "tax_rate": 0.095,
+            "source_title": "QBSM Bulk Christmas Santa Hats Bells for Adults, Classic Red Xmas Holiday Hats for Party Costume"
+        },
+        {
+            "name": "EAR PLGS AMAZ",
+            "qty": 1,
+            "unit_price": 24.99,
+            "total": 24.99,
+            "tax_rate": 0.095,
+            "source_title": "Ear Plugs AMAZKER Bell-Shaped 60 Pairs Ultra Soft Earplugs SNR-35dB Perfect for Sleeping Snoring Working Study Travel wi"
+        },
+        {
+            "name": "ALBA BOTANICA ACNEDO MAX",
+            "qty": 1,
+            "unit_price": 5.98,
+            "total": 5.98,
+            "tax_rate": 0.095,
+            "source_title": "Alba Botanica Acnedote Maximum Strength Oz, Invisible Treatment Gel, 0.5 Ounce (Packaging May Vary)"
+        },
+        {
+            "name": "SINCEREL SINC NUTS ORGAN",
+            "qty": 1,
+            "unit_price": 1.99,
+            "total": 1.99,
+            "tax_rate": 0.095,
+            "source_title": "Sincerely Nuts Organic Raw Brazil Nuts No Shell (3 Lb. Bag) \u2013Premium Healthy Snack Food | Whole, Kosher, Vegan, Gluten F"
+        },
+        {
+            "name": "OLD WORLD CHRI BRID CLLC",
+            "qty": 1,
+            "unit_price": 5.99,
+            "total": 5.99,
+            "tax_rate": 0.095,
+            "source_title": "Old World Christmas Bride's Collection Ornament Box Set"
+        },
+        {
+            "name": "WILS STFF EXO CART",
+            "qty": 1,
+            "unit_price": 29.99,
+            "total": 29.99,
+            "tax_rate": 0.095,
+            "source_title": "Wilson Staff EXO Cart Golf Bag, Black/Red"
+        }
+    ],
+    "subtotal": 71.43,
+    "taxes": [
+        {
+            "label": "TAX 9.5%",
+            "rate": 0.095,
+            "amount": 6.79
+        }
+    ],
+    "tax_included": false,
+    "total": 78.22,
+    "payment": "MASTERCARD",
+    "tendered": null,
+    "change": null,
+    "loyalty": "LOYALTY PTS +50"
+}

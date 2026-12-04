@@ -1,0 +1,108 @@
+{
+    "locale": "US",
+    "merchant": "GARCIA'S MINIMART",
+    "address": "140 5TH AVENUE",
+    "phone": null,
+    "tax_id": null,
+    "date": "11/16/2020",
+    "time": "14:24",
+    "receipt_no": "2-77713-426",
+    "cashier": "REG 02",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "ZSTYLE MOTORCYCLE GRI",
+            "qty": 1,
+            "unit_price": 19.99,
+            "total": 19.99,
+            "tax_rate": 0.095,
+            "source_title": "Motorcycle Grips Non Slip Rubber Bar End Thruster Grip 7/8\" 22mm 24mm Motorcycle Comfort Hand Handlebar Grip Thruster Gr"
+        },
+        {
+            "name": "AVHRIT INFLAT SWMMNG POO",
+            "qty": 1,
+            "unit_price": 0.98,
+            "total": 0.98,
+            "tax_rate": 0.095,
+            "source_title": "Inflatable Swimming Pool for Kids, Avhrit Kiddie Pool with Sprinkler, Anti-Slip Bottom, Blow Up Lounge Pool Splash for A"
+        },
+        {
+            "name": "AMS 40CT CHRI",
+            "qty": 1,
+            "unit_price": 9.99,
+            "total": 9.99,
+            "tax_rate": 0.095,
+            "source_title": "AMS 40ct Christmas Ball Plated Ornaments Tree Collection for Wedding,Thanksgiving,Party(40ct Pearl, Light Purple)"
+        },
+        {
+            "name": "GARDE GREENS",
+            "qty": 1,
+            "unit_price": 9.99,
+            "total": 9.99,
+            "tax_rate": 0.095,
+            "source_title": "Garden Greens Coconut Juice, 2 Day Cleanse Powered with Aloe and Coconut, Cleanse and Detox, 8 servings"
+        },
+        {
+            "name": "UTENEW GIRL BUN CVRS",
+            "qty": 1,
+            "unit_price": 49.99,
+            "total": 49.99,
+            "tax_rate": 0.095,
+            "source_title": "UTENEW Girls Bun Covers Snood Ballet Dance Hair Net Accessories 5 Pack Knit Mesh Fabric Rhinestone Women's Hair Bun Cove"
+        },
+        {
+            "name": "FREETRES ICON GIRL",
+            "qty": 1,
+            "unit_price": 19.99,
+            "total": 19.99,
+            "tax_rate": 0.095,
+            "source_title": "ICON GIRL - Shake N Go Freetress Equal Drawstring FullCap Wig #1B/30"
+        },
+        {
+            "name": "3DROSE HLLWN WITCHES BLA",
+            "qty": 1,
+            "unit_price": 0.79,
+            "total": 0.79,
+            "tax_rate": 0.095,
+            "source_title": "3dRose Halloween Witches Black Hat Mug, 11 oz"
+        },
+        {
+            "name": "THE CMPNN GD FAMI",
+            "qty": 1,
+            "unit_price": 1.49,
+            "total": 1.49,
+            "tax_rate": 0.095,
+            "source_title": "The Companion Guide to Family Tree Maker 2012 - #1-Selling Family History Software"
+        },
+        {
+            "name": "AMAZON ESSENTIALS MEN",
+            "qty": 1,
+            "unit_price": 29.99,
+            "total": 29.99,
+            "tax_rate": 0.095,
+            "source_title": "Amazon Essentials Men's 2-Pack Slim-Fit Short-Sleeve Crewneck Pocket T-Shirt, Burgundy, Large"
+        },
+        {
+            "name": "NACI PICTURE FRAME",
+            "qty": 1,
+            "unit_price": 0.79,
+            "total": 0.79,
+            "tax_rate": 0.095,
+            "source_title": "Nacial Picture Frames 8x10 inch Set of 4, Black Photo Frame with Wood Grain, Display 5x7 Photo with Mat, Display 8x10 ph"
+        }
+    ],
+    "subtotal": 143.99,
+    "taxes": [
+        {
+            "label": "TAX 9.5%",
+            "rate": 0.095,
+            "amount": 13.68
+        }
+    ],
+    "tax_included": false,
+    "total": 157.67,
+    "payment": "AMEX",
+    "tendered": null,
+    "change": null,
+    "loyalty": null
+}

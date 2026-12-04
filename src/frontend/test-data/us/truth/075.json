@@ -1,0 +1,68 @@
+{
+    "locale": "US",
+    "merchant": "WEBER'S EXPRESS",
+    "address": "142 BROADWAY",
+    "phone": "+1 (626) 513-3258",
+    "tax_id": null,
+    "date": "05/23/2020",
+    "time": "12:01",
+    "receipt_no": "3-11110-904",
+    "cashier": "REG 02",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "IDESIGN AXIS MTL LOOP",
+            "qty": 1,
+            "unit_price": 1.98,
+            "total": 1.98,
+            "tax_rate": 0.0825,
+            "source_title": "iDesign Axis Metal Loop Scarf Hanger, No Snag Closet Organization Storage Holder for Scarves, Men's Ties, Women's Shawls"
+        },
+        {
+            "name": "SUN CHNKY KNIT BLANKET",
+            "qty": 1,
+            "unit_price": 7.99,
+            "total": 7.99,
+            "tax_rate": 0.0825,
+            "source_title": "SunJet Chunky Knit Blanket Handmade Knitting Icelandic Wool Nap Blanket Roving Merino Warm Knitting Throw for Bedroom De"
+        },
+        {
+            "name": "TGA SPORTS 36 HARDW",
+            "qty": 2,
+            "unit_price": 7.99,
+            "total": 15.98,
+            "tax_rate": 0.0825,
+            "source_title": "TGA SPORTS 36\" Hardwood Billiard/Pool House Cue Stick - Set of 2, Shorty Cues"
+        },
+        {
+            "name": "ZEBRA DLGRD 0.5MM LEAD M",
+            "qty": 1,
+            "unit_price": 3.49,
+            "total": 3.49,
+            "tax_rate": 0.0825,
+            "source_title": "Zebra DelGuard 0.5mm Lead Mechanical Pencil, Black Body (P-MA85-BK)"
+        },
+        {
+            "name": "TINKSKY CANDLESTICK HAN",
+            "qty": 1,
+            "unit_price": 2.49,
+            "total": 2.49,
+            "tax_rate": 0.0825,
+            "source_title": "Tinksky Candlestick Hanging Candle Holders Birdcage Style Vintage Candle Lantern for Party Wedding Home Decoration"
+        }
+    ],
+    "subtotal": 31.93,
+    "taxes": [
+        {
+            "label": "TAX",
+            "rate": 0.0825,
+            "amount": 2.63
+        }
+    ],
+    "tax_included": false,
+    "total": 34.56,
+    "payment": "AMEX",
+    "tendered": null,
+    "change": null,
+    "loyalty": "LOYALTY PTS +39"
+}

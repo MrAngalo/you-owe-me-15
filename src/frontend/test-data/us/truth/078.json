@@ -1,0 +1,60 @@
+{
+    "locale": "US",
+    "merchant": "BLACKRAPID SUPERMARKET",
+    "address": "198 BROADWAY",
+    "phone": "+1 (922) 710-1270",
+    "tax_id": null,
+    "date": "10/02/2021",
+    "time": "20:13",
+    "receipt_no": "8-52281-541",
+    "cashier": "ANNA",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "SMILEMAK SIM DENTAL",
+            "qty": 1,
+            "unit_price": 0.79,
+            "total": 0.79,
+            "tax_rate": 0.06,
+            "source_title": "Simple Dental Stickers - Prizes and Giveaways - 100 per Pack"
+        },
+        {
+            "name": "HANES MEN 3-PAC",
+            "qty": 1,
+            "unit_price": 0.98,
+            "total": 0.98,
+            "tax_rate": 0.06,
+            "source_title": "Hanes Men's 3-Pack X-Temp Performance Cool Regular Boxer Brief, Assorted, Medium"
+        },
+        {
+            "name": "TST HOME",
+            "qty": 1,
+            "unit_price": 29.99,
+            "total": 29.99,
+            "tax_rate": 0.06,
+            "source_title": "Taste of Home What Can I Cook in My Instant Pot, Air Fryer, Waffle Iron & More"
+        },
+        {
+            "name": "BELL SPIN POWER",
+            "qty": 3,
+            "unit_price": 0.79,
+            "total": 2.37,
+            "tax_rate": 0.06,
+            "source_title": "Spin Power by Bell+Howell Surge Protector Electric Charging Station 4 Outlets 6 USB Ports with 40\" Retractable Cord Buil"
+        }
+    ],
+    "subtotal": 34.13,
+    "taxes": [
+        {
+            "label": "TAX",
+            "rate": 0.06,
+            "amount": 2.05
+        }
+    ],
+    "tax_included": false,
+    "total": 36.18,
+    "payment": "CASH",
+    "tendered": 40.0,
+    "change": 3.82,
+    "loyalty": null
+}

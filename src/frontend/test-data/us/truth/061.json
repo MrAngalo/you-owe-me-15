@@ -1,0 +1,68 @@
+{
+    "locale": "US",
+    "merchant": "ADE'S MARKET",
+    "address": "178 ELM AVE",
+    "phone": "+1 (649) 443-7011",
+    "tax_id": null,
+    "date": "10/12/2019",
+    "time": "19:04",
+    "receipt_no": "7-40148-599",
+    "cashier": "J.SMITH",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "MATI SRVC DOG",
+            "qty": 1,
+            "unit_price": 0.49,
+            "total": 0.49,
+            "tax_rate": 0.04,
+            "source_title": "matilor Service Dog Harness, No Pull Dog Vest Harness Reflective Adjustable for Small Medium Large Dogs with Handle"
+        },
+        {
+            "name": "CHAMPION BOYS BOYS BIG R",
+            "qty": 1,
+            "unit_price": 3.49,
+            "total": 3.49,
+            "tax_rate": 0.04,
+            "source_title": "Champion Boys Boys' Big Raglan Baseball Tee, White/Black, L"
+        },
+        {
+            "name": "VEROSK PIZZA STONE",
+            "qty": 1,
+            "unit_price": 5.99,
+            "total": 5.99,
+            "tax_rate": 0.04,
+            "source_title": "VeRosky Pizza Stone, Baking Stone 15 inch Round Pizza Stones for Grill and Oven for Delicious, Crispy Pizza, Bread Cooki"
+        },
+        {
+            "name": "BATHROOM VNTY",
+            "qty": 1,
+            "unit_price": 0.98,
+            "total": 0.98,
+            "tax_rate": 0.04,
+            "source_title": "Bathroom Vanity Glass Storage Organizer Holder Canister Apothecary Jars for Cotton Swabs, Rounds, Balls, Qtips,Makeup Sp"
+        },
+        {
+            "name": "GENUINE ULTRA PRFRMNC CO",
+            "qty": 1,
+            "unit_price": 0.99,
+            "total": 0.99,
+            "tax_rate": 0.04,
+            "source_title": "GENUINE ULTRA PERFORMANCE Coffee with Nootropics; Cognizin Ashwagandha Fenugreek Organic Cacao True Ceylon Cinnamon Orga"
+        }
+    ],
+    "subtotal": 11.94,
+    "taxes": [
+        {
+            "label": "TAX 4%",
+            "rate": 0.04,
+            "amount": 0.48
+        }
+    ],
+    "tax_included": false,
+    "total": 12.42,
+    "payment": "AMEX",
+    "tendered": null,
+    "change": null,
+    "loyalty": null
+}

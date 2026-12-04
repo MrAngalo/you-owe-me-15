@@ -1,0 +1,68 @@
+{
+    "locale": "US",
+    "merchant": "BEABA'S STORES",
+    "address": "4 MAPLE DR",
+    "phone": "+1 (255) 534-9317",
+    "tax_id": null,
+    "date": "07/25/2021",
+    "time": "12:34",
+    "receipt_no": "6-32227-696",
+    "cashier": "J.SMITH",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "BTS MAP THE",
+            "qty": 1,
+            "unit_price": 2.49,
+            "total": 2.49,
+            "tax_rate": 0.0725,
+            "source_title": "BTS Map Of The Soul : Persona [Ver. 02] - Pack of CD, Photobook, Photocard, Folded Poster with Pre Order Benefit, Extra"
+        },
+        {
+            "name": "CLCK CLCK WOOD",
+            "qty": 1,
+            "unit_price": 3.49,
+            "total": 3.49,
+            "tax_rate": 0.0725,
+            "source_title": "Click Clock Wood (Winter) [From \"Banjo-Kazooie\"]"
+        },
+        {
+            "name": "CHROME RNG INV RING",
+            "qty": 1,
+            "unit_price": 14.99,
+            "total": 14.99,
+            "tax_rate": 0.0725,
+            "source_title": "Ringo Invisible Ring Size Adjuster for Loose Rings (Multi 20-Pack + Care Kit)"
+        },
+        {
+            "name": "BDK WHEEL GUARDS",
+            "qty": 1,
+            "unit_price": 2.98,
+            "total": 2.98,
+            "tax_rate": 0.0725,
+            "source_title": "BDK Wheel Guards \u2013 (4 Pack) Hubcaps for Car Accessories Wheel Covers Snap Clip-On Auto Tire Rim Replacement for 16 inch"
+        },
+        {
+            "name": "JEWELOPO JEWE 925 STE",
+            "qty": 1,
+            "unit_price": 3.49,
+            "total": 3.49,
+            "tax_rate": 0.0725,
+            "source_title": "JEWELOPORIUM 925 Sterling Silver Women Jewelry Natural Rainbow Moonstone Ring Size 8 (99029_RB_R8)"
+        }
+    ],
+    "subtotal": 27.44,
+    "taxes": [
+        {
+            "label": "TAX 7.25%",
+            "rate": 0.0725,
+            "amount": 1.99
+        }
+    ],
+    "tax_included": false,
+    "total": 29.43,
+    "payment": "VISA CREDIT",
+    "tendered": null,
+    "change": null,
+    "loyalty": null
+}

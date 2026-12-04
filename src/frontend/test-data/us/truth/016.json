@@ -1,0 +1,132 @@
+{
+    "locale": "US",
+    "merchant": "LARSEN SUPERMARKET",
+    "address": "21 ELM AVE",
+    "phone": "+1 (447) 554-2675",
+    "tax_id": null,
+    "date": "04/02/2025",
+    "time": "11:48",
+    "receipt_no": "4-26850-305",
+    "cashier": "OP-04",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "HOMECUBE BIG CPCTY PENCI",
+            "qty": 1,
+            "unit_price": 1.49,
+            "total": 1.49,
+            "tax_rate": 0.095,
+            "source_title": "Homecube Big Capacity Pencil Case Pen Holder Pouch Marker Desk Organizer Bag with Zipper Large Storage College Middle Sc"
+        },
+        {
+            "name": "PUMA MEN",
+            "qty": 1,
+            "unit_price": 39.98,
+            "total": 39.98,
+            "tax_rate": 0.095,
+            "source_title": "PUMA Men's King PRO TT Sneaker, Black White, 9 M US"
+        },
+        {
+            "name": "GREATER GDS ICE CUBE",
+            "qty": 1,
+            "unit_price": 49.99,
+            "total": 49.99,
+            "tax_rate": 0.095,
+            "source_title": "Greater Goods Ice Cube Tray - Two Silicone Ice Cube Trays with Lid | Perfect for Cocktails and Whiskey, Making Baby Food"
+        },
+        {
+            "name": "JKSAFETY H-VS SAFETY POL",
+            "qty": 1,
+            "unit_price": 0.79,
+            "total": 0.79,
+            "tax_rate": 0.095,
+            "source_title": "JKSafety Hi-Vis Safety Polo Shirt, High Visibility Construction Work Shirt with Relective Strips, Neon Yellow-Blue, Meet"
+        },
+        {
+            "name": "MIP 16 INSULATED STAI",
+            "qty": 1,
+            "unit_price": 6.98,
+            "total": 6.98,
+            "tax_rate": 0.095,
+            "source_title": "16 oz Insulated Stainless Steel Travel Mug Keep The Tiny Humans Alive Funny Teacher Nurse Pediatrics Gift (Purple)"
+        },
+        {
+            "name": "STR COMFO WOMEN KNEE-L",
+            "qty": 2,
+            "unit_price": 3.49,
+            "total": 6.98,
+            "tax_rate": 0.095,
+            "source_title": "Stretch is Comfort Women's Knee-Length Leggings Orange 2X"
+        },
+        {
+            "name": "EHEIM JAG AQU THERMO",
+            "qty": 1,
+            "unit_price": 0.99,
+            "total": 0.99,
+            "tax_rate": 0.095,
+            "source_title": "EHEIM Jager Aquarium Thermostat Heater 100W ( Pack of 1)"
+        },
+        {
+            "name": "MAXAR ANGORA/WOOL KNEE B",
+            "qty": 1,
+            "unit_price": 3.49,
+            "total": 3.49,
+            "tax_rate": 0.095,
+            "source_title": "Maxar Angora/Wool Knee Brace (30% angora, 40% wool), Size: Large"
+        },
+        {
+            "name": "GET GROWN ORGANI HEMP HE",
+            "qty": 1,
+            "unit_price": 2.99,
+            "total": 2.99,
+            "tax_rate": 0.095,
+            "source_title": "US Grown Organic Hemp Hearts (Hulled Hemp Seeds) | 6 LBS | Cold Stored to Preserve Nutrition | Raw, Non GMO, Gluten Free"
+        },
+        {
+            "name": "TSMD SOLID BLUE PENNA BN",
+            "qty": 2,
+            "unit_price": 49.99,
+            "total": 99.98,
+            "tax_rate": 0.095,
+            "source_title": "TSMD Solid Blue Pennant Banners Flags String DIY Bunting Flags,Party Decorations for Grand Opening,Kids Birthday,Party E"
+        },
+        {
+            "name": "GEORGIA BOOT MEN LOGG",
+            "qty": 2,
+            "unit_price": 1.49,
+            "total": 2.98,
+            "tax_rate": 0.095,
+            "source_title": "Georgia Boot Men's Logger 8\" Black Non Steel,Oily Black,10.5 W US"
+        },
+        {
+            "name": "ZOOPOLIS DANISH EDITION",
+            "qty": 1,
+            "unit_price": 2.58,
+            "total": 2.58,
+            "tax_rate": 0.095,
+            "source_title": "Zoopolis (Danish Edition)"
+        },
+        {
+            "name": "ANNYFA 100PCS",
+            "qty": 3,
+            "unit_price": 12.99,
+            "total": 38.97,
+            "tax_rate": 0.095,
+            "source_title": "100pcs :2\"x1.3\" Custom Personalised Insert Photo Acrylic Blank Keyring Keychain Wholesale"
+        }
+    ],
+    "subtotal": 258.19,
+    "taxes": [
+        {
+            "label": "TAX",
+            "rate": 0.095,
+            "amount": 24.53
+        }
+    ],
+    "tax_included": false,
+    "total": 282.72,
+    "payment": "CONTACTLESS",
+    "tendered": null,
+    "change": null,
+    "loyalty": "LOYALTY PTS +20"
+}

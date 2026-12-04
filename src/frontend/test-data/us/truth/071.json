@@ -1,0 +1,44 @@
+{
+    "locale": "US",
+    "merchant": "MORETTI MINIMART",
+    "address": "63 MAPLE DR",
+    "phone": "+1 (903) 764-5200",
+    "tax_id": null,
+    "date": "08/04/2019",
+    "time": "13:55",
+    "receipt_no": "3-47620-386",
+    "cashier": "OP-04",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "METALTEC META SCAFFOLDIN",
+            "qty": 3,
+            "unit_price": 11.98,
+            "total": 35.94,
+            "tax_rate": 0.095,
+            "source_title": "Metaltech Scaffolding Platform with Trap Door - 67in.W x 29in.D, Model Number I-CISPT"
+        },
+        {
+            "name": "BILLIBOBBI ARTFCL FLWRS",
+            "qty": 3,
+            "unit_price": 3.49,
+            "total": 10.47,
+            "tax_rate": 0.095,
+            "source_title": "Billibobbi ,Artificial Flowers with Vase, Fake Peony Flowers in Gray Vase,Faux Flower Arrangements for Home Decor,Light"
+        }
+    ],
+    "subtotal": 46.41,
+    "taxes": [
+        {
+            "label": "TAX",
+            "rate": 0.095,
+            "amount": 4.41
+        }
+    ],
+    "tax_included": false,
+    "total": 50.82,
+    "payment": "MASTERCARD",
+    "tendered": null,
+    "change": null,
+    "loyalty": "LOYALTY PTS +22"
+}

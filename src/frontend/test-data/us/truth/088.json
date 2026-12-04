@@ -1,0 +1,52 @@
+{
+    "locale": "US",
+    "merchant": "BROWN'S MINIMART",
+    "address": "171 5TH AVENUE",
+    "phone": "+1 (575) 639-1035",
+    "tax_id": null,
+    "date": "04/14/2022",
+    "time": "11:15",
+    "receipt_no": "9-22705-235",
+    "cashier": "J.SMITH",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "POLIBI FULL SIZE PLTFRM",
+            "qty": 1,
+            "unit_price": 1.58,
+            "total": 1.58,
+            "tax_rate": 0.0825,
+            "source_title": "Full Size Platform Bed, Polibi Metal and Wood Bed Frame with Headboard and Footboard, No Box Spring Needed (White, Full)"
+        },
+        {
+            "name": "MVN THRD WOMEN",
+            "qty": 1,
+            "unit_price": 0.99,
+            "total": 0.99,
+            "tax_rate": 0.0825,
+            "source_title": "Maven Thread Women's 2\" Wide No-Slip, Sweat-Wicking Headband for Exercise and Yoga, 2-Pack, Solid Black and Black/White"
+        },
+        {
+            "name": "GREENLIF GREENLIFE SOFT",
+            "qty": 1,
+            "unit_price": 2.58,
+            "total": 2.58,
+            "tax_rate": 0.0825,
+            "source_title": "GreenLife Soft Grip Diamond Healthy Ceramic Nonstick, Cookware Pots and Pans Set, 16 Piece, Black"
+        }
+    ],
+    "subtotal": 5.15,
+    "taxes": [
+        {
+            "label": "TAX 8.25%",
+            "rate": 0.0825,
+            "amount": 0.42
+        }
+    ],
+    "tax_included": false,
+    "total": 5.57,
+    "payment": "AMEX",
+    "tendered": null,
+    "change": null,
+    "loyalty": null
+}

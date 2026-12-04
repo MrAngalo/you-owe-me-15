@@ -1,0 +1,68 @@
+{
+    "locale": "US",
+    "merchant": "BCATCHER MARKET",
+    "address": "261 5TH AVENUE",
+    "phone": "+1 (433) 948-6284",
+    "tax_id": null,
+    "date": "01/26/2019",
+    "time": "20:34",
+    "receipt_no": "6-98092-248",
+    "cashier": "J.SMITH",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "KNNTH COLE",
+            "qty": 1,
+            "unit_price": 14.99,
+            "total": 14.99,
+            "tax_rate": 0.0725,
+            "source_title": "Kenneth Cole REACTION Men's Desert Sun Chukka Boot, Dark Grey Suede, 10"
+        },
+        {
+            "name": "FRANCO KIDS BEDD SUPER S",
+            "qty": 1,
+            "unit_price": 59.98,
+            "total": 59.98,
+            "tax_rate": 0.0725,
+            "source_title": "Franco Kids Bedding Super Soft Sheet Set, 4 Piece Full Size, Paw Patrol"
+        },
+        {
+            "name": "SPIN SPIN-CLEAN REPL RLL",
+            "qty": 1,
+            "unit_price": 49.99,
+            "total": 49.99,
+            "tax_rate": 0.0725,
+            "source_title": "Spin-Clean Replacement Rollers (1 pair)"
+        },
+        {
+            "name": "POPHYLIS PRSNLZD IMAGIN",
+            "qty": 1,
+            "unit_price": 4.99,
+            "total": 4.99,
+            "tax_rate": 0.0725,
+            "source_title": "Pophylis Personalized Imagine Wrap Ring Hand Stamped Peace Symbol Adjustable Band Inspire Motivation Gifts"
+        },
+        {
+            "name": "ZEPHYR SFPR58-4 AIR BUFF",
+            "qty": 1,
+            "unit_price": 5.99,
+            "total": 5.99,
+            "tax_rate": 0.0725,
+            "source_title": "Zephyr SFPR58-4 Airway Buff Safety Flange Kit Bundled CFPREX 2\" Airway Buff Extender Kit"
+        }
+    ],
+    "subtotal": 135.94,
+    "taxes": [
+        {
+            "label": "TAX 7.25%",
+            "rate": 0.0725,
+            "amount": 9.86
+        }
+    ],
+    "tax_included": false,
+    "total": 145.8,
+    "payment": "CONTACTLESS",
+    "tendered": null,
+    "change": null,
+    "loyalty": null
+}

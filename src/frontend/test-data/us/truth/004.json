@@ -1,0 +1,68 @@
+{
+    "locale": "US",
+    "merchant": "BROWN'S STORES",
+    "address": "134 ELM AVE",
+    "phone": "+1 (307) 904-2641",
+    "tax_id": null,
+    "date": "06/28/2023",
+    "time": "07:28",
+    "receipt_no": "5-13733-196",
+    "cashier": "TILL 3",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "AW FASHIONS WRLDS GRE",
+            "qty": 1,
+            "unit_price": 15.98,
+            "total": 15.98,
+            "tax_rate": 0.06,
+            "source_title": "AW Fashions Worlds Greatest Farter, I Mean Father - Funny Dad Men's T-Shirt (XX-Large, Navy)"
+        },
+        {
+            "name": "FREYA'S RAINBOW TRIANG B",
+            "qty": 1,
+            "unit_price": 4.99,
+            "total": 4.99,
+            "tax_rate": 0.06,
+            "source_title": "Rainbow Triangle Bikini Top LGBT Pride Parade Rave Outfits Skimpy Strappy String Adjustable Swimwear Cage Bikini Bra wit"
+        },
+        {
+            "name": "NYLO TRAINING DOG",
+            "qty": 1,
+            "unit_price": 7.99,
+            "total": 7.99,
+            "tax_rate": 0.06,
+            "source_title": "Nylon Training Dog Leash for Small Medium Large Dogs, 15ft 20ft 30ft 50ft Long Leash Dog/Puppy Lead for Obedience Recall"
+        },
+        {
+            "name": "URBST 8 PIN",
+            "qty": 1,
+            "unit_price": 5.99,
+            "total": 5.99,
+            "tax_rate": 0.06,
+            "source_title": "URBEST 8 Pin JQX-12F 2Z DC 12V 30A DPDT General Purpose Power Relay for Remote Control, Automatic Control System"
+        },
+        {
+            "name": "V-LINE 31242-SA QUICK AC",
+            "qty": 1,
+            "unit_price": 0.79,
+            "total": 0.79,
+            "tax_rate": 0.06,
+            "source_title": "V-Line 31242-SA Quick Access Keyless Long Gun Safe (Black, 42-Inch)"
+        }
+    ],
+    "subtotal": 35.74,
+    "taxes": [
+        {
+            "label": "TAX 6%",
+            "rate": 0.06,
+            "amount": 2.14
+        }
+    ],
+    "tax_included": false,
+    "total": 37.88,
+    "payment": "APPLE PAY",
+    "tendered": null,
+    "change": null,
+    "loyalty": null
+}

@@ -1,0 +1,60 @@
+{
+    "locale": "US",
+    "merchant": "GARCIA'S CORNER SHOP",
+    "address": "261 MAIN ST",
+    "phone": "+1 (818) 324-7480",
+    "tax_id": null,
+    "date": "10/19/2024",
+    "time": "21:06",
+    "receipt_no": "1-52641-615",
+    "cashier": "REG 02",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "ALWAYS XTRA PRTCTN",
+            "qty": 1,
+            "unit_price": 49.99,
+            "total": 49.99,
+            "tax_rate": 0.0825,
+            "source_title": "Always Xtra Protection Dailies Feminine Panty Liners for Women, Extra Long, 368 Count, Unscented (92 Count, Pack of 4 -"
+        },
+        {
+            "name": "HAPPYBUY 8KW DSL AIR HEA",
+            "qty": 1,
+            "unit_price": 0.99,
+            "total": 0.99,
+            "tax_rate": 0.0825,
+            "source_title": "Happybuy 8KW Diesel Air Heater All in One 1 Air Outlet Diesel Heater 12V Remote Control Parking Heater Silencer with Blu"
+        },
+        {
+            "name": "DC BTMN CRS",
+            "qty": 1,
+            "unit_price": 59.98,
+            "total": 59.98,
+            "tax_rate": 0.0825,
+            "source_title": "Batman: Curse of the White Knight"
+        },
+        {
+            "name": "END TABLE",
+            "qty": 1,
+            "unit_price": 0.79,
+            "total": 0.79,
+            "tax_rate": 0.0825,
+            "source_title": "End Table with Drawer, Mobile Nightstand with Adjustable Shelf and Wheels, Modern Side Table, File Cabinet Storage Table"
+        }
+    ],
+    "subtotal": 111.75,
+    "taxes": [
+        {
+            "label": "TAX",
+            "rate": 0.0825,
+            "amount": 9.22
+        }
+    ],
+    "tax_included": false,
+    "total": 120.97,
+    "payment": "CONTACTLESS",
+    "tendered": null,
+    "change": null,
+    "loyalty": "LOYALTY PTS +11"
+}

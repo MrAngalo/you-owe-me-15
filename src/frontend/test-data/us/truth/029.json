@@ -1,0 +1,92 @@
+{
+    "locale": "US",
+    "merchant": "GARCIA TRADING",
+    "address": "86 MAPLE DR",
+    "phone": "+1 (595) 445-9997",
+    "tax_id": null,
+    "date": "05/10/2023",
+    "time": "16:45",
+    "receipt_no": "3-92651-670",
+    "cashier": "OP-04",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "YSFYINEE HAZBI ALAST HOT",
+            "qty": 1,
+            "unit_price": 19.99,
+            "total": 19.99,
+            "tax_rate": 0.04,
+            "source_title": "Hazbin Alastor Hotel Ultra-Soft Micro Fleece Blanket Warm 3D Graphic Plush Fluffy for Couch, Bed, Sofa 50\"X40\""
+        },
+        {
+            "name": "HAPYFOST WTRPRF FRNT",
+            "qty": 1,
+            "unit_price": 59.98,
+            "total": 59.98,
+            "tax_rate": 0.04,
+            "source_title": "HAPYFOST Waterproof Front Seat Cover Dog Car Seat Covers Nonslip and Full Protection with Side Flaps Fits Most Cars, Tru"
+        },
+        {
+            "name": "UMIDIGI SMART WATCH FOR",
+            "qty": 1,
+            "unit_price": 3.98,
+            "total": 3.98,
+            "tax_rate": 0.04,
+            "source_title": "Smart Watch for Android and iOS Phone 2019 Version IP67 Waterproof,UMIDIGI Fitness Tracker Watch with Pedometer Heart Ra"
+        },
+        {
+            "name": "KIDORABLE BOYS SPNGBB RA",
+            "qty": 1,
+            "unit_price": 2.58,
+            "total": 2.58,
+            "tax_rate": 0.04,
+            "source_title": "Kidorable Boys' Spongebob Rain Boots, Blue, 5 M US Toddler"
+        },
+        {
+            "name": "ESSIE GEL COUTURE",
+            "qty": 1,
+            "unit_price": 4.99,
+            "total": 4.99,
+            "tax_rate": 0.04,
+            "source_title": "essie Gel Couture 2-Step Longwear Nail Polish, Hang Up The Heels, Black Nail Polish, 0.46 fl. oz."
+        },
+        {
+            "name": "DICKIES MEN ORGNL 874 WO",
+            "qty": 2,
+            "unit_price": 2.49,
+            "total": 4.98,
+            "tax_rate": 0.04,
+            "source_title": "Dickies Men's Original 874 Work Pant, Khaki, 29W x 30L"
+        },
+        {
+            "name": "SEQUENCING CRDS FOR",
+            "qty": 1,
+            "unit_price": 12.99,
+            "total": 12.99,
+            "tax_rate": 0.04,
+            "source_title": "Sequencing Cards For Storytelling and Picture Interpretation Speech Therapy Game, Special Education Materials, Sentence"
+        },
+        {
+            "name": "ALBA BOTANICA",
+            "qty": 1,
+            "unit_price": 9.99,
+            "total": 9.99,
+            "tax_rate": 0.04,
+            "source_title": "Alba Botanica Acnedote Maximum Strength Oz, Invisible Treatment Gel, 0.5 Ounce (Packaging May Vary)"
+        }
+    ],
+    "subtotal": 119.48,
+    "taxes": [
+        {
+            "label": "TAX 4%",
+            "rate": 0.04,
+            "amount": 4.78
+        }
+    ],
+    "tax_included": false,
+    "total": 124.26,
+    "payment": "CASH",
+    "tendered": 125.0,
+    "change": 0.74,
+    "loyalty": null
+}

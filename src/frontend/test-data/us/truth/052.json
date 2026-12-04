@@ -1,0 +1,60 @@
+{
+    "locale": "US",
+    "merchant": "WEBER'S EXPRESS",
+    "address": "92 BROADWAY",
+    "phone": null,
+    "tax_id": null,
+    "date": "05/27/2023",
+    "time": "21:13",
+    "receipt_no": "3-33295-486",
+    "cashier": "ANNA",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "HML FSHN HAT UNSX",
+            "qty": 1,
+            "unit_price": 49.99,
+            "total": 49.99,
+            "tax_rate": 0.095,
+            "source_title": "Hmlai Fashion Hat,Unisex Winter Knit Wool Warm Hat Thick Soft Stretch Slouchy Beanie Skully Cap (Gray)"
+        },
+        {
+            "name": "HIGH HSGI MUL COMM",
+            "qty": 1,
+            "unit_price": 2.49,
+            "total": 2.49,
+            "tax_rate": 0.095,
+            "source_title": "HSGI: Multi-Access Comm Taco MOLLE (Black)"
+        },
+        {
+            "name": "ZOO MED RPTSN 10.0",
+            "qty": 2,
+            "unit_price": 1.58,
+            "total": 3.16,
+            "tax_rate": 0.095,
+            "source_title": "Zoo Med ReptiSun 10.0 UVB Mini Compact Fluorescent 13 Watt (4 Pack)"
+        },
+        {
+            "name": "DRMBN TWIST STICKS RAWHI",
+            "qty": 1,
+            "unit_price": 1.29,
+            "total": 1.29,
+            "tax_rate": 0.095,
+            "source_title": "Dreambone Twist Sticks, Rawhide-Free Chews For Dogs, With Real Chicken, 50-Count"
+        }
+    ],
+    "subtotal": 56.93,
+    "taxes": [
+        {
+            "label": "TAX 9.5%",
+            "rate": 0.095,
+            "amount": 5.41
+        }
+    ],
+    "tax_included": false,
+    "total": 62.34,
+    "payment": "CONTACTLESS",
+    "tendered": null,
+    "change": null,
+    "loyalty": "LOYALTY PTS +66"
+}

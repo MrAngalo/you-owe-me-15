@@ -1,0 +1,60 @@
+{
+    "locale": "US",
+    "merchant": "MORETTI'S TRADING",
+    "address": "197 5TH AVENUE",
+    "phone": "+1 (646) 556-1931",
+    "tax_id": null,
+    "date": "06/16/2021",
+    "time": "09:52",
+    "receipt_no": "9-26185-542",
+    "cashier": "ANNA",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "CALSUNBA INF TOD BABY",
+            "qty": 1,
+            "unit_price": 9.99,
+            "total": 9.99,
+            "tax_rate": 0.06,
+            "source_title": "Infant Toddler Baby Girl Top Basic Plain Ruffle T-Shirt Blouse Casual Clothes (5-6 Years, White)"
+        },
+        {
+            "name": "NAUTICA TRAD CLLCTN MEN",
+            "qty": 1,
+            "unit_price": 29.99,
+            "total": 29.99,
+            "tax_rate": 0.06,
+            "source_title": "Nautica Traditional Collection's Men's Relaxed Fit Jean Pant, Rocky Point Blue, 40Wx32L"
+        },
+        {
+            "name": "BOX MN CLSSC CHCLT",
+            "qty": 1,
+            "unit_price": 99.98,
+            "total": 99.98,
+            "tax_rate": 0.06,
+            "source_title": "Box of Maine Classic Chocolate Whoopie Pies - 8 Count"
+        },
+        {
+            "name": "EXTRA GUM PPPRMNT",
+            "qty": 1,
+            "unit_price": 0.79,
+            "total": 0.79,
+            "tax_rate": 0.06,
+            "source_title": "Extra Gum Peppermint Chewing Gum, 15 Pieces (Pack of 10)"
+        }
+    ],
+    "subtotal": 140.75,
+    "taxes": [
+        {
+            "label": "TAX 6%",
+            "rate": 0.06,
+            "amount": 8.45
+        }
+    ],
+    "tax_included": false,
+    "total": 149.2,
+    "payment": "MASTERCARD",
+    "tendered": null,
+    "change": null,
+    "loyalty": null
+}

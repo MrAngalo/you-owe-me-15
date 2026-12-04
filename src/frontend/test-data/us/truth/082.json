@@ -1,0 +1,92 @@
+{
+    "locale": "US",
+    "merchant": "BROWN'S EXPRESS",
+    "address": "38 ELM AVE",
+    "phone": null,
+    "tax_id": null,
+    "date": "08/22/2021",
+    "time": "19:06",
+    "receipt_no": "4-86844-396",
+    "cashier": "TILL 3",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "DISNEY LITTLE BOYS PIXAR",
+            "qty": 1,
+            "unit_price": 1.29,
+            "total": 1.29,
+            "tax_rate": 0.04,
+            "source_title": "Disney Little Boys' Disney Pixar 7 Pack Brief, Multi, 2T/3T"
+        },
+        {
+            "name": "ROMEO'S ROMEO MEMORY CAR",
+            "qty": 1,
+            "unit_price": 5.99,
+            "total": 5.99,
+            "tax_rate": 0.04,
+            "source_title": "Romeo's Memory Car Key Fob Cover, Full Protection Soft Leather Key Fob Case Compatible with BMW 1 3 4 5 6 7 Series and X"
+        },
+        {
+            "name": "ENERGIZE ENRGZR RCHRGBL",
+            "qty": 1,
+            "unit_price": 12.99,
+            "total": 12.99,
+            "tax_rate": 0.04,
+            "source_title": "Energizer Rechargeable AA Batteries, NiMH, 2300 mAh, Pre-Charged, 4 count (Recharge Power Plus)"
+        },
+        {
+            "name": "LEONLITE 8-PAC 4 INCH",
+            "qty": 1,
+            "unit_price": 12.99,
+            "total": 12.99,
+            "tax_rate": 0.04,
+            "source_title": "LEONLITE 8-Pack 4 Inch 0.5W LED Hardscape Paver Lighting, 12V Low Voltage AC/DC, Retaining Wall Lights, IP65 Waterproof"
+        },
+        {
+            "name": "WEDGWOOD NNTCKT BASK",
+            "qty": 1,
+            "unit_price": 3.49,
+            "total": 3.49,
+            "tax_rate": 0.04,
+            "source_title": "Wedgwood Nantucket Basket 260th Anniversary 26-Piece Dinnerware Set"
+        },
+        {
+            "name": "NATURE ADULT VNS FLYTRP",
+            "qty": 3,
+            "unit_price": 0.79,
+            "total": 2.37,
+            "tax_rate": 0.04,
+            "source_title": "Adult Venus Flytrap in 4.5\" Blue Terrarium - Carnivorous Plant Fly Trap by Nature Gift Store"
+        },
+        {
+            "name": "VERSACE WOMEN SILK BAR",
+            "qty": 1,
+            "unit_price": 12.99,
+            "total": 12.99,
+            "tax_rate": 0.04,
+            "source_title": "Versace Women's Silk Baroque Scarf Pink Grey"
+        },
+        {
+            "name": "LOBTEX ADJSTBL SHORT COL",
+            "qty": 1,
+            "unit_price": 9.99,
+            "total": 9.99,
+            "tax_rate": 0.04,
+            "source_title": "Adjustable Short Color Wrenches UM24SS-O Smoke"
+        }
+    ],
+    "subtotal": 62.1,
+    "taxes": [
+        {
+            "label": "TAX 4%",
+            "rate": 0.04,
+            "amount": 2.48
+        }
+    ],
+    "tax_included": false,
+    "total": 64.58,
+    "payment": "AMEX",
+    "tendered": null,
+    "change": null,
+    "loyalty": "LOYALTY PTS +9"
+}

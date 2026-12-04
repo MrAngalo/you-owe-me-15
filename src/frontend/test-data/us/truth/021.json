@@ -1,0 +1,92 @@
+{
+    "locale": "US",
+    "merchant": "MORETTI TRADING",
+    "address": "236 MAIN ST",
+    "phone": null,
+    "tax_id": null,
+    "date": "08/23/2022",
+    "time": "19:23",
+    "receipt_no": "2-28741-137",
+    "cashier": "MIKE",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "DAILY PLAN BOOK FOR",
+            "qty": 1,
+            "unit_price": 7.99,
+            "total": 7.99,
+            "tax_rate": 0.0725,
+            "source_title": "Daily Plan Book for Preschool (2nd Edition)"
+        },
+        {
+            "name": "GILDAN MENS ULTRA",
+            "qty": 2,
+            "unit_price": 2.98,
+            "total": 5.96,
+            "tax_rate": 0.0725,
+            "source_title": "Gildan Mens Ultra Cotton Pique Polo Shirt (XL) (Carolina Blue)"
+        },
+        {
+            "name": "MKLL TRNSFRMR TOYS",
+            "qty": 1,
+            "unit_price": 0.99,
+            "total": 0.99,
+            "tax_rate": 0.0725,
+            "source_title": "Transformer Toys Generations War for Cybertron: Kingdom Leader MF-07 Galvatron Third-Party Action Figure"
+        },
+        {
+            "name": "HOPE HIGHEST MOUNTA",
+            "qty": 1,
+            "unit_price": 29.99,
+            "total": 29.99,
+            "tax_rate": 0.0725,
+            "source_title": "Hope's Highest Mountain (Hearts of Montana)"
+        },
+        {
+            "name": "JSSC SIMPSON WOMEN",
+            "qty": 1,
+            "unit_price": 19.98,
+            "total": 19.98,
+            "tax_rate": 0.0725,
+            "source_title": "Jessica Simpson Women's Rebekah Ankle Boot, Porcini, 8.5 M US"
+        },
+        {
+            "name": "JCQS WOMEN DRT THONG",
+            "qty": 1,
+            "unit_price": 11.98,
+            "total": 11.98,
+            "tax_rate": 0.0725,
+            "source_title": "K. Jacques Women's Diorite Thong Wedges, Velours Sultan, Tan, 5 Medium US"
+        },
+        {
+            "name": "MERRELL WMN DISTRICT MUR",
+            "qty": 1,
+            "unit_price": 12.99,
+            "total": 12.99,
+            "tax_rate": 0.0725,
+            "source_title": "Merrell Women's District MURI WRAP Slipper, Black, 05.0 M US"
+        },
+        {
+            "name": "CHAMPION BIG KIDS SOCK",
+            "qty": 1,
+            "unit_price": 7.99,
+            "total": 7.99,
+            "tax_rate": 0.0725,
+            "source_title": "Champion Big Kids' Sock Multipacks, Quarter-Blue, 9-11"
+        }
+    ],
+    "subtotal": 97.87,
+    "taxes": [
+        {
+            "label": "TAX",
+            "rate": 0.0725,
+            "amount": 7.1
+        }
+    ],
+    "tax_included": false,
+    "total": 104.97,
+    "payment": "APPLE PAY",
+    "tendered": null,
+    "change": null,
+    "loyalty": null
+}

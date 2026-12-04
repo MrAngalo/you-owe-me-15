@@ -1,0 +1,60 @@
+{
+    "locale": "US",
+    "merchant": "WEBER'S EXPRESS",
+    "address": "92 MAPLE DR",
+    "phone": "+1 (397) 926-8810",
+    "tax_id": null,
+    "date": "03/20/2025",
+    "time": "21:49",
+    "receipt_no": "9-94130-475",
+    "cashier": "J.SMITH",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "EASKEP CUTICL TRIM",
+            "qty": 1,
+            "unit_price": 19.99,
+            "total": 19.99,
+            "tax_rate": 0.0825,
+            "source_title": "Cuticle Trimmer with Cuticle Pusher, Easkep Cuticle Remover Cuticle Nipper Professional Stainless Steel Cuticle Cutter C"
+        },
+        {
+            "name": "MFLD SLCN TRAVEL",
+            "qty": 1,
+            "unit_price": 6.98,
+            "total": 6.98,
+            "tax_rate": 0.0825,
+            "source_title": "Mefold Silicone Travel Shampoo Bottles Kit TSA Approved Collapsible Toiletries Containers Travel Size Essentials Bottle"
+        },
+        {
+            "name": "PAVOI 14K WHIT GOLD",
+            "qty": 1,
+            "unit_price": 0.99,
+            "total": 0.99,
+            "tax_rate": 0.0825,
+            "source_title": "PAVOI 14K White Gold Plated Sterling Silver Lightning Bolt Earrings | Dainty Earrings for Women"
+        },
+        {
+            "name": "LASERMAX CENTER LASER RE",
+            "qty": 1,
+            "unit_price": 24.99,
+            "total": 24.99,
+            "tax_rate": 0.0825,
+            "source_title": "LaserMax Centerfire Laser (Red) Sight For Shield Compatible with S&W Shield 9mm/.40"
+        }
+    ],
+    "subtotal": 52.95,
+    "taxes": [
+        {
+            "label": "TAX",
+            "rate": 0.0825,
+            "amount": 4.37
+        }
+    ],
+    "tax_included": false,
+    "total": 57.32,
+    "payment": "MASTERCARD",
+    "tendered": null,
+    "change": null,
+    "loyalty": null
+}

@@ -1,0 +1,60 @@
+{
+    "locale": "US",
+    "merchant": "GARCIA MINIMART",
+    "address": "219 5TH AVENUE",
+    "phone": null,
+    "tax_id": null,
+    "date": "03/16/2020",
+    "time": "21:21",
+    "receipt_no": "9-50903-884",
+    "cashier": "ANNA",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "BERCOL STAR GLXY PRO OCE",
+            "qty": 1,
+            "unit_price": 1.29,
+            "total": 1.29,
+            "tax_rate": 0.0725,
+            "source_title": "Star Galaxy Projector, Ocean Wave Star Galaxy Night Light Planetarium Projector with Bluetooth Speaker, Remote Controlor"
+        },
+        {
+            "name": "AZUREGRE EASY TRT LEARN",
+            "qty": 1,
+            "unit_price": 29.99,
+            "total": 29.99,
+            "tax_rate": 0.0725,
+            "source_title": "Easy Tarot: Learn to Read the Cards Once and For All!"
+        },
+        {
+            "name": "GEM 2 TONE",
+            "qty": 1,
+            "unit_price": 24.99,
+            "total": 24.99,
+            "tax_rate": 0.0725,
+            "source_title": "2 Tone 925 Sterling Silver and 10K Yellow Gold Pink Tourmaline Red Created Ruby and White Lab Grown Diamond 2 Stone Cros"
+        },
+        {
+            "name": "A&R GLOW THE",
+            "qty": 1,
+            "unit_price": 9.99,
+            "total": 9.99,
+            "tax_rate": 0.0725,
+            "source_title": "A & R Glow in the Dark Street Hockey Ball,Tie-Dye"
+        }
+    ],
+    "subtotal": 66.26,
+    "taxes": [
+        {
+            "label": "TAX",
+            "rate": 0.0725,
+            "amount": 4.8
+        }
+    ],
+    "tax_included": false,
+    "total": 71.06,
+    "payment": "CASH",
+    "tendered": 72.06,
+    "change": 1.0,
+    "loyalty": null
+}

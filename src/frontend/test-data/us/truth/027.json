@@ -1,0 +1,60 @@
+{
+    "locale": "US",
+    "merchant": "WEBER SUPERMARKET",
+    "address": "136 ELM AVE",
+    "phone": "+1 (526) 548-4296",
+    "tax_id": null,
+    "date": "12/27/2022",
+    "time": "16:11",
+    "receipt_no": "3-79231-509",
+    "cashier": "TILL 3",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "MOMOCICI TEACHER GIF",
+            "qty": 1,
+            "unit_price": 9.99,
+            "total": 9.99,
+            "tax_rate": 0.06,
+            "source_title": "Teacher Gifts.Because Teachers Can't Survive on Apples Alone Wine Glasses Tumbler.Year End Graduation Gifts.Birthday,Chr"
+        },
+        {
+            "name": "SUAVECIT SUA POMADE ORIG",
+            "qty": 1,
+            "unit_price": 0.79,
+            "total": 0.79,
+            "tax_rate": 0.06,
+            "source_title": "Suavecito Pomade Original Hold - 4 oz"
+        },
+        {
+            "name": "NEW BLNC MEN SPEE",
+            "qty": 1,
+            "unit_price": 2.99,
+            "total": 2.99,
+            "tax_rate": 0.06,
+            "source_title": "New Balance Men's Q Speed Run Crew Short, Black, XX-Large"
+        },
+        {
+            "name": "HISTORIX VINTAGE 1829 PE",
+            "qty": 2,
+            "unit_price": 0.49,
+            "total": 0.98,
+            "tax_rate": 0.06,
+            "source_title": "Historix Vintage 1829 Pennsylvania State Map - 16x24 Inch Vintage Map Pennsylvania Wall Art - Map of Pennsylvania State"
+        }
+    ],
+    "subtotal": 14.75,
+    "taxes": [
+        {
+            "label": "TAX 6%",
+            "rate": 0.06,
+            "amount": 0.89
+        }
+    ],
+    "tax_included": false,
+    "total": 15.64,
+    "payment": "VISA DEBIT",
+    "tendered": null,
+    "change": null,
+    "loyalty": "LOYALTY PTS +71"
+}

@@ -1,0 +1,108 @@
+{
+    "locale": "US",
+    "merchant": "LARSEN SUPERMARKET",
+    "address": "153 MAIN ST",
+    "phone": "+1 (717) 879-2209",
+    "tax_id": null,
+    "date": "04/19/2024",
+    "time": "20:44",
+    "receipt_no": "4-37869-697",
+    "cashier": "REG 02",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "THE PRO RVLTN",
+            "qty": 1,
+            "unit_price": 2.58,
+            "total": 2.58,
+            "tax_rate": 0.04,
+            "source_title": "The Productivity Revolution: Control your time and get things done! (Change your habits, change your life Book 2)"
+        },
+        {
+            "name": "OLGA WOMEN PLUS SIZE",
+            "qty": 1,
+            "unit_price": 24.99,
+            "total": 24.99,
+            "tax_rate": 0.04,
+            "source_title": "Olga Women's Plus Size Cloud 9 Underwire Contour Bra with Lace, Black, 36DD"
+        },
+        {
+            "name": "WCC ROBO TOYS GESTURE",
+            "qty": 1,
+            "unit_price": 1.29,
+            "total": 1.29,
+            "tax_rate": 0.04,
+            "source_title": "WEECOC RC Robot Toys Gesture Sensing Smart Robot Toy for Kids Can Singing Dancing Speaking Christmas Birthday Gift (Whit"
+        },
+        {
+            "name": "AT SLEEV DRAGO",
+            "qty": 1,
+            "unit_price": 4.99,
+            "total": 4.99,
+            "tax_rate": 0.04,
+            "source_title": "AT Sleeves: Dragon Shield Matte Jet (100) eves, Matte Jet"
+        },
+        {
+            "name": "HERB PRSRV HALF",
+            "qty": 1,
+            "unit_price": 4.99,
+            "total": 4.99,
+            "tax_rate": 0.04,
+            "source_title": "Herb Preserve Half Oz (250 Ml) Capacity Medium Size Screwtop Jar Black Ultraviolet Refillable Glass Stash"
+        },
+        {
+            "name": "MARIL MONROE POST",
+            "qty": 1,
+            "unit_price": 3.49,
+            "total": 3.49,
+            "tax_rate": 0.04,
+            "source_title": "Marilyn Monroe Posters Black and White Marilyn Monroe Wall Art Canvas Painting 5 Panels Vintage Dream Monroe Pictures Pr"
+        },
+        {
+            "name": "APP IPOD TCH",
+            "qty": 1,
+            "unit_price": 29.99,
+            "total": 29.99,
+            "tax_rate": 0.04,
+            "source_title": "Apple iPod Touch 32GB Blue (6th Generation) MKHV2LL/A (Renewed)"
+        },
+        {
+            "name": "BROAN-NU BRO A70L BATH E",
+            "qty": 1,
+            "unit_price": 5.99,
+            "total": 5.99,
+            "tax_rate": 0.04,
+            "source_title": "Broan-NuTone A70L Bath Exhaust Fan, 70 CFM 2.0 Sones, White Painted Enamel"
+        },
+        {
+            "name": "OXICLEAN 2IN1 STN",
+            "qty": 1,
+            "unit_price": 3.98,
+            "total": 3.98,
+            "tax_rate": 0.04,
+            "source_title": "2in1 Stain Remover with Color Safe Brightener Power Paks, 52 Count"
+        },
+        {
+            "name": "POLAROID ORIGINALS",
+            "qty": 1,
+            "unit_price": 29.99,
+            "total": 29.99,
+            "tax_rate": 0.04,
+            "source_title": "Polaroid Originals Color Frames Edition Instant Film for 600 Cameras Bundle (40 Exposures) (3216573518)"
+        }
+    ],
+    "subtotal": 112.28,
+    "taxes": [
+        {
+            "label": "TAX 4%",
+            "rate": 0.04,
+            "amount": 4.49
+        }
+    ],
+    "tax_included": false,
+    "total": 116.77,
+    "payment": "AMEX",
+    "tendered": null,
+    "change": null,
+    "loyalty": "LOYALTY PTS +93"
+}

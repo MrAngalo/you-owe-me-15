@@ -1,0 +1,92 @@
+{
+    "locale": "US",
+    "merchant": "GARCIA'S CORNER SHOP",
+    "address": "24 OAK BLVD",
+    "phone": null,
+    "tax_id": null,
+    "date": "02/02/2022",
+    "time": "17:33",
+    "receipt_no": "8-79999-596",
+    "cashier": "MIKE",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "DANSKO WMN ANGI",
+            "qty": 1,
+            "unit_price": 0.79,
+            "total": 0.79,
+            "tax_rate": 0.04,
+            "source_title": "Dansko Women's Angie Sport Sandal, Stone Micro Buck, 40 M EU (9.5-10 US)"
+        },
+        {
+            "name": "SWI SEAT SAFET SWIT",
+            "qty": 1,
+            "unit_price": 5.99,
+            "total": 5.99,
+            "tax_rate": 0.04,
+            "source_title": "HD Switch Seat Safety Switch Replaces Troy-Bilt MTD Columbia 925-05013, 725-05013 Mustang Bronco"
+        },
+        {
+            "name": "BAXTON STUDIO BLAKES RUS",
+            "qty": 1,
+            "unit_price": 49.99,
+            "total": 49.99,
+            "tax_rate": 0.04,
+            "source_title": "Baxton Studio Blakes Rustic Industrial Style Antique Textured Metal Distressed Wood Console Table, Black"
+        },
+        {
+            "name": "FOWONG HEAVY",
+            "qty": 1,
+            "unit_price": 0.49,
+            "total": 0.49,
+            "tax_rate": 0.04,
+            "source_title": "fowong Heavy Duty Under Door Noise Stopper(3.2lbs), 38 Inch X 3 Inch, Door Draft Guard Weatherproof Under Door Blocker w"
+        },
+        {
+            "name": "SXXX",
+            "qty": 1,
+            "unit_price": 49.99,
+            "total": 49.99,
+            "tax_rate": 0.04,
+            "source_title": "Saxxx!!!"
+        },
+        {
+            "name": "EKR PLUS SIZE",
+            "qty": 1,
+            "unit_price": 2.99,
+            "total": 2.99,
+            "tax_rate": 0.04,
+            "source_title": "Ekouaer Plus Size Maxi Materntiy/Nursing Dress Loose Pregnancy Gown for Hospital Wine Red"
+        },
+        {
+            "name": "FUNNY GUY MUGS GAR GNOM",
+            "qty": 2,
+            "unit_price": 0.99,
+            "total": 1.98,
+            "tax_rate": 0.04,
+            "source_title": "Funny Guy Mugs Garden Gnome Statue - T-Rex Fellowship - Indoor/Outdoor Garden Gnome Sculpture for Patio, Yard or Lawn"
+        },
+        {
+            "name": "CAMCO 42163 RFRGRTR VENT",
+            "qty": 1,
+            "unit_price": 9.99,
+            "total": 9.99,
+            "tax_rate": 0.04,
+            "source_title": "Camco 42163 Refrigerator Vent Cover Top"
+        }
+    ],
+    "subtotal": 122.21,
+    "taxes": [
+        {
+            "label": "TAX 4%",
+            "rate": 0.04,
+            "amount": 4.89
+        }
+    ],
+    "tax_included": false,
+    "total": 127.1,
+    "payment": "CASH",
+    "tendered": 127.6,
+    "change": 0.5,
+    "loyalty": null
+}

@@ -1,0 +1,68 @@
+{
+    "locale": "US",
+    "merchant": "WEBER'S MARKET",
+    "address": "229 BROADWAY",
+    "phone": "+1 (744) 408-1374",
+    "tax_id": null,
+    "date": "10/16/2022",
+    "time": "16:08",
+    "receipt_no": "5-18032-638",
+    "cashier": "ANNA",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "MANG TODD SNOWSUITS",
+            "qty": 1,
+            "unit_price": 19.99,
+            "total": 19.99,
+            "tax_rate": 0.095,
+            "source_title": "Mangka Toddler Snowsuits Baby Girls Boys Winter Snow Pants (Black,2T)"
+        },
+        {
+            "name": "BAKA BEAUTIFUL",
+            "qty": 1,
+            "unit_price": 1.49,
+            "total": 1.49,
+            "tax_rate": 0.095,
+            "source_title": "Baka Beautiful Natural-Laxer Mix"
+        },
+        {
+            "name": "CANON BATT PACK",
+            "qty": 2,
+            "unit_price": 14.99,
+            "total": 29.98,
+            "tax_rate": 0.095,
+            "source_title": "Canon Battery Pack LP-E6"
+        },
+        {
+            "name": "DOG SVNG ONE WILL",
+            "qty": 1,
+            "unit_price": 12.99,
+            "total": 12.99,
+            "tax_rate": 0.095,
+            "source_title": "Saving One Dog Will Not Change The World Dog Rescue Shelter T-Shirt"
+        },
+        {
+            "name": "THE HAPP PLANNER",
+            "qty": 1,
+            "unit_price": 0.99,
+            "total": 0.99,
+            "tax_rate": 0.095,
+            "source_title": "The Happy Planner Daily Planning Half Sheets - 60 Pre-Punched Double-Sided Pages - Daily Schedule & Checklist Layouts -"
+        }
+    ],
+    "subtotal": 65.44,
+    "taxes": [
+        {
+            "label": "TAX 9.5%",
+            "rate": 0.095,
+            "amount": 6.22
+        }
+    ],
+    "tax_included": false,
+    "total": 71.66,
+    "payment": "MASTERCARD",
+    "tendered": null,
+    "change": null,
+    "loyalty": "LOYALTY PTS +51"
+}

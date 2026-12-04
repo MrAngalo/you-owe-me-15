@@ -1,0 +1,60 @@
+{
+    "locale": "US",
+    "merchant": "GARCIA'S SUPERMARKET",
+    "address": "216 MAIN ST",
+    "phone": null,
+    "tax_id": null,
+    "date": "04/07/2024",
+    "time": "18:33",
+    "receipt_no": "6-49291-455",
+    "cashier": "J.SMITH",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "ZOO MED REPTISUN",
+            "qty": 1,
+            "unit_price": 2.99,
+            "total": 2.99,
+            "tax_rate": 0.06,
+            "source_title": "Zoo Med ReptiSun 10.0 UVB Mini Compact Fluorescent 13 Watt (4 Pack)"
+        },
+        {
+            "name": "KASSA LARGE WHTBRD WALL",
+            "qty": 1,
+            "unit_price": 24.99,
+            "total": 24.99,
+            "tax_rate": 0.06,
+            "source_title": "Kassa Large Whiteboard Wall Sticker Roll - 17.3\" x 96\u201d (8 Feet) - 3 Dry Erase Board Markers Included - Adhesive White Bo"
+        },
+        {
+            "name": "FIZ MONTE MNGNS",
+            "qty": 1,
+            "unit_price": 29.99,
+            "total": 29.99,
+            "tax_rate": 0.06,
+            "source_title": "Fizik Monte Manganese Rail Bike Seat Pack, Black/Black Cordura"
+        },
+        {
+            "name": "RUST-OLE RUST OLM",
+            "qty": 1,
+            "unit_price": 29.99,
+            "total": 29.99,
+            "tax_rate": 0.06,
+            "source_title": "Rust Oleum 280716 American Accents Ultra Cover 2X Spray Paint, Gloss Apple Red, 12-Ounce"
+        }
+    ],
+    "subtotal": 87.96,
+    "taxes": [
+        {
+            "label": "TAX",
+            "rate": 0.06,
+            "amount": 5.28
+        }
+    ],
+    "tax_included": false,
+    "total": 93.24,
+    "payment": "VISA DEBIT",
+    "tendered": null,
+    "change": null,
+    "loyalty": null
+}

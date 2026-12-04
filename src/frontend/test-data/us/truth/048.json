@@ -1,0 +1,52 @@
+{
+    "locale": "US",
+    "merchant": "GARCIA CORNER SHOP",
+    "address": "267 ELM AVE",
+    "phone": "+1 (234) 630-7095",
+    "tax_id": null,
+    "date": "05/15/2023",
+    "time": "14:08",
+    "receipt_no": "6-50857-289",
+    "cashier": "OP-04",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "STARGA ATLANT",
+            "qty": 1,
+            "unit_price": 11.98,
+            "total": 11.98,
+            "tax_rate": 0.04,
+            "source_title": "Stargate Atlantis David Hewlett as Rodney by ZPM 8 x 10 Inch Photo"
+        },
+        {
+            "name": "SHAKLEE DISH WAS ATMTC",
+            "qty": 1,
+            "unit_price": 5.99,
+            "total": 5.99,
+            "tax_rate": 0.04,
+            "source_title": "Shaklee Dish Washer Automatic Concentrate"
+        },
+        {
+            "name": "SONY MICR H-F",
+            "qty": 1,
+            "unit_price": 14.99,
+            "total": 14.99,
+            "tax_rate": 0.04,
+            "source_title": "Sony Micro Hi-Fi Stereo Sound System with Bluetooth Wireless Streaming NFC, CD Player, FM Radio, Mega Boost, USB Playbac"
+        }
+    ],
+    "subtotal": 32.96,
+    "taxes": [
+        {
+            "label": "TAX",
+            "rate": 0.04,
+            "amount": 1.32
+        }
+    ],
+    "tax_included": false,
+    "total": 34.28,
+    "payment": "APPLE PAY",
+    "tendered": null,
+    "change": null,
+    "loyalty": "LOYALTY PTS +57"
+}

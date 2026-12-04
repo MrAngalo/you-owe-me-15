@@ -1,0 +1,52 @@
+{
+    "locale": "US",
+    "merchant": "CARHARTT SUPERMARKET",
+    "address": "136 OAK BLVD",
+    "phone": "+1 (823) 308-7383",
+    "tax_id": null,
+    "date": "05/08/2024",
+    "time": "18:00",
+    "receipt_no": "8-96158-562",
+    "cashier": "ANNA",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "B&H FRVNT WOMA BTTL",
+            "qty": 1,
+            "unit_price": 9.99,
+            "total": 9.99,
+            "tax_rate": 0.06,
+            "source_title": "Fervent: A Woman's Battle Plan to Serious, Specific and Strategic Prayer"
+        },
+        {
+            "name": "EMER LAGASSE",
+            "qty": 1,
+            "unit_price": 2.99,
+            "total": 2.99,
+            "tax_rate": 0.06,
+            "source_title": "Emeril Lagasse Pressure Cooker, Air Fryer, Steamer and Electric Multi-Cooker. Air Fry Basket and Crisper Lid (6 Qt with"
+        },
+        {
+            "name": "HSTRX VINTAGE 1829 PENNS",
+            "qty": 3,
+            "unit_price": 1.29,
+            "total": 3.87,
+            "tax_rate": 0.06,
+            "source_title": "Historix Vintage 1829 Pennsylvania State Map - 16x24 Inch Vintage Map Pennsylvania Wall Art - Map of Pennsylvania State"
+        }
+    ],
+    "subtotal": 16.85,
+    "taxes": [
+        {
+            "label": "TAX",
+            "rate": 0.06,
+            "amount": 1.01
+        }
+    ],
+    "tax_included": false,
+    "total": 17.86,
+    "payment": "MASTERCARD",
+    "tendered": null,
+    "change": null,
+    "loyalty": null
+}

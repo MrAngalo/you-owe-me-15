@@ -1,0 +1,68 @@
+{
+    "locale": "US",
+    "merchant": "GARCIA'S MINIMART",
+    "address": "45 BROADWAY",
+    "phone": "+1 (645) 454-6363",
+    "tax_id": null,
+    "date": "01/28/2020",
+    "time": "07:25",
+    "receipt_no": "9-90644-989",
+    "cashier": "ANNA",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "VL BNDL JOS",
+            "qty": 1,
+            "unit_price": 3.98,
+            "total": 3.98,
+            "tax_rate": 0.0725,
+            "source_title": "Value Bundle: Joseph's Lavash Bread and Pita, Flax Oat Bran & Whole Wheat Reduced Carb"
+        },
+        {
+            "name": "CRANE CAMS 99600-",
+            "qty": 1,
+            "unit_price": 0.98,
+            "total": 0.98,
+            "tax_rate": 0.0725,
+            "source_title": "Crane Cams 99600-1 Adjustable Vacuum Advance Kit"
+        },
+        {
+            "name": "FULL SHN TAPE",
+            "qty": 1,
+            "unit_price": 3.98,
+            "total": 3.98,
+            "tax_rate": 0.0725,
+            "source_title": "Full Shine Tape in Hair Extensions Human Hair 18 Inch Glue in Remy Hair Extension Color 1 Jet Black Fashion Tape in Exte"
+        },
+        {
+            "name": "NVX 32 SQR",
+            "qty": 1,
+            "unit_price": 1.98,
+            "total": 1.98,
+            "tax_rate": 0.0725,
+            "source_title": "NVX 32 Square Feet Black Subwoofer Box/Trunk Liner Carpet with Adhesive Back"
+        },
+        {
+            "name": "AMAZON BSC",
+            "qty": 1,
+            "unit_price": 0.99,
+            "total": 0.99,
+            "tax_rate": 0.0725,
+            "source_title": "Amazon Basic Care Premium Saline Nasal Moisturizing Spray, 6 Ounces Total"
+        }
+    ],
+    "subtotal": 11.91,
+    "taxes": [
+        {
+            "label": "TAX",
+            "rate": 0.0725,
+            "amount": 0.86
+        }
+    ],
+    "tax_included": false,
+    "total": 12.77,
+    "payment": "CONTACTLESS",
+    "tendered": null,
+    "change": null,
+    "loyalty": null
+}

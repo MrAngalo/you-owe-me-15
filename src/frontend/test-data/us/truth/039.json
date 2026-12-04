@@ -1,0 +1,76 @@
+{
+    "locale": "US",
+    "merchant": "BROWN'S SUPERMARKET",
+    "address": "32 ELM AVE",
+    "phone": null,
+    "tax_id": null,
+    "date": "11/01/2023",
+    "time": "12:01",
+    "receipt_no": "4-75569-194",
+    "cashier": "J.SMITH",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "CRYSTALC SOLG LUN TAG",
+            "qty": 1,
+            "unit_price": 49.99,
+            "total": 49.99,
+            "tax_rate": 0.0825,
+            "source_title": "Solgaleo & Lunala Tag Team GX - 75/236 - Ultra Rare - Cosmic Eclipse"
+        },
+        {
+            "name": "PHYSICIA PHYSI FORM MINE",
+            "qty": 1,
+            "unit_price": 1.98,
+            "total": 1.98,
+            "tax_rate": 0.0825,
+            "source_title": "Physicians Formula Mineral Wear Pressed Powder, Translucent, 0.30 Ounce"
+        },
+        {
+            "name": "TUMI VYGR JUST",
+            "qty": 1,
+            "unit_price": 9.99,
+            "total": 9.99,
+            "tax_rate": 0.0825,
+            "source_title": "Tumi Voyageur Just in Case Travel Backpack Blush Floral One Size"
+        },
+        {
+            "name": "VLNTNS DAY DECOR",
+            "qty": 1,
+            "unit_price": 14.99,
+            "total": 14.99,
+            "tax_rate": 0.0825,
+            "source_title": "Valentines Day Decorations - Reusable Valentine Window Clings - Heart of Hearts Double Sided Valentines Day Decor - Deca"
+        },
+        {
+            "name": "CRESTLIV CRESTLIVE PRO",
+            "qty": 1,
+            "unit_price": 1.98,
+            "total": 1.98,
+            "tax_rate": 0.0825,
+            "source_title": "Crestlive Products Patio Bar Set, Aluminum Counter Height Bar Stools and Table Set All Weather Furniture in Antique Brow"
+        },
+        {
+            "name": "BATH AND BODY WORKS",
+            "qty": 1,
+            "unit_price": 0.49,
+            "total": 0.49,
+            "tax_rate": 0.0825,
+            "source_title": "BATH AND BODY WORKS Aromatherapy LOVE - ROSE & VANILLA Lot of 2 Body Lotion - Full Size"
+        }
+    ],
+    "subtotal": 79.42,
+    "taxes": [
+        {
+            "label": "TAX 8.25%",
+            "rate": 0.0825,
+            "amount": 6.55
+        }
+    ],
+    "tax_included": false,
+    "total": 85.97,
+    "payment": "CASH",
+    "tendered": 90.0,
+    "change": 4.03,
+    "loyalty": "LOYALTY PTS +49"
+}

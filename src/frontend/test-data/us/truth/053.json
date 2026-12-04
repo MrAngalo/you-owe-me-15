@@ -1,0 +1,132 @@
+{
+    "locale": "US",
+    "merchant": "AUZEV'S MINIMART",
+    "address": "198 BROADWAY",
+    "phone": "+1 (805) 589-7448",
+    "tax_id": null,
+    "date": "10/19/2022",
+    "time": "19:51",
+    "receipt_no": "7-74614-632",
+    "cashier": "MIKE",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "ARMY NATION GUAR",
+            "qty": 2,
+            "unit_price": 0.99,
+            "total": 1.98,
+            "tax_rate": 0.095,
+            "source_title": "US Army National Guard 30th Armored Brigade Combat Team Challenge Coin"
+        },
+        {
+            "name": "NEURIVA NOO BRAIN SPPRT",
+            "qty": 1,
+            "unit_price": 3.49,
+            "total": 3.49,
+            "tax_rate": 0.095,
+            "source_title": "Neuriva Nootropic Brain Support Supplement - Plus Capsules (30 Count in a Box), Phosphatidylserine, B6, B12, Supports Fo"
+        },
+        {
+            "name": "WHITMOR RATTIQUE SMALL S",
+            "qty": 1,
+            "unit_price": 9.99,
+            "total": 9.99,
+            "tax_rate": 0.095,
+            "source_title": "Whitmor Rattique Small Shelf Tote Grey"
+        },
+        {
+            "name": "TOP SEXY SHRTS",
+            "qty": 1,
+            "unit_price": 24.99,
+            "total": 24.99,
+            "tax_rate": 0.095,
+            "source_title": "TOPUNDER Sexy Shorts Woman Summer Trousers Fashion Hollow Out Woman Short Pants Blue"
+        },
+        {
+            "name": "TEAR AWAY EMBROI",
+            "qty": 1,
+            "unit_price": 2.49,
+            "total": 2.49,
+            "tax_rate": 0.095,
+            "source_title": "Tear Away Embroidery Stabilizer - 1.8 Ounce Medium Weight 10\" x 100 yd Tearaway for Machine Embroidery"
+        },
+        {
+            "name": "MAKEY'S MAKEY URNS",
+            "qty": 1,
+            "unit_price": 14.99,
+            "total": 14.99,
+            "tax_rate": 0.095,
+            "source_title": "MAKEY'S Urns for Human Ashes Adult,Cremation Urn,Handmade Wood Urn Funeral Keepsake urns for Loved Ones\uff08225 Cu/in\uff09"
+        },
+        {
+            "name": "ARIA MENS HRTG",
+            "qty": 1,
+            "unit_price": 49.99,
+            "total": 49.99,
+            "tax_rate": 0.095,
+            "source_title": "ARIAT mens Heritage Roper Cowboy Western Boot, Distressed Brown, 9 Wide US"
+        },
+        {
+            "name": "LEVI'S LEVI MEN 501 ORGN",
+            "qty": 2,
+            "unit_price": 59.98,
+            "total": 119.96,
+            "tax_rate": 0.095,
+            "source_title": "Levi's Men's 501 Original-Fit Jean, Black, 34x28"
+        },
+        {
+            "name": "WOMEN SEXY BONED LACE",
+            "qty": 1,
+            "unit_price": 12.99,
+            "total": 12.99,
+            "tax_rate": 0.095,
+            "source_title": "Women Sexy Boned Lace up Corsets and Strap Bustiers Top Overbust Shaper 5X-Large White"
+        },
+        {
+            "name": "DISNEY STITCH CHLLN T-SH",
+            "qty": 1,
+            "unit_price": 1.49,
+            "total": 1.49,
+            "tax_rate": 0.095,
+            "source_title": "Disney Stitch Chillin T-Shirt"
+        },
+        {
+            "name": "ADVA SUL KLLY",
+            "qty": 1,
+            "unit_price": 9.99,
+            "total": 9.99,
+            "tax_rate": 0.095,
+            "source_title": "Advantus Sulyn Kelly Green Glitter Jar, 4 Ounces, Non-Toxic, Reusable Jar with Easy to Use Shaker Top, Multiple Slot Ope"
+        },
+        {
+            "name": "OLYMPUS TOUGH TG-6 DGTL",
+            "qty": 1,
+            "unit_price": 0.99,
+            "total": 0.99,
+            "tax_rate": 0.095,
+            "source_title": "Olympus Tough TG-6 Digital Camera (Black) with Rechargeable Underwater LED Light and Bracket, Floating \u201cBobber\u201d Style Ha"
+        },
+        {
+            "name": "AMAGABEL AMAGABELI 2 PAC",
+            "qty": 1,
+            "unit_price": 9.99,
+            "total": 9.99,
+            "tax_rate": 0.095,
+            "source_title": "Amagabeli 2 Pack Hanging Plants Bracket 10 inch Planter Hook Hanger for Outdoor Flower Baskets Pot Bird Feeder Wind Chim"
+        }
+    ],
+    "subtotal": 263.33,
+    "taxes": [
+        {
+            "label": "TAX 9.5%",
+            "rate": 0.095,
+            "amount": 25.02
+        }
+    ],
+    "tax_included": false,
+    "total": 288.35,
+    "payment": "CONTACTLESS",
+    "tendered": null,
+    "change": null,
+    "loyalty": null
+}

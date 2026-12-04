@@ -1,0 +1,92 @@
+{
+    "locale": "US",
+    "merchant": "ADURSELF'S CORNER SHOP",
+    "address": "228 OAK BLVD",
+    "phone": "+1 (748) 382-9796",
+    "tax_id": null,
+    "date": "01/01/2022",
+    "time": "12:44",
+    "receipt_no": "9-45039-491",
+    "cashier": "TILL 3",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "MLS DAVIS MLS",
+            "qty": 1,
+            "unit_price": 0.79,
+            "total": 0.79,
+            "tax_rate": 0.0825,
+            "source_title": "Miles Davis: Miles & Monk (Mono) LP (Record Store Day)"
+        },
+        {
+            "name": "SISTEMA FOOD STORAGE AND",
+            "qty": 1,
+            "unit_price": 0.99,
+            "total": 0.99,
+            "tax_rate": 0.0825,
+            "source_title": "Sistema Food Storage and Sandwich Box Container Set, 16-Piece"
+        },
+        {
+            "name": "MR_AIR_T TINY CRY",
+            "qty": 1,
+            "unit_price": 4.98,
+            "total": 4.98,
+            "tax_rate": 0.0825,
+            "source_title": "Tiny Crystal Snake Hand Blown Clear Glass Art Snake Figurine Animals Collection Glass Blown FBM"
+        },
+        {
+            "name": "HELLOBAB HELL MONITOR",
+            "qty": 1,
+            "unit_price": 0.49,
+            "total": 0.49,
+            "tax_rate": 0.0825,
+            "source_title": "HelloBaby Monitor de V\u00eddeo para Beb\u00e9 con C\u00e1mara Remota, Panor\u00e1mico y Zoom Panor\u00e1mico, Pantalla LCD a Color de 3,2\", Visi"
+        },
+        {
+            "name": "SONY MCR HI-FI STR",
+            "qty": 3,
+            "unit_price": 2.49,
+            "total": 7.47,
+            "tax_rate": 0.0825,
+            "source_title": "Sony Micro Hi-Fi Stereo Sound System with Bluetooth Wireless Streaming NFC, CD Player, FM Radio, Mega Boost, USB Playbac"
+        },
+        {
+            "name": "KENNETH COLE RCTN MEN",
+            "qty": 1,
+            "unit_price": 3.49,
+            "total": 3.49,
+            "tax_rate": 0.0825,
+            "source_title": "Kenneth Cole REACTION Men's Techni-Cole Stretch Slim Fit Suit Separate (Pant) Black, 30W x 34L"
+        },
+        {
+            "name": "NM SHIP BAND",
+            "qty": 1,
+            "unit_price": 1.49,
+            "total": 1.49,
+            "tax_rate": 0.0825,
+            "source_title": "Naomi Shipei Band Opal Ring 925 Sterling Silver Women Fashion Jewelry 100% Natural AAA Diamond CZ 3CT for Women Wedding"
+        },
+        {
+            "name": "3M SAFETY GLASSES",
+            "qty": 1,
+            "unit_price": 2.99,
+            "total": 2.99,
+            "tax_rate": 0.0825,
+            "source_title": "3M Safety Glasses, Virtua, 20 Pair, ANSI Z87, Anti-Fog Scratch Resistant Clear Lens, Clear Frame, Wraparound Coverage"
+        }
+    ],
+    "subtotal": 22.69,
+    "taxes": [
+        {
+            "label": "TAX 8.25%",
+            "rate": 0.0825,
+            "amount": 1.87
+        }
+    ],
+    "tax_included": false,
+    "total": 24.56,
+    "payment": "VISA CREDIT",
+    "tendered": null,
+    "change": null,
+    "loyalty": null
+}

@@ -1,0 +1,60 @@
+{
+    "locale": "US",
+    "merchant": "KOWALSKI STORES",
+    "address": "283 BROADWAY",
+    "phone": "+1 (693) 980-7197",
+    "tax_id": null,
+    "date": "12/23/2021",
+    "time": "08:38",
+    "receipt_no": "7-40086-970",
+    "cashier": "TILL 3",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "SKFL SILK FLWRS",
+            "qty": 1,
+            "unit_price": 12.99,
+            "total": 12.99,
+            "tax_rate": 0.06,
+            "source_title": "SKFLO Pe Silk Flwers Dcorations Handmade Pe Table Centerpiece Wedding Decor Bridal Bouquet Faux Fl Home Decor Silk Pink"
+        },
+        {
+            "name": "WUNDERGI WUND GIRL",
+            "qty": 1,
+            "unit_price": 2.99,
+            "total": 2.99,
+            "tax_rate": 0.06,
+            "source_title": "WunderGirl Girl's Active Playground School Uniform Dance Shorts (4 Pack), Size 4/5, Navy"
+        },
+        {
+            "name": "A AMAN 9 CELL",
+            "qty": 1,
+            "unit_price": 14.99,
+            "total": 14.99,
+            "tax_rate": 0.06,
+            "source_title": "Amanda 9 Cell 57++ New Battery Replacement for Lenovo ThinkPad T440P T540P W540 W541 L440 L540 45N1152 45N1153 0C52864 1"
+        },
+        {
+            "name": "STAR WARS DARTH",
+            "qty": 1,
+            "unit_price": 9.99,
+            "total": 9.99,
+            "tax_rate": 0.06,
+            "source_title": "Star Wars Darth Vader Pet Costume, Medium"
+        }
+    ],
+    "subtotal": 40.96,
+    "taxes": [
+        {
+            "label": "TAX",
+            "rate": 0.06,
+            "amount": 2.46
+        }
+    ],
+    "tax_included": false,
+    "total": 43.42,
+    "payment": "AMEX",
+    "tendered": null,
+    "change": null,
+    "loyalty": null
+}

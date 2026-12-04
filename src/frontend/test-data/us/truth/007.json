@@ -1,0 +1,60 @@
+{
+    "locale": "US",
+    "merchant": "ARES MINIMART",
+    "address": "295 MAPLE DR",
+    "phone": "+1 (655) 982-4687",
+    "tax_id": null,
+    "date": "03/24/2024",
+    "time": "17:13",
+    "receipt_no": "6-24014-334",
+    "cashier": "J.SMITH",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "CLST ORG",
+            "qty": 1,
+            "unit_price": 29.99,
+            "total": 29.99,
+            "tax_rate": 0.095,
+            "source_title": "Closet Organizers and Storage, Multifunctional Closet Organizer Hangers, 6 Pack Magic Space Saving Hangers with 9 Holes,"
+        },
+        {
+            "name": "BNGTN BOYS LOMO CRDS",
+            "qty": 2,
+            "unit_price": 14.99,
+            "total": 29.98,
+            "tax_rate": 0.095,
+            "source_title": "Bangtan Boys LOMO Cards Merchandise of Postcards MAP OF THE SOUL PERSONA Gifts for Army Daughter (PERSONA)"
+        },
+        {
+            "name": "YOUNI DSGNS GODFATHER",
+            "qty": 1,
+            "unit_price": 0.49,
+            "total": 0.49,
+            "tax_rate": 0.095,
+            "source_title": "YouNique Designs Godfather Mug, 11 Ounces, Godfather Coffee Cup from Godchild, Trump Mug (White)"
+        },
+        {
+            "name": "CGHLN EMERGE PNCH",
+            "qty": 1,
+            "unit_price": 29.98,
+            "total": 29.98,
+            "tax_rate": 0.095,
+            "source_title": "Coghlan's Emergency Poncho, Standard"
+        }
+    ],
+    "subtotal": 90.44,
+    "taxes": [
+        {
+            "label": "TAX 9.5%",
+            "rate": 0.095,
+            "amount": 8.59
+        }
+    ],
+    "tax_included": false,
+    "total": 99.03,
+    "payment": "APPLE PAY",
+    "tendered": null,
+    "change": null,
+    "loyalty": null
+}

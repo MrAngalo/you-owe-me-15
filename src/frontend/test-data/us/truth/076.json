@@ -1,0 +1,36 @@
+{
+    "locale": "US",
+    "merchant": "WEBER SUPERMARKET",
+    "address": "140 BROADWAY",
+    "phone": "+1 (430) 940-8146",
+    "tax_id": null,
+    "date": "10/02/2024",
+    "time": "18:30",
+    "receipt_no": "6-77720-126",
+    "cashier": "ANNA",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "IMAGE FEAR AGEN",
+            "qty": 2,
+            "unit_price": 0.99,
+            "total": 1.98,
+            "tax_rate": 0.0725,
+            "source_title": "Fear Agent: Final Edition Volume 1"
+        }
+    ],
+    "subtotal": 1.98,
+    "taxes": [
+        {
+            "label": "TAX 7.25%",
+            "rate": 0.0725,
+            "amount": 0.14
+        }
+    ],
+    "tax_included": false,
+    "total": 2.12,
+    "payment": "APPLE PAY",
+    "tendered": null,
+    "change": null,
+    "loyalty": "LOYALTY PTS +14"
+}

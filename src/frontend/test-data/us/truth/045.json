@@ -1,0 +1,76 @@
+{
+    "locale": "US",
+    "merchant": "ABUSA TRADING",
+    "address": "120 MAPLE DR",
+    "phone": "+1 (867) 608-3690",
+    "tax_id": null,
+    "date": "05/12/2021",
+    "time": "17:43",
+    "receipt_no": "3-41415-347",
+    "cashier": "J.SMITH",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "W4Y RECESS",
+            "qty": 1,
+            "unit_price": 4.99,
+            "total": 4.99,
+            "tax_rate": 0.06,
+            "source_title": "Wi4You Recessed Wall Plate 2 Pack Decotive Cable Wall Plate with Fly Mounting Wings Bottom Opening for Low Voltage Cable"
+        },
+        {
+            "name": "DISNEY GRLS 3PK MNN",
+            "qty": 2,
+            "unit_price": 29.98,
+            "total": 59.96,
+            "tax_rate": 0.06,
+            "source_title": "Disney Girls' 3pk Minnie Mouse Potty Training Pants Multipack, MinnieTraining3pk, 2T"
+        },
+        {
+            "name": "WORKMAN INDSTRCT AMO BEB",
+            "qty": 1,
+            "unit_price": 2.99,
+            "total": 2.99,
+            "tax_rate": 0.06,
+            "source_title": "Indestructibles: Te amo, beb\u00e9 / Love You, Baby: Chew Proof \u00b7 Rip Proof \u00b7 Nontoxic \u00b7 100% Washable (Book for Babies, Newb"
+        },
+        {
+            "name": "RESEAL PCHS",
+            "qty": 1,
+            "unit_price": 0.79,
+            "total": 0.79,
+            "tax_rate": 0.06,
+            "source_title": "Resealable Pouches Ziplock Bag \uff0cClear/Silver Self Seal Aluminum Translucent Foil Zip Lock Retail Package 100 Pack (Color"
+        },
+        {
+            "name": "TIPSY WOMEN TIGER CSTM",
+            "qty": 1,
+            "unit_price": 1.49,
+            "total": 1.49,
+            "tax_rate": 0.06,
+            "source_title": "Women's Tiger Costume for Halloween - Female Adult Sexy Tiger Dress Outfit: X-Large"
+        },
+        {
+            "name": "LFTM 60089 DECK STORAG",
+            "qty": 3,
+            "unit_price": 12.99,
+            "total": 38.97,
+            "tax_rate": 0.06,
+            "source_title": "Lifetime 60089 Deck Storage Box, 116 gallon"
+        }
+    ],
+    "subtotal": 109.19,
+    "taxes": [
+        {
+            "label": "TAX",
+            "rate": 0.06,
+            "amount": 6.55
+        }
+    ],
+    "tax_included": false,
+    "total": 115.74,
+    "payment": "CASH",
+    "tendered": 116.24,
+    "change": 0.5,
+    "loyalty": null
+}

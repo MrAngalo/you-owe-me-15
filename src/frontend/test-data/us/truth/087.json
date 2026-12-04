@@ -1,0 +1,92 @@
+{
+    "locale": "US",
+    "merchant": "BROWN'S SUPERMARKET",
+    "address": "245 BROADWAY",
+    "phone": "+1 (572) 308-3376",
+    "tax_id": null,
+    "date": "09/01/2024",
+    "time": "10:41",
+    "receipt_no": "9-20809-258",
+    "cashier": "REG 02",
+    "currency": "USD",
+    "lines": [
+        {
+            "name": "EVALD THE HVY",
+            "qty": 1,
+            "unit_price": 19.99,
+            "total": 19.99,
+            "tax_rate": 0.0825,
+            "source_title": "EVALD The Heavy Duty Floating Shelf Hardware \u2013 Heavy Duty Floating Shelf Bracket- 4X Floating Shelves Brackets \u00bd\" Diamet"
+        },
+        {
+            "name": "TA UGYDKY 50PCS TRAVEL T",
+            "qty": 1,
+            "unit_price": 1.29,
+            "total": 1.29,
+            "tax_rate": 0.0825,
+            "source_title": "UgyDuky 50pcs\"Travel Themed\" Suitcase Favor Boxes + 50pcs Tags, Vintage Kraft Favor Box Candy Gift bag for Travel Theme"
+        },
+        {
+            "name": "NUEMPORI MYLAR ZIP BAGS",
+            "qty": 2,
+            "unit_price": 4.99,
+            "total": 9.98,
+            "tax_rate": 0.0825,
+            "source_title": "Mylar Ziplock Bags by NuEmporia, Stand Up Heat Sealable Foil Mini Pouches, Thick and Sturdy, 100pcs, Black, 3\" x 4\" (7.5"
+        },
+        {
+            "name": "WOO BAMBO BATH TRAY",
+            "qty": 1,
+            "unit_price": 1.29,
+            "total": 1.29,
+            "tax_rate": 0.0825,
+            "source_title": "Wooden Bamboo Bath Tray for Tub - Organic Bath Caddy as Bathtub Table Tray Caddy Book Holder - Wood Bath Trays for Tub w"
+        },
+        {
+            "name": "RHODE ISLAND NOVELT",
+            "qty": 1,
+            "unit_price": 2.98,
+            "total": 2.98,
+            "tax_rate": 0.0825,
+            "source_title": "Rhode Island Novelty Assorted Neon Sunglasses, Pack of 12"
+        },
+        {
+            "name": "VDFEAS HYDRNG WREATHS FO",
+            "qty": 1,
+            "unit_price": 4.99,
+            "total": 4.99,
+            "tax_rate": 0.0825,
+            "source_title": "Hydrangea Wreaths for Front Door,Outdoor Summer Wreaths for Front Door,Fall Spring Handmade Hello Wreath for Front Door,"
+        },
+        {
+            "name": "WE FLC 2 PACK",
+            "qty": 1,
+            "unit_price": 0.99,
+            "total": 0.99,
+            "tax_rate": 0.0825,
+            "source_title": "we fleece 2 Pack High Waist Capri Leggings for Women-Soft Black Tummy Control Yoga Pants for Workout Athletic Running"
+        },
+        {
+            "name": "SHEIN WOMEN SEXY",
+            "qty": 2,
+            "unit_price": 0.79,
+            "total": 1.58,
+            "tax_rate": 0.0825,
+            "source_title": "SheIn Women's Sexy Satin Deep V Neck Backless Maxi Club Party Evening Dress Medium Red Sequin"
+        }
+    ],
+    "subtotal": 43.09,
+    "taxes": [
+        {
+            "label": "TAX 8.25%",
+            "rate": 0.0825,
+            "amount": 3.55
+        }
+    ],
+    "tax_included": false,
+    "total": 46.64,
+    "payment": "APPLE PAY",
+    "tendered": null,
+    "change": null,
+    "loyalty": null
+}
