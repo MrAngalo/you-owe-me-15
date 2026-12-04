@@ -1,0 +1,15 @@
+{
+    "menu": [
+        {
+            "nm": "ICED TT",
+            "price": "20,000"
+        },
+        {
+            "nm": "ICED GT",
+            "price": "22,000"
+        }
+    ],
+    "total": {
+        "cashprice": "42,000"
+    }
+}
