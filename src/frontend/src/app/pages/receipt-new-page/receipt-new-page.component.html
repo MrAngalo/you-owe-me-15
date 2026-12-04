@@ -149,7 +149,7 @@
                                             type="text"
                                             class="input"
                                             placeholder="0.00"
-                                            inputmode="decimal"
+                                            inputmode="text"
                                             autocomplete="off"
                                             formControlName="price"
                                             [class.invalid]="
@@ -166,7 +166,8 @@
                                     submitted() && item.controls.price.invalid
                                 ) {
                                     <p class="field-error">
-                                        Enter $0.00 or more.
+                                        Enter an amount with up to two decimal
+                                        places.
                                     </p>
                                 }
                             </div>
@@ -222,15 +223,7 @@
                                     <b class="block text-[1.0625rem]">{{
                                         adjustment.controls.name.value
                                     }}</b>
-                                    <span class="tag">
-                                        @if (
-                                            adjustment.controls.subtracts.value
-                                        ) {
-                                            Adjustment · subtracts
-                                        } @else {
-                                            Adjustment
-                                        }
-                                    </span>
+                                    <span class="tag">Adjustment</span>
                                 </div>
                             } @else {
                                 <div class="grid gap-1.5">
@@ -264,22 +257,13 @@
                             <div class="grid gap-1.5">
                                 <label>
                                     <span class="sr-only">Amount</span>
-                                    <span
-                                        class="affix"
-                                        [class.wide]="
-                                            adjustment.controls.subtracts.value
-                                        "
-                                    >
-                                        <span>{{
-                                            adjustment.controls.subtracts.value
-                                                ? "−$"
-                                                : "$"
-                                        }}</span>
+                                    <span class="affix">
+                                        <span>$</span>
                                         <input
                                             type="text"
                                             class="input"
                                             placeholder="0.00"
-                                            inputmode="decimal"
+                                            inputmode="text"
                                             autocomplete="off"
                                             formControlName="amount"
                                             [class.invalid]="
@@ -300,7 +284,8 @@
                                     adjustment.controls.amount.invalid
                                 ) {
                                     <p class="field-error">
-                                        Enter $0.00 or more.
+                                        Enter an amount with up to two decimal
+                                        places.
                                     </p>
                                 }
                             </div>
@@ -314,6 +299,10 @@
                         </div>
                     }
                 </div>
+                <p class="hint mt-3">
+                    Positive amounts add to the total; negative amounts
+                    subtract.
+                </p>
                 <div
                     class="mt-2 flex items-center justify-between gap-4 rounded-[18px] bg-teal px-5 py-4 font-black text-cream dark:bg-gold/12 dark:text-frost"
                 >
@@ -325,7 +314,7 @@
                 </div>
                 @if (submitted() && form.hasError("negativeTotal")) {
                     <p class="field-error mt-3">
-                        Discounts cannot be more than the receipt.
+                        The receipt total cannot be negative.
                     </p>
                 }
             </section>
