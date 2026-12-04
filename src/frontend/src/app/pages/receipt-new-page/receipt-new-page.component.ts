@@ -39,7 +39,7 @@ function matches(pattern: RegExp): ValidatorFn {
         pattern.test(String(control.value).trim()) ? null : { pattern: true };
 }
 
-// Plain decimal amounts ("12", "12.50", "-0.50") in cents, or NaN when invalid
+// Plain decimal amounts in cents; blank means zero, invalid amounts return NaN
 function parseCents(text: string): number {
     const value = text.trim();
     if (!MONEY_PATTERN.test(value)) {
@@ -133,7 +133,7 @@ export class ReceiptNewPageComponent {
                 '',
                 [matches(NOT_BLANK_PATTERN), Validators.maxLength(100)]
             ],
-            price: ['0.00', matches(MONEY_PATTERN)]
+            price: ['', matches(MONEY_PATTERN)]
         });
     }
 
@@ -143,7 +143,7 @@ export class ReceiptNewPageComponent {
                 name,
                 [matches(NOT_BLANK_PATTERN), Validators.maxLength(100)]
             ],
-            amount: ['0.00', matches(MONEY_PATTERN)],
+            amount: ['', matches(MONEY_PATTERN)],
             fixed: [fixed]
         });
     }
@@ -182,6 +182,9 @@ export class ReceiptNewPageComponent {
 
     // Amounts settle to two decimals when the person leaves the field
     protected formatMoney(control: FormControl<string>): void {
+        if (!control.value.trim()) {
+            return;
+        }
         const cents = parseCents(control.value);
         if (!Number.isFinite(cents)) {
             return;
