@@ -1,7 +1,10 @@
 import { asc, eq } from "drizzle-orm";
 import express from "express";
+import fs from "fs";
 import { Server } from "http";
 import { AddressInfo } from "net";
+import os from "os";
+import path from "path";
 import { sessions, users } from "../auth/models";
 import { apiErrorHandler, apiNotFound } from "../core/api-errors";
 import { AppDatabase, openDatabase } from "../core/database";
@@ -18,16 +21,26 @@ import { ScanError, ScannedReceipt } from "./scanner";
 let database: AppDatabase;
 let server: Server;
 let baseUrl: string;
+let mediaDir: string;
 const scan =
     vi.fn<(image: Buffer, signal?: AbortSignal) => Promise<ScannedReceipt>>();
+// A real 2x2 white JPEG, so the header check has dimensions to read
+const image = Buffer.from(
+    "/9j/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAACAAIDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAj/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFAEBAAAAAAAAAAAAAAAAAAAAAP/EABQRAQAAAAAAAAAAAAAAAAAAAAD/2gAMAwEAAhEDEQA/AKpAB//Z",
+    "base64"
+);
 
 beforeEach(async () => {
     database = openDatabase(":memory:");
+    mediaDir = fs.mkdtempSync(path.join(os.tmpdir(), "receipts-"));
     scan.mockReset();
 
     const app = express();
     app.use(express.json());
-    app.use("/api/receipts", createReceiptsRouter(database.db, { scan }));
+    app.use(
+        "/api/receipts",
+        createReceiptsRouter(database.db, { scan }, mediaDir)
+    );
     app.use("/api", apiNotFound);
     app.use("/api", apiErrorHandler);
 
@@ -45,6 +58,7 @@ afterEach(async () => {
     server.closeAllConnections();
     await new Promise((resolve) => server.close(resolve));
     database.sqlite.close();
+    fs.rmSync(mediaDir, { recursive: true, force: true });
 });
 
 function list(cookie?: string): Promise<Response> {
@@ -193,15 +207,37 @@ describe("POST /", () => {
         ]
     };
 
-    function create(cookie: string | undefined, payload: unknown) {
+    // The form the page sends: the receipt as JSON text, and the photo as an optional file
+    function create(
+        cookie: string | undefined,
+        payload: unknown,
+        photo?: Buffer
+    ) {
+        const form = new FormData();
+        form.append("receipt", JSON.stringify(payload));
+        if (photo) {
+            form.append(
+                "image",
+                new Blob([new Uint8Array(photo)], { type: "image/jpeg" }),
+                "receipt.jpg"
+            );
+        }
         return fetch(baseUrl, {
             method: "POST",
-            headers: {
-                "content-type": "application/json",
-                ...(cookie ? { cookie } : {})
-            },
-            body: JSON.stringify(payload)
+            headers: cookie ? { cookie } : {},
+            body: form
         });
+    }
+
+    function getImage(cookie: string, id: string) {
+        return fetch(`${baseUrl}/${id}/image`, { headers: { cookie } });
+    }
+
+    // Every file under the media folder
+    function storedFiles(): string[] {
+        return fs.existsSync(path.join(mediaDir, "receipts"))
+            ? fs.readdirSync(path.join(mediaDir, "receipts"))
+            : [];
     }
 
     it("answers 401 without a session", async () => {
@@ -225,8 +261,10 @@ describe("POST /", () => {
             name: "Cafe",
             receiptDate: "2026-04-12",
             status: "draft",
-            totalCents: 548
+            totalCents: 548,
+            imagePath: null
         });
+        expect((await getImage(cookie, id)).status).toBe(404);
         const lines = database.db
             .select()
             .from(receiptLines)
@@ -284,6 +322,68 @@ describe("POST /", () => {
         expect(database.db.select().from(receipts).all()).toEqual([]);
         expect(database.db.select().from(receiptLines).all()).toEqual([]);
     });
+
+    it("answers 400 for a JSON body, as only the form is accepted", async () => {
+        const { cookie } = addSignedInUser("alice");
+
+        const res = await fetch(baseUrl, {
+            method: "POST",
+            headers: { "content-type": "application/json", cookie },
+            body: JSON.stringify(body)
+        });
+
+        expect(res.status).toBe(400);
+        expect(database.db.select().from(receipts).all()).toEqual([]);
+    });
+
+    it("keeps the photo, and only its owner can read it", async () => {
+        const alice = addSignedInUser("alice");
+        const bob = addSignedInUser("bob");
+
+        const res = await create(alice.cookie, body, image);
+
+        expect(res.status).toBe(201);
+        const { id } = (await res.json()) as { id: string };
+        expect(storedFiles()).toEqual([`${id}.jpg`]);
+        const own = await getImage(alice.cookie, id);
+        expect(own.status).toBe(200);
+        expect(own.headers.get("content-type")).toBe("image/jpeg");
+        expect(Buffer.from(await own.arrayBuffer()).equals(image)).toBe(true);
+        expect((await getImage(bob.cookie, id)).status).toBe(404);
+    });
+
+    it.each([
+        ["not a JPEG", Buffer.from("not an image")],
+        ["over 5 MB", Buffer.alloc(5 * 1024 * 1024 + 1)]
+    ])(
+        "answers 400 for a photo that is %s, and saves nothing",
+        async (_label, photo) => {
+            const { cookie } = addSignedInUser("alice");
+
+            const res = await create(cookie, body, photo);
+
+            expect(res.status).toBe(400);
+            expect(database.db.select().from(receipts).all()).toEqual([]);
+            expect(storedFiles()).toEqual([]);
+        }
+    );
+
+    it("saves nothing when the photo cannot be kept", async () => {
+        const { cookie } = addSignedInUser("alice");
+        // The file is written, then the save fails, so the receipt rolls back and the file goes
+        const write = fs.writeFileSync;
+        vi.spyOn(fs, "writeFileSync").mockImplementation((...args) => {
+            write(...args);
+            throw new Error("disk full");
+        });
+
+        const res = await create(cookie, body, image);
+
+        expect(res.status).toBe(500);
+        expect(database.db.select().from(receipts).all()).toEqual([]);
+        expect(database.db.select().from(receiptLines).all()).toEqual([]);
+        expect(storedFiles()).toEqual([]);
+    });
 });
 
 describe("POST /scan", () => {
@@ -294,11 +394,6 @@ describe("POST /scan", () => {
         adjustments: [{ name: "Tax", amountCents: 27 }],
         totalCents: 352
     };
-    // A real 2x2 white JPEG, so the header check has dimensions to read
-    const image = Buffer.from(
-        "/9j/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAACAAIDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAj/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFAEBAAAAAAAAAAAAAAAAAAAAAP/EABQRAQAAAAAAAAAAAAAAAAAAAAD/2gAMAwEAAhEDEQA/AKpAB//Z",
-        "base64"
-    );
 
     function postScan(
         cookie: string | undefined,

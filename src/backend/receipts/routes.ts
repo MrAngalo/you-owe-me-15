@@ -1,7 +1,11 @@
-import { count, desc, eq } from "drizzle-orm";
+import { randomUUID } from "crypto";
+import { and, count, desc, eq } from "drizzle-orm";
 import { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
-import express, { Router } from "express";
+import express, { RequestHandler, Router } from "express";
+import fs from "fs";
 import { imageSize } from "image-size";
+import multer from "multer";
+import path from "path";
 import { createRequireSession } from "../auth/middleware";
 import * as schema from "../core/models";
 import { receiptLines, receiptParticipants, receipts } from "./models";
@@ -16,9 +20,52 @@ import { ReceiptScanner, ScanError } from "./scanner";
 const MAX_SCAN_BYTES = 5 * 1024 * 1024;
 const MAX_SCAN_PIXELS = 50_000_000;
 
+/*
+ * Reads only the header, so an image whose pixels would not fit in memory is turned away before
+ * anything decodes it
+ */
+function hasSupportedHeader(image: Buffer, types: string[]): boolean {
+    try {
+        const { width, height, type } = imageSize(image);
+        return (
+            types.includes(type ?? "") &&
+            width > 0 &&
+            height > 0 &&
+            width * height <= MAX_SCAN_PIXELS
+        );
+    } catch {
+        return false;
+    }
+}
+
+// The receipt form sends the receipt as a JSON text field, with the photo as an optional file
+const readReceiptForm = multer({
+    storage: multer.memoryStorage(),
+    limits: { fileSize: MAX_SCAN_BYTES, files: 1, fields: 1 }
+}).single("image");
+
+// Multer's own errors are not safe to show as they are, so they are answered here
+const receiptForm: RequestHandler = (req, res, next) => {
+    readReceiptForm(req, res, (error?: unknown) => {
+        if (!error) {
+            next();
+            return;
+        }
+        const tooLarge =
+            error instanceof multer.MulterError &&
+            error.code === "LIMIT_FILE_SIZE";
+        res.status(400).json({
+            error: tooLarge
+                ? "The receipt image is too large"
+                : "The receipt could not be read"
+        });
+    });
+};
+
 export function createReceiptsRouter(
     db: BetterSQLite3Database<typeof schema>,
-    scanner: ReceiptScanner
+    scanner: ReceiptScanner,
+    mediaDir: string
 ): Router {
     const router = Router();
     router.use(createRequireSession(db));
@@ -64,16 +111,36 @@ export function createReceiptsRouter(
     });
 
     /*
-     * Creates a draft receipt with its lines. Answers the id of the new receipt
+     * Creates a draft receipt with its lines, and keeps the photo of it when one is sent. The form
+     * is multipart: a receipt field holding the JSON, and an optional image file. Answers the id
+     * of the new receipt
      */
-    router.post("/", (req, res) => {
-        const body = createReceiptBody.safeParse(req.body ?? {});
+    router.post("/", receiptForm, (req, res) => {
+        let payload: unknown;
+        try {
+            payload = JSON.parse(req.body?.receipt);
+        } catch {
+            res.status(400).json({
+                error: "The receipt could not be read"
+            });
+            return;
+        }
+        const body = createReceiptBody.safeParse(payload);
         if (!body.success) {
             res.status(400).json({ error: body.error.issues[0].message });
             return;
         }
         const { name, receiptDate, items, adjustments } = body.data;
         const userId = req.userId!;
+
+        // The photo is kept as the JPEG the form made for the scan, so nothing else is accepted
+        const image = req.file?.buffer;
+        if (image && !hasSupportedHeader(image, ["jpg"])) {
+            res.status(400).json({
+                error: "That image cannot be read or is too large. Try a smaller JPEG."
+            });
+            return;
+        }
 
         const lines = [
             ...items.map((item) => ({
@@ -99,27 +166,80 @@ export function createReceiptsRouter(
             return;
         }
 
-        const receiptId = db.transaction((tx) => {
-            const [receipt] = tx
-                .insert(receipts)
-                .values({ ownerId: userId, name, receiptDate, totalCents })
-                .returning({ id: receipts.id })
-                .all();
+        const receiptId = randomUUID();
+        const imagePath = image ? `receipts/${receiptId}.jpg` : null;
+        try {
+            db.transaction((tx) => {
+                tx.insert(receipts)
+                    .values({
+                        id: receiptId,
+                        ownerId: userId,
+                        name,
+                        receiptDate,
+                        totalCents,
+                        imagePath
+                    })
+                    .run();
 
-            tx.insert(receiptLines)
-                .values(
-                    lines.map((line, position) => ({
-                        ...line,
-                        receiptId: receipt.id,
-                        position
-                    }))
-                )
-                .run();
+                tx.insert(receiptLines)
+                    .values(
+                        lines.map((line, position) => ({
+                            ...line,
+                            receiptId,
+                            position
+                        }))
+                    )
+                    .run();
 
-            return receipt.id;
-        });
+                // Last, so a failed write rolls the receipt back
+                if (image && imagePath) {
+                    const file = path.join(mediaDir, imagePath);
+                    fs.mkdirSync(path.dirname(file), { recursive: true });
+                    fs.writeFileSync(file, image);
+                }
+            });
+        } catch (error) {
+            // The file may have been written before the commit failed
+            if (imagePath) {
+                fs.rmSync(path.join(mediaDir, imagePath), { force: true });
+            }
+            throw error;
+        }
 
         res.status(201).json({ id: receiptId });
+    });
+
+    /*
+     * The photo of a receipt the signed-in user created. Photos are only served here, never as
+     * static files, so nobody else can read them. Deleting a receipt must also remove its file,
+     * the cascade only removes the rows
+     */
+    router.get("/:id/image", (req, res) => {
+        const [receipt] = db
+            .select({ imagePath: receipts.imagePath })
+            .from(receipts)
+            .where(
+                and(
+                    eq(receipts.id, req.params.id),
+                    eq(receipts.ownerId, req.userId!)
+                )
+            )
+            .all();
+
+        const notFound = () => res.status(404).json({ error: "Not found" });
+        if (!receipt?.imagePath) {
+            notFound();
+            return;
+        }
+        res.sendFile(
+            receipt.imagePath,
+            { root: mediaDir, headers: { "Cache-Control": "private" } },
+            (error) => {
+                if (error && !res.headersSent) {
+                    notFound();
+                }
+            }
+        );
     });
 
     /*
@@ -141,18 +261,8 @@ export function createReceiptsRouter(
                 return;
             }
 
-            // Only the header is read, so the model never gets an image whose pixels would not fit in memory
-            try {
-                const { width, height, type } = imageSize(req.body);
-                if (
-                    !["jpg", "png", "webp"].includes(type ?? "") ||
-                    width <= 0 ||
-                    height <= 0 ||
-                    width * height > MAX_SCAN_PIXELS
-                ) {
-                    throw new Error("Unsupported image dimensions or format");
-                }
-            } catch {
+            // The model never gets an image whose pixels would not fit in memory
+            if (!hasSupportedHeader(req.body, ["jpg", "png", "webp"])) {
                 res.status(422).json({
                     error: "That image cannot be read or is too large. Try a smaller JPEG, PNG or WebP."
                 });
