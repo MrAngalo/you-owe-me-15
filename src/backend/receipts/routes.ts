@@ -8,8 +8,13 @@ import multer from "multer";
 import path from "path";
 import { createRequireSession } from "../auth/middleware";
 import * as schema from "../core/models";
-import { receiptLines, receiptParticipants, receipts } from "./models";
-import { createReceiptBody } from "./schemas";
+import {
+    ReceiptStatus,
+    receiptLines,
+    receiptParticipants,
+    receipts
+} from "./models";
+import { receiptBody } from "./schemas";
 import { ReceiptScanner, ScanError } from "./scanner";
 
 /*
@@ -68,6 +73,8 @@ interface ReceiptForm {
     // Items first, then adjustments, in the order they were entered
     lines: { description: string; totalCents: number; isAdjustment: boolean }[];
     totalCents: number;
+    // Undefined when the form does not set it. Only an edit uses it
+    status: ReceiptStatus | undefined;
     image: Buffer | undefined;
 }
 
@@ -83,12 +90,12 @@ function readReceipt(req: Request, res: Response): ReceiptForm | null {
         res.status(400).json({ error: "The receipt could not be read" });
         return null;
     }
-    const body = createReceiptBody.safeParse(payload);
+    const body = receiptBody.safeParse(payload);
     if (!body.success) {
         res.status(400).json({ error: body.error.issues[0].message });
         return null;
     }
-    const { name, receiptDate, items, adjustments } = body.data;
+    const { name, receiptDate, items, adjustments, status } = body.data;
 
     // The photo is kept as the JPEG the form made for the scan, so nothing else is accepted
     const image = req.file?.buffer;
@@ -118,7 +125,7 @@ function readReceipt(req: Request, res: Response): ReceiptForm | null {
         });
         return null;
     }
-    return { name, receiptDate, lines, totalCents, image };
+    return { name, receiptDate, lines, totalCents, status, image };
 }
 
 export function createReceiptsRouter(
@@ -228,14 +235,15 @@ export function createReceiptsRouter(
     /*
      * Replaces what a receipt the signed-in user created holds: the name, the date, every line
      * and the photo. The form is the same as the create form. A photo that is sent replaces the
-     * old one, and none sent removes it. The status stays, and the version counts the edit
+     * old one, and none sent removes it. The status is only changed when the form sends one, and
+     * the version counts the edit
      */
     router.put("/:id", receiptForm, (req: Request<{ id: string }>, res) => {
         const form = readReceipt(req, res);
         if (!form) {
             return;
         }
-        const { name, receiptDate, lines, totalCents, image } = form;
+        const { name, receiptDate, lines, totalCents, status, image } = form;
         const receiptId = req.params.id;
 
         const [existing] = db
@@ -267,6 +275,7 @@ export function createReceiptsRouter(
                         name,
                         receiptDate,
                         totalCents,
+                        status,
                         imagePath,
                         version: sql`${receipts.version} + 1`,
                         updatedAt: new Date()
@@ -307,6 +316,33 @@ export function createReceiptsRouter(
     });
 
     /*
+     * Deletes a receipt the signed-in user created, with its lines and its photo. The cascade only
+     * removes the rows, so the file goes here, after the rows are gone
+     */
+    router.delete("/:id", (req, res) => {
+        const [receipt] = db
+            .select({ imagePath: receipts.imagePath })
+            .from(receipts)
+            .where(
+                and(
+                    eq(receipts.id, req.params.id),
+                    eq(receipts.ownerId, req.userId!)
+                )
+            )
+            .all();
+        if (!receipt) {
+            res.status(404).json({ error: "Not found" });
+            return;
+        }
+
+        db.delete(receipts).where(eq(receipts.id, req.params.id)).run();
+        if (receipt.imagePath) {
+            fs.rmSync(path.join(mediaDir, receipt.imagePath), { force: true });
+        }
+        res.status(204).end();
+    });
+
+    /*
      * One receipt the signed-in user created, as the receipt form holds it: the items and the
      * adjustments apart, each in the order they were entered. The photo is read from its own route
      */
@@ -316,6 +352,7 @@ export function createReceiptsRouter(
                 id: receipts.id,
                 name: receipts.name,
                 receiptDate: receipts.receiptDate,
+                status: receipts.status,
                 imagePath: receipts.imagePath
             })
             .from(receipts)
@@ -347,6 +384,7 @@ export function createReceiptsRouter(
             id: receipt.id,
             name: receipt.name,
             receiptDate: receipt.receiptDate,
+            status: receipt.status,
             items: lines
                 .filter((line) => !line.isAdjustment)
                 .map((line) => ({

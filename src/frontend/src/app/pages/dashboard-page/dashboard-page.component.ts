@@ -5,7 +5,8 @@ import { IconComponent, IconName } from '../../shared/icon/icon.component';
 import {
     Receipt,
     ReceiptService,
-    ReceiptStatus
+    ReceiptStatus,
+    STATUS_LABELS
 } from '../../shared/receipt.service';
 
 const LOCALE = 'en-US';
@@ -21,20 +22,30 @@ interface StatusStyle {
 }
 
 const STATUS_STYLES: Record<ReceiptStatus, StatusStyle> = {
-    draft: { label: 'Draft', icon: 'pencil', tone: 'muted', filter: 'draft' },
+    draft: {
+        label: STATUS_LABELS.draft,
+        icon: 'pencil',
+        tone: 'muted',
+        filter: 'draft'
+    },
     ready: {
-        label: 'Ready to finalize',
+        label: STATUS_LABELS.ready,
         icon: 'check',
         tone: 'green',
         filter: 'ready'
     },
     finalized: {
-        label: 'Finalized',
+        label: STATUS_LABELS.finalized,
         icon: 'lock',
         tone: 'ocean',
         filter: 'done'
     },
-    settled: { label: 'Settled', icon: 'wallet', tone: 'green', filter: 'done' }
+    settled: {
+        label: STATUS_LABELS.settled,
+        icon: 'wallet',
+        tone: 'green',
+        filter: 'done'
+    }
 };
 
 const FILTERS: { value: ReceiptFilter; label: string }[] = [

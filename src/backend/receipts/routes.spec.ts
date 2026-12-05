@@ -452,6 +452,17 @@ describe("PUT /:id", () => {
         expect(storedFiles()).toEqual([]);
     });
 
+    it("changes the status when the form sends one, while a new receipt is always a draft", async () => {
+        const { cookie } = addSignedInUser("alice");
+
+        const created = await create(cookie, { ...body, status: "settled" });
+        const { id } = (await created.json()) as { id: string };
+        expect(readReceipt(id).status).toBe("draft");
+
+        await update(cookie, id, { ...edited, status: "finalized" });
+        expect(readReceipt(id).status).toBe("finalized");
+    });
+
     it("answers 404 for a receipt another user created, and changes nothing", async () => {
         const alice = addSignedInUser("alice");
         const bob = addSignedInUser("bob");
@@ -490,6 +501,44 @@ describe("PUT /:id", () => {
         expect(lines).toHaveLength(4);
         const photo = await getImage(cookie, id);
         expect(Buffer.from(await photo.arrayBuffer()).equals(image)).toBe(true);
+        expect(storedFiles()).toEqual([`${id}.jpg`]);
+    });
+});
+
+describe("DELETE /:id", () => {
+    function remove(cookie: string, id: string) {
+        return fetch(`${baseUrl}/${id}`, {
+            method: "DELETE",
+            headers: { cookie }
+        });
+    }
+
+    async function createWithPhoto(cookie: string): Promise<string> {
+        const res = await create(cookie, body, image);
+        return ((await res.json()) as { id: string }).id;
+    }
+
+    it("deletes the receipt, its lines and its photo", async () => {
+        const { cookie } = addSignedInUser("alice");
+        const id = await createWithPhoto(cookie);
+
+        const res = await remove(cookie, id);
+
+        expect(res.status).toBe(204);
+        expect(database.db.select().from(receipts).all()).toEqual([]);
+        expect(database.db.select().from(receiptLines).all()).toEqual([]);
+        expect(storedFiles()).toEqual([]);
+    });
+
+    it("answers 404 for a receipt another user created, and keeps it", async () => {
+        const alice = addSignedInUser("alice");
+        const bob = addSignedInUser("bob");
+        const id = await createWithPhoto(alice.cookie);
+
+        const res = await remove(bob.cookie, id);
+
+        expect(res.status).toBe(404);
+        expect(database.db.select().from(receipts).all()).toHaveLength(1);
         expect(storedFiles()).toEqual([`${id}.jpg`]);
     });
 });
@@ -541,6 +590,7 @@ describe("GET /:id", () => {
             id,
             name: "Cafe",
             receiptDate: "2026-04-12",
+            status: "draft",
             items: [
                 { description: "Coffee", priceCents: 325 },
                 { description: "Bagel", priceCents: 275 }

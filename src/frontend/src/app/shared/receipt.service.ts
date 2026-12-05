@@ -8,6 +8,15 @@ import { Observable } from 'rxjs';
  */
 export type ReceiptStatus = 'draft' | 'ready' | 'finalized' | 'settled';
 
+// How each status is named, in the order they are listed
+export const STATUS_LABELS: Record<ReceiptStatus, string> = {
+    draft: 'Draft',
+    ready: 'Ready to finalize',
+    finalized: 'Finalized',
+    settled: 'Settled'
+};
+export const RECEIPT_STATUSES = Object.keys(STATUS_LABELS) as ReceiptStatus[];
+
 export interface Receipt {
     id: string;
     name: string;
@@ -32,11 +41,14 @@ export interface CreateReceiptRequest {
     items: { description: string; priceCents: number }[];
     // Negative for a discount
     adjustments: { name: string; amountCents: number }[];
+    // Only an update sends it, a new receipt is always a draft
+    status?: ReceiptStatus;
 }
 
 // One receipt as the form holds it, to fill the form in again. Money is in integer cents
 export interface ReceiptDetail extends CreateReceiptRequest {
     id: string;
+    status: ReceiptStatus;
     // Whether a photo was kept with the receipt
     hasImage: boolean;
 }
@@ -115,5 +127,10 @@ export class ReceiptService {
             form.append('image', image, 'receipt.jpg');
         }
         return this.http.put<{ id: string }>(`/api/receipts/${id}`, form);
+    }
+
+    // Deletes a receipt with its photo. Fails with a 404 when there is no receipt with that id
+    delete(id: string): Observable<void> {
+        return this.http.delete<void>(`/api/receipts/${id}`);
     }
 }

@@ -72,6 +72,13 @@
     }
 
     /* Button beside the green primary one */
+    .btn-danger {
+        @apply inline-flex min-h-12 items-center justify-center rounded-full bg-red px-[22px] font-black text-white
+            transition-colors duration-120 hover:bg-[#a83936]
+            disabled:cursor-not-allowed disabled:opacity-55
+            dark:bg-coral dark:text-midnight dark:hover:bg-[#ff6f6c];
+    }
+
     .btn-secondary {
         @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-[#eef5eb] px-[22px] text-center leading-[1.1]
             font-black text-teal transition-colors duration-120 hover:bg-[#e1eedb]

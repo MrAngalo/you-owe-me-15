@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { RECEIPT_STATUSES } from "./models";
 
 // $9,999,999.99, the most the receipt form accepts for one amount
 export const MAX_CENTS = 999_999_999;
@@ -38,9 +39,11 @@ const adjustment = z.object({
 });
 
 /*
- * POST /
+ * POST / and PUT /:id. The status is only used when a receipt is edited, a new receipt is always
+ * a draft. Leaving it out keeps the status the receipt has
  */
-export const createReceiptBody = z.object({
+export const receiptBody = z.object({
+    status: z.enum(RECEIPT_STATUSES, { error: "Status is invalid" }).optional(),
     name: z
         .string({ error: "Merchant must be 1 to 100 characters" })
         .trim()
