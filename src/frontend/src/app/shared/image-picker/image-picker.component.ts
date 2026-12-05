@@ -6,6 +6,7 @@ import {
     signal,
     viewChild
 } from '@angular/core';
+import { imageSize } from 'image-size';
 import { IconComponent } from '../icon/icon.component';
 
 const MAX_BYTES = 10 * 1024 * 1024;
@@ -60,6 +61,24 @@ export class ImagePickerComponent implements OnDestroy {
 
         let bitmap: ImageBitmap;
         try {
+            // Header parsing does not decode pixels. Reject compressed oversized images first.
+            const { width, height, type } = imageSize(
+                new Uint8Array(await file.arrayBuffer())
+            );
+            if (pick !== this.latestPick) {
+                return;
+            }
+            // Keep the decoder on known raster formats, never SVG or an unknown fallback.
+            if (!['jpg', 'png', 'webp', 'heic', 'heif'].includes(type ?? '')) {
+                throw new Error('Unsupported image format');
+            }
+            if (width <= 0 || height <= 0 || width * height > MAX_PIXELS) {
+                this.problem.set(
+                    'That image is too large to use. Try a smaller photo.'
+                );
+                this.input().nativeElement.value = '';
+                return;
+            }
             bitmap = await createImageBitmap(file);
         } catch {
             // A newer pick, or the picker is gone, has its own say

@@ -294,7 +294,11 @@ describe("POST /scan", () => {
         adjustments: [{ name: "Tax", amountCents: 27 }],
         totalCents: 352
     };
-    const image = Buffer.from([0xff, 0xd8, 0xff, 0xe0]);
+    // A real 2x2 white JPEG, so the header check has dimensions to read
+    const image = Buffer.from(
+        "/9j/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAACAAIDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAj/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFAEBAAAAAAAAAAAAAAAAAAAAAP/EABQRAQAAAAAAAAAAAAAAAAAAAAD/2gAMAwEAAhEDEQA/AKpAB//Z",
+        "base64"
+    );
 
     function postScan(
         cookie: string | undefined,
@@ -335,7 +339,18 @@ describe("POST /scan", () => {
     });
 
     it.each([
-        ["unsupported content type", image, "text/plain", 415],
+        [
+            "unsupported content type",
+            Buffer.from("not an image"),
+            "text/plain",
+            415
+        ],
+        [
+            "malformed image",
+            Buffer.from([0xff, 0xd8, 0xff, 0xe0]),
+            "image/jpeg",
+            422
+        ],
         [
             "image over 5 MB",
             Buffer.alloc(5 * 1024 * 1024 + 1),
@@ -354,6 +369,22 @@ describe("POST /scan", () => {
             expect(scan).not.toHaveBeenCalled();
         }
     );
+
+    it("rejects oversized pixel dimensions before handing the image to the scanner", async () => {
+        const { cookie } = addSignedInUser("alice");
+        // Change the JPEG frame dimensions without allocating a huge decoded image.
+        const oversized = Buffer.from(image);
+        const frame = oversized.indexOf(Buffer.from([0xff, 0xc0]));
+        expect(frame).toBeGreaterThan(0);
+        oversized.writeUInt16BE(10_000, frame + 5);
+        oversized.writeUInt16BE(10_000, frame + 7);
+        scan.mockResolvedValue(scanned);
+
+        const res = await postScan(cookie, oversized);
+
+        expect(res.status).toBe(422);
+        expect(scan).not.toHaveBeenCalled();
+    });
 
     describe("while a scan is running", () => {
         it.each([

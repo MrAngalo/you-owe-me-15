@@ -39,6 +39,7 @@
         "better-sqlite3": "^13.0.3",
         "drizzle-orm": "^0.45.4",
         "express": "^5.2.1",
+        "image-size": "^2.3.0",
         "nunjucks": "^3.2.4",
         "zod": "^4.6.7"
     },

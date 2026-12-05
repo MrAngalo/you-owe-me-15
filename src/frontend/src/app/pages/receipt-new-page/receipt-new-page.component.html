@@ -27,10 +27,10 @@
     }
 
     <form novalidate [formGroup]="form" (ngSubmit)="submit()">
-        <!-- While the receipt is being read, nothing in the form can be changed -->
+        <!-- Reading or saving locks all form edits. Navigation still allows leaving the page. -->
         <fieldset
             class="mt-8 grid min-w-0 gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start lg:gap-x-8"
-            [disabled]="scanning()"
+            [disabled]="locked()"
         >
             <!-- REFERENCE IMAGE -->
 

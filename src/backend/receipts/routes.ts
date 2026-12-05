@@ -1,6 +1,7 @@
 import { count, desc, eq } from "drizzle-orm";
 import { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import express, { Router } from "express";
+import { imageSize } from "image-size";
 import { createRequireSession } from "../auth/middleware";
 import * as schema from "../core/models";
 import { receiptLines, receiptParticipants, receipts } from "./models";
@@ -13,6 +14,7 @@ import { ReceiptScanner, ScanError } from "./scanner";
  * before it can be turned away
  */
 const MAX_SCAN_BYTES = 5 * 1024 * 1024;
+const MAX_SCAN_PIXELS = 50_000_000;
 
 export function createReceiptsRouter(
     db: BetterSQLite3Database<typeof schema>,
@@ -135,6 +137,24 @@ export function createReceiptsRouter(
             if (!Buffer.isBuffer(req.body) || req.body.length === 0) {
                 res.status(415).json({
                     error: "Send the receipt as a JPEG, PNG or WebP image"
+                });
+                return;
+            }
+
+            // Only the header is read, so the model never gets an image whose pixels would not fit in memory
+            try {
+                const { width, height, type } = imageSize(req.body);
+                if (
+                    !["jpg", "png", "webp"].includes(type ?? "") ||
+                    width <= 0 ||
+                    height <= 0 ||
+                    width * height > MAX_SCAN_PIXELS
+                ) {
+                    throw new Error("Unsupported image dimensions or format");
+                }
+            } catch {
+                res.status(422).json({
+                    error: "That image cannot be read or is too large. Try a smaller JPEG, PNG or WebP."
                 });
                 return;
             }

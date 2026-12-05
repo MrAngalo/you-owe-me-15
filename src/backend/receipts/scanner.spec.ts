@@ -126,6 +126,14 @@ describe("normalizeScan", () => {
         ["accepts reported tip over tip lines", "Tip 18%", 3, 2, 13, 200],
         ["rejects a suggested reported tip", "Tip", 2, 2, 11, 0],
         [
+            "tries gratuity when reported tip does not reconcile",
+            "GRATUITY",
+            3,
+            2,
+            14,
+            300
+        ],
+        [
             "rejects a tip without a printed total",
             "GRATUITY",
             2,

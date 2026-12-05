@@ -100,6 +100,7 @@ export class ReceiptNewPageComponent implements OnDestroy {
     private readonly injector = inject(Injector);
     // Ends the requests still running when the page is left
     private readonly destroyed = new Subject<void>();
+    private hasLeft = false;
     private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
     private readonly fb = inject(NonNullableFormBuilder);
 
@@ -181,15 +182,17 @@ export class ReceiptNewPageComponent implements OnDestroy {
             )
         );
     });
+    protected readonly locked = computed(() => this.scanning() || this.busy());
     protected readonly canScan = computed(
-        () => this.image() !== null && this.isBlank() && !this.scanning()
+        () => this.image() !== null && this.isBlank() && !this.locked()
     );
 
     private readonly addItemButton =
         viewChild.required<ElementRef<HTMLButtonElement>>('addItemButton');
 
     ngOnDestroy(): void {
-        // Cancels a scan still running, so the server is free for the next one
+        this.hasLeft = true;
+        // Cancels active requests; hasLeft also covers work still awaiting image encoding.
         this.destroyed.next();
         this.destroyed.complete();
     }
@@ -218,20 +221,32 @@ export class ReceiptNewPageComponent implements OnDestroy {
     // ---------- Rows ----------
 
     protected addItem(): void {
+        if (this.locked() || this.hasLeft) {
+            return;
+        }
         this.form.controls.items.push(this.newItem());
         this.focusLastRow('.item-row');
     }
 
     protected addAdjustment(): void {
+        if (this.locked() || this.hasLeft) {
+            return;
+        }
         this.form.controls.adjustments.push(this.newAdjustment(''));
         this.focusLastRow('.adj-row');
     }
 
     protected removeItem(index: number): void {
+        if (this.locked() || this.hasLeft) {
+            return;
+        }
         this.form.controls.items.removeAt(index);
     }
 
     protected removeAdjustment(index: number): void {
+        if (this.locked() || this.hasLeft) {
+            return;
+        }
         this.form.controls.adjustments.removeAt(index);
     }
 
@@ -249,7 +264,7 @@ export class ReceiptNewPageComponent implements OnDestroy {
 
     // Amounts settle to two decimals when the person leaves the field
     protected formatMoney(control: FormControl<string>): void {
-        if (!control.value.trim()) {
+        if (this.locked() || this.hasLeft || !control.value.trim()) {
             return;
         }
         const cents = parseCents(control.value);
@@ -266,6 +281,9 @@ export class ReceiptNewPageComponent implements OnDestroy {
 
     // A different image has nothing to do with what the last one gave
     protected imageChanged(image: ImageBitmap | null): void {
+        if (this.busy() || this.hasLeft) {
+            return;
+        }
         this.image.set(image);
         // A scan that is still running keeps the form locked until it ends, then drops its result
         if (!this.scanning()) {
@@ -275,17 +293,26 @@ export class ReceiptNewPageComponent implements OnDestroy {
 
     protected async scan(): Promise<void> {
         const image = this.image();
-        if (!image || !this.canScan()) {
+        if (this.hasLeft || !image || !this.canScan()) {
             return;
         }
         this.scanState.set({ status: 'scanning' });
         try {
-            // Leaving the page cancels the request, so the server is free for the next scan
+            const encoded = await toScanImage(image);
+            // Destruction may happen before takeUntil subscribes, while encoding is still pending.
+            if (this.hasLeft) {
+                return;
+            }
+            if (this.image() !== image) {
+                this.scanState.set({ status: 'idle' });
+                return;
+            }
             const scanned = await firstValueFrom(
-                this.receipts
-                    .scan(await toScanImage(image))
-                    .pipe(takeUntil(this.destroyed))
+                this.receipts.scan(encoded).pipe(takeUntil(this.destroyed))
             );
+            if (this.hasLeft) {
+                return;
+            }
             // The image was replaced while it was being read, so the result is not for it
             if (this.image() !== image) {
                 this.scanState.set({ status: 'idle' });
@@ -298,6 +325,9 @@ export class ReceiptNewPageComponent implements OnDestroy {
                 printedCents: scanned.totalCents
             });
         } catch (error) {
+            if (this.hasLeft) {
+                return;
+            }
             // Replacing the image closes the old one, which makes reading it fail
             if (this.image() !== image) {
                 this.scanState.set({ status: 'idle' });
@@ -317,6 +347,9 @@ export class ReceiptNewPageComponent implements OnDestroy {
 
     // Empties the form, so the receipt can be scanned again
     protected clearForm(): void {
+        if (this.locked() || this.hasLeft) {
+            return;
+        }
         const { items, adjustments } = this.form.controls;
         items.clear();
         items.push(this.newItem());
@@ -357,18 +390,19 @@ export class ReceiptNewPageComponent implements OnDestroy {
             items.push(row);
         }
 
-        // Tax, tip and discount are the rows with a fixed name
-        for (const row of adjustments.controls) {
+        // Scanning only applies to blank forms. Drop empty custom rows and restore deleted presets.
+        adjustments.clear();
+        for (const preset of ['Tax', 'Tip', 'Discount']) {
+            const row = this.newAdjustment(preset, { fixed: true });
             const found = scanned.adjustments.find(
-                (adjustment) =>
-                    row.controls.fixed.value &&
-                    adjustment.name === row.controls.name.value
+                (adjustment) => adjustment.name === preset
             );
             if (found) {
                 row.controls.amount.setValue(
                     (found.amountCents / 100).toFixed(2)
                 );
             }
+            adjustments.push(row);
         }
     }
 
@@ -376,7 +410,7 @@ export class ReceiptNewPageComponent implements OnDestroy {
 
     protected submit(): void {
         this.save().then((saved) => {
-            if (saved) {
+            if (saved && !this.hasLeft) {
                 this.router.navigateByUrl('/dashboard');
             }
         });
@@ -384,7 +418,7 @@ export class ReceiptNewPageComponent implements OnDestroy {
 
     // Answers true when the receipt was created
     private async save(): Promise<boolean> {
-        if (this.busy()) {
+        if (this.locked() || this.hasLeft) {
             return false;
         }
         this.submitted.set(true);
@@ -411,23 +445,28 @@ export class ReceiptNewPageComponent implements OnDestroy {
         this.busy.set(true);
         try {
             await firstValueFrom(
-                this.receipts.create({
-                    name: name.trim(),
-                    receiptDate: date,
-                    items: items.map((item) => ({
-                        description: item.description.trim(),
-                        priceCents: parseCents(item.price)
-                    })),
-                    // The amounts that were left at nothing are not worth keeping
-                    adjustments: adjustments
-                        .map((row) => ({
-                            name: row.name.trim(),
-                            amountCents: parseCents(row.amount)
-                        }))
-                        .filter((row) => row.amountCents !== 0)
-                })
+                this.receipts
+                    .create({
+                        name: name.trim(),
+                        receiptDate: date,
+                        items: items.map((item) => ({
+                            description: item.description.trim(),
+                            priceCents: parseCents(item.price)
+                        })),
+                        // The amounts that were left at nothing are not worth keeping
+                        adjustments: adjustments
+                            .map((row) => ({
+                                name: row.name.trim(),
+                                amountCents: parseCents(row.amount)
+                            }))
+                            .filter((row) => row.amountCents !== 0)
+                    })
+                    .pipe(takeUntil(this.destroyed))
             );
         } catch (error) {
+            if (this.hasLeft) {
+                return false;
+            }
             this.busy.set(false);
             // A 401 never gets here, the interceptor sends the user to sign in
             this.problem.set(

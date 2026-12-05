@@ -265,17 +265,21 @@ export function normalizeScan(answer: unknown): ScannedReceipt {
      */
     const totalCents = total != null ? toCents(total) : null;
     const reportedTipCents = usableOrZero(Math.max(toCents(tip ?? 0), 0));
-    const tipCents =
-        reportedTipCents > 0
-            ? reportedTipCents
-            : usableOrZero(tipFromLinesCents);
-    if (totalCents !== null && tipCents > 0) {
-        const withTip =
+    if (totalCents !== null) {
+        const withoutTip =
             kept.reduce((sum, item) => sum + item.priceCents, 0) +
             discount +
-            taxCents +
-            tipCents;
-        if (Math.abs(withTip - totalCents) <= 1) {
+            taxCents;
+        // A suggested reported tip must not hide a gratuity line that matches the total.
+        const tipCents = [
+            reportedTipCents,
+            usableOrZero(tipFromLinesCents)
+        ].find(
+            (candidate) =>
+                candidate > 0 &&
+                Math.abs(withoutTip + candidate - totalCents) <= 1
+        );
+        if (tipCents !== undefined) {
             adjustments.push({ name: "Tip", amountCents: tipCents });
         }
     }
