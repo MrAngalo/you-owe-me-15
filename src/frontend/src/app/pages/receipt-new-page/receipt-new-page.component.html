@@ -26,314 +26,402 @@
         </div>
     }
 
-    <form
-        class="mt-8 grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start lg:gap-x-8"
-        novalidate
-        [formGroup]="form"
-        (ngSubmit)="submit()"
-    >
-        <!-- REFERENCE IMAGE -->
+    <form novalidate [formGroup]="form" (ngSubmit)="submit()">
+        <!-- Reading or saving locks all form edits. Navigation still allows leaving the page. -->
+        <fieldset
+            class="mt-8 grid min-w-0 gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start lg:gap-x-8"
+            [disabled]="locked()"
+        >
+            <!-- REFERENCE IMAGE -->
 
-        <app-image-picker
-            class="card lg:sticky lg:top-26 lg:col-start-1 lg:row-span-2 lg:row-start-1"
-        />
+            <div
+                class="grid gap-6 lg:sticky lg:top-26 lg:col-start-1 lg:row-span-2 lg:row-start-1"
+            >
+                <app-image-picker
+                    class="card"
+                    (imageChange)="imageChanged($event)"
+                />
 
-        <div class="grid gap-6 lg:col-start-2">
-            <!-- STEP 1: RECEIPT DETAILS -->
-
-            <section class="card">
-                <span class="tag">Step 1</span>
-                <h2 class="card-title mt-1">Receipt details</h2>
-                <div class="mt-5 grid items-start gap-4 sm:grid-cols-2">
-                    <div class="grid gap-1.5">
-                        <label for="merchant" class="font-extrabold"
-                            >Merchant</label
+                <!-- Only once an image is picked -->
+                @if (image()) {
+                    <section class="card">
+                        <span class="tag">Optional</span>
+                        <h2 class="card-title mt-1">Fill in from the photo</h2>
+                        <p class="hint mt-2">
+                            Reads the merchant, date, items, tax and discounts
+                            from the photo. It only works while the form is
+                            empty and takes a few seconds. Check every amount
+                            before saving.
+                        </p>
+                        <button
+                            type="button"
+                            class="btn-secondary mt-4 w-full"
+                            [disabled]="!canScan()"
+                            (click)="scan()"
                         >
-                        <input
-                            id="merchant"
-                            type="text"
-                            class="input"
-                            autocomplete="off"
-                            maxlength="100"
-                            formControlName="name"
-                            [class.invalid]="
-                                submitted() && form.controls.name.invalid
-                            "
-                        />
-                        @if (submitted() && form.controls.name.invalid) {
-                            <p class="field-error">Enter a merchant name.</p>
-                        }
-                    </div>
-                    <div class="grid gap-1.5">
-                        <label for="receipt-date" class="font-extrabold"
-                            >Receipt date</label
-                        >
-                        <input
-                            id="receipt-date"
-                            type="date"
-                            class="input"
-                            formControlName="date"
-                            [class.invalid]="
-                                submitted() && form.controls.date.invalid
-                            "
-                        />
-                        @if (submitted() && form.controls.date.invalid) {
-                            <p class="field-error">Choose the receipt date.</p>
-                        }
-                    </div>
-                </div>
-            </section>
-
-            <!-- STEP 2: ITEMS -->
-
-            <section class="card">
-                <div class="flex flex-wrap items-end justify-between gap-3">
-                    <div>
-                        <span class="tag">Step 2</span>
-                        <h2 class="card-title mt-1">Items</h2>
-                    </div>
-                    <button
-                        #addItemButton
-                        type="button"
-                        class="btn-secondary min-h-10 px-4 text-[.9375rem]"
-                        [disabled]="form.controls.items.length >= MAX_ITEMS"
-                        (click)="addItem()"
-                    >
-                        <app-icon name="plus" class="size-5" />
-                        Add item
-                    </button>
-                </div>
-
-                <!-- Column titles, from 768px. Below that each row shows its own labels -->
-                <div class="item-head">
-                    <span>Description</span><span>Price</span><span></span>
-                </div>
-                <div class="item-list">
-                    @for (
-                        item of form.controls.items.controls;
-                        track item;
-                        let i = $index
-                    ) {
-                        <div class="item-row" [formGroup]="item">
-                            <div class="item-desc grid gap-1.5">
-                                <label class="grid gap-1.5">
-                                    <span class="field-label">Description</span>
-                                    <input
-                                        type="text"
-                                        class="input"
-                                        placeholder="What was it?"
-                                        autocomplete="off"
-                                        maxlength="100"
-                                        formControlName="description"
-                                        [class.invalid]="
-                                            submitted() &&
-                                            item.controls.description.invalid
-                                        "
-                                    />
-                                </label>
-                                @if (
-                                    submitted() &&
-                                    item.controls.description.invalid
-                                ) {
-                                    <p class="field-error">
-                                        Describe this item.
-                                    </p>
-                                }
-                            </div>
-                            <div class="item-price grid gap-1.5">
-                                <label class="grid gap-1.5">
-                                    <span class="field-label">Price</span>
-                                    <span class="affix">
-                                        <span>$</span>
-                                        <input
-                                            type="text"
-                                            class="input"
-                                            placeholder="0.00"
-                                            inputmode="text"
-                                            autocomplete="off"
-                                            formControlName="price"
-                                            [class.invalid]="
-                                                submitted() &&
-                                                item.controls.price.invalid
-                                            "
-                                            (blur)="
-                                                formatMoney(item.controls.price)
-                                            "
-                                        />
-                                    </span>
-                                </label>
-                                @if (
-                                    submitted() && item.controls.price.invalid
-                                ) {
-                                    <p class="field-error">
-                                        Enter an amount with up to two decimal
-                                        places.
-                                    </p>
-                                }
-                            </div>
+                            @if (scanning()) {
+                                Reading the receipt…
+                            } @else {
+                                <app-icon name="receipt" class="size-5" />
+                                Scan receipt
+                            }
+                        </button>
+                        @let state = scanState();
+                        @if (!isBlank()) {
                             <button
                                 type="button"
-                                class="iconbtn item-remove size-10 rounded-xl"
-                                (click)="removeItem(i)"
+                                class="btn-secondary mt-3 w-full"
+                                (click)="clearForm()"
                             >
-                                <app-icon name="close" class="size-[18px]" />
+                                Clear form
                             </button>
-                        </div>
-                    }
-                </div>
-                @if (submitted() && form.controls.items.hasError("required")) {
-                    <p class="field-error mt-3">Add at least one item.</p>
+                            @if (state.status !== "done") {
+                                <p class="hint mt-3">
+                                    Clear the form to scan the receipt.
+                                </p>
+                            }
+                        }
+                        @if (state.status === "failed") {
+                            <p class="field-error mt-3">{{ state.message }}</p>
+                        }
+                        @if (state.status === "done") {
+                            <p class="hint mt-3">
+                                Filled in {{ state.count }}
+                                {{ state.count === 1 ? "item" : "items" }}.
+                                Check them against the receipt.
+                            </p>
+                        }
+                        @if (scanMismatch(); as mismatch) {
+                            <p class="field-error mt-3">
+                                The receipt total is
+                                {{ mismatch.printed / 100 | currency }}, but the
+                                form adds up to
+                                {{ mismatch.form / 100 | currency }}. An item
+                                may be missing or misread.
+                            </p>
+                        }
+                    </section>
                 }
-                <p class="hint mt-3">
-                    The receipt total updates as you type. Amounts are kept to
-                    the cent.
-                </p>
-            </section>
+            </div>
 
-            <!-- STEP 3: ADJUSTMENTS -->
+            <div class="grid gap-6 lg:col-start-2">
+                <!-- STEP 1: RECEIPT DETAILS -->
 
-            <!-- Tax, tip, fees and discounts are ordinary receipt lines flagged as adjustments -->
-            <section class="card">
-                <div class="flex flex-wrap items-end justify-between gap-3">
-                    <div>
-                        <span class="tag">Step 3</span>
-                        <h2 class="card-title mt-1">Adjustments</h2>
+                <section class="card">
+                    <span class="tag">Step 1</span>
+                    <h2 class="card-title mt-1">Receipt details</h2>
+                    <div class="mt-5 grid items-start gap-4 sm:grid-cols-2">
+                        <div class="grid gap-1.5">
+                            <label for="merchant" class="font-extrabold"
+                                >Merchant</label
+                            >
+                            <input
+                                id="merchant"
+                                type="text"
+                                class="input"
+                                autocomplete="off"
+                                maxlength="100"
+                                formControlName="name"
+                                [class.invalid]="
+                                    submitted() && form.controls.name.invalid
+                                "
+                            />
+                            @if (submitted() && form.controls.name.invalid) {
+                                <p class="field-error">
+                                    Enter a merchant name.
+                                </p>
+                            }
+                        </div>
+                        <div class="grid gap-1.5">
+                            <label for="receipt-date" class="font-extrabold"
+                                >Receipt date</label
+                            >
+                            <input
+                                id="receipt-date"
+                                type="date"
+                                class="input"
+                                formControlName="date"
+                                [class.invalid]="
+                                    submitted() && form.controls.date.invalid
+                                "
+                            />
+                            @if (submitted() && form.controls.date.invalid) {
+                                <p class="field-error">
+                                    Choose the receipt date.
+                                </p>
+                            }
+                        </div>
                     </div>
-                    <button
-                        type="button"
-                        class="btn-secondary min-h-10 px-4 text-[.9375rem]"
-                        [disabled]="
-                            form.controls.adjustments.length >= MAX_ADJUSTMENTS
-                        "
-                        (click)="addAdjustment()"
-                    >
-                        <app-icon name="plus" class="size-5" />
-                        Add
-                    </button>
-                </div>
-                <div class="item-list mt-3">
-                    @for (
-                        adjustment of form.controls.adjustments.controls;
-                        track adjustment;
-                        let i = $index
-                    ) {
-                        <div class="adj-row" [formGroup]="adjustment">
-                            @if (adjustment.controls.fixed.value) {
-                                <div>
-                                    <b class="block text-[1.0625rem]">{{
-                                        adjustment.controls.name.value
-                                    }}</b>
-                                    <span class="tag">Adjustment</span>
-                                </div>
-                            } @else {
-                                <div class="grid gap-1.5">
-                                    <label>
-                                        <span class="sr-only"
-                                            >Adjustment name</span
+                </section>
+
+                <!-- STEP 2: ITEMS -->
+
+                <section class="card">
+                    <div class="flex flex-wrap items-end justify-between gap-3">
+                        <div>
+                            <span class="tag">Step 2</span>
+                            <h2 class="card-title mt-1">Items</h2>
+                        </div>
+                        <button
+                            #addItemButton
+                            type="button"
+                            class="btn-secondary min-h-10 px-4 text-[.9375rem]"
+                            [disabled]="form.controls.items.length >= MAX_ITEMS"
+                            (click)="addItem()"
+                        >
+                            <app-icon name="plus" class="size-5" />
+                            Add item
+                        </button>
+                    </div>
+
+                    <!-- Column titles, from 768px. Below that each row shows its own labels -->
+                    <div class="item-head">
+                        <span>Description</span><span>Price</span><span></span>
+                    </div>
+                    <div class="item-list">
+                        @for (
+                            item of form.controls.items.controls;
+                            track item;
+                            let i = $index
+                        ) {
+                            <div class="item-row" [formGroup]="item">
+                                <div class="item-desc grid gap-1.5">
+                                    <label class="grid gap-1.5">
+                                        <span class="field-label"
+                                            >Description</span
                                         >
                                         <input
                                             type="text"
                                             class="input"
-                                            placeholder="Service fee"
+                                            placeholder="What was it?"
                                             autocomplete="off"
                                             maxlength="100"
-                                            formControlName="name"
+                                            formControlName="description"
                                             [class.invalid]="
                                                 submitted() &&
-                                                adjustment.controls.name.invalid
+                                                item.controls.description
+                                                    .invalid
                                             "
                                         />
                                     </label>
                                     @if (
                                         submitted() &&
-                                        adjustment.controls.name.invalid
+                                        item.controls.description.invalid
                                     ) {
                                         <p class="field-error">
-                                            Name this adjustment.
+                                            Describe this item.
                                         </p>
                                     }
                                 </div>
-                            }
-                            <div class="grid gap-1.5">
-                                <label>
-                                    <span class="sr-only">Amount</span>
-                                    <span class="affix">
-                                        <span>$</span>
-                                        <input
-                                            type="text"
-                                            class="input"
-                                            placeholder="0.00"
-                                            inputmode="text"
-                                            autocomplete="off"
-                                            formControlName="amount"
-                                            [class.invalid]="
-                                                submitted() &&
-                                                adjustment.controls.amount
-                                                    .invalid
-                                            "
-                                            (blur)="
-                                                formatMoney(
-                                                    adjustment.controls.amount
-                                                )
-                                            "
-                                        />
-                                    </span>
-                                </label>
-                                @if (
-                                    submitted() &&
-                                    adjustment.controls.amount.invalid
-                                ) {
-                                    <p class="field-error">
-                                        Enter an amount with up to two decimal
-                                        places.
-                                    </p>
-                                }
+                                <div class="item-price grid gap-1.5">
+                                    <label class="grid gap-1.5">
+                                        <span class="field-label">Price</span>
+                                        <span class="affix">
+                                            <span>$</span>
+                                            <input
+                                                type="text"
+                                                class="input"
+                                                placeholder="0.00"
+                                                inputmode="text"
+                                                autocomplete="off"
+                                                formControlName="price"
+                                                [class.invalid]="
+                                                    submitted() &&
+                                                    item.controls.price.invalid
+                                                "
+                                                (blur)="
+                                                    formatMoney(
+                                                        item.controls.price
+                                                    )
+                                                "
+                                            />
+                                        </span>
+                                    </label>
+                                    @if (
+                                        submitted() &&
+                                        item.controls.price.invalid
+                                    ) {
+                                        <p class="field-error">
+                                            Enter an amount with up to two
+                                            decimal places.
+                                        </p>
+                                    }
+                                </div>
+                                <button
+                                    type="button"
+                                    class="iconbtn item-remove size-10 rounded-xl"
+                                    (click)="removeItem(i)"
+                                >
+                                    <app-icon
+                                        name="close"
+                                        class="size-[18px]"
+                                    />
+                                </button>
                             </div>
-                            <button
-                                type="button"
-                                class="iconbtn size-10 rounded-xl"
-                                (click)="removeAdjustment(i)"
-                            >
-                                <app-icon name="close" class="size-[18px]" />
-                            </button>
-                        </div>
+                        }
+                    </div>
+                    @if (
+                        submitted() && form.controls.items.hasError("required")
+                    ) {
+                        <p class="field-error mt-3">Add at least one item.</p>
                     }
-                </div>
-                <p class="hint mt-3">
-                    Positive amounts add to the total; negative amounts
-                    subtract.
-                </p>
-                <div
-                    class="mt-2 flex items-center justify-between gap-4 rounded-[18px] bg-teal px-5 py-4 font-black text-cream dark:bg-gold/12 dark:text-frost"
-                >
-                    <span>Receipt total</span>
-                    <strong
-                        class="font-heading text-[1.75rem] leading-none font-semibold dark:text-gold"
-                        >{{ total() / 100 | currency }}</strong
-                    >
-                </div>
-                @if (submitted() && form.hasError("negativeTotal")) {
-                    <p class="field-error mt-3">
-                        The receipt total cannot be negative.
+                    <p class="hint mt-3">
+                        The receipt total updates as you type. Amounts are kept
+                        to the cent.
                     </p>
-                }
-            </section>
-        </div>
+                </section>
 
-        <!-- Below 1024px the bar sticks to the bottom of the screen -->
-        <div class="save-bar lg:col-start-2">
-            <a routerLink="/dashboard" class="btn-secondary">Cancel</a>
-            <button
-                type="submit"
-                class="btn-primary flex-auto"
-                [disabled]="busy()"
-            >
-                @if (busy()) {
-                    Saving…
-                } @else {
-                    Save receipt · {{ total() / 100 | currency }}
-                }
-            </button>
-        </div>
+                <!-- STEP 3: ADJUSTMENTS -->
+
+                <!-- Tax, tip, fees and discounts are ordinary receipt lines flagged as adjustments -->
+                <section class="card">
+                    <div class="flex flex-wrap items-end justify-between gap-3">
+                        <div>
+                            <span class="tag">Step 3</span>
+                            <h2 class="card-title mt-1">Adjustments</h2>
+                        </div>
+                        <button
+                            type="button"
+                            class="btn-secondary min-h-10 px-4 text-[.9375rem]"
+                            [disabled]="
+                                form.controls.adjustments.length >=
+                                MAX_ADJUSTMENTS
+                            "
+                            (click)="addAdjustment()"
+                        >
+                            <app-icon name="plus" class="size-5" />
+                            Add
+                        </button>
+                    </div>
+                    <div class="item-list mt-3">
+                        @for (
+                            adjustment of form.controls.adjustments.controls;
+                            track adjustment;
+                            let i = $index
+                        ) {
+                            <div class="adj-row" [formGroup]="adjustment">
+                                @if (adjustment.controls.fixed.value) {
+                                    <div>
+                                        <b class="block text-[1.0625rem]">{{
+                                            adjustment.controls.name.value
+                                        }}</b>
+                                        <span class="tag">Adjustment</span>
+                                    </div>
+                                } @else {
+                                    <div class="grid gap-1.5">
+                                        <label>
+                                            <span class="sr-only"
+                                                >Adjustment name</span
+                                            >
+                                            <input
+                                                type="text"
+                                                class="input"
+                                                placeholder="Service fee"
+                                                autocomplete="off"
+                                                maxlength="100"
+                                                formControlName="name"
+                                                [class.invalid]="
+                                                    submitted() &&
+                                                    adjustment.controls.name
+                                                        .invalid
+                                                "
+                                            />
+                                        </label>
+                                        @if (
+                                            submitted() &&
+                                            adjustment.controls.name.invalid
+                                        ) {
+                                            <p class="field-error">
+                                                Name this adjustment.
+                                            </p>
+                                        }
+                                    </div>
+                                }
+                                <div class="grid gap-1.5">
+                                    <label>
+                                        <span class="sr-only">Amount</span>
+                                        <span class="affix">
+                                            <span>$</span>
+                                            <input
+                                                type="text"
+                                                class="input"
+                                                placeholder="0.00"
+                                                inputmode="text"
+                                                autocomplete="off"
+                                                formControlName="amount"
+                                                [class.invalid]="
+                                                    submitted() &&
+                                                    adjustment.controls.amount
+                                                        .invalid
+                                                "
+                                                (blur)="
+                                                    formatMoney(
+                                                        adjustment.controls
+                                                            .amount
+                                                    )
+                                                "
+                                            />
+                                        </span>
+                                    </label>
+                                    @if (
+                                        submitted() &&
+                                        adjustment.controls.amount.invalid
+                                    ) {
+                                        <p class="field-error">
+                                            Enter an amount with up to two
+                                            decimal places.
+                                        </p>
+                                    }
+                                </div>
+                                <button
+                                    type="button"
+                                    class="iconbtn size-10 rounded-xl"
+                                    (click)="removeAdjustment(i)"
+                                >
+                                    <app-icon
+                                        name="close"
+                                        class="size-[18px]"
+                                    />
+                                </button>
+                            </div>
+                        }
+                    </div>
+                    <p class="hint mt-3">
+                        Positive amounts add to the total; negative amounts
+                        subtract.
+                    </p>
+                    <div
+                        class="mt-2 flex items-center justify-between gap-4 rounded-[18px] bg-teal px-5 py-4 font-black text-cream dark:bg-gold/12 dark:text-frost"
+                    >
+                        <span>Receipt total</span>
+                        <strong
+                            class="font-heading text-[1.75rem] leading-none font-semibold dark:text-gold"
+                            >{{ total() / 100 | currency }}</strong
+                        >
+                    </div>
+                    @if (submitted() && form.hasError("negativeTotal")) {
+                        <p class="field-error mt-3">
+                            The receipt total cannot be negative.
+                        </p>
+                    }
+                </section>
+            </div>
+
+            <!-- Below 1024px the bar sticks to the bottom of the screen -->
+            <div class="save-bar lg:col-start-2">
+                <a routerLink="/dashboard" class="btn-secondary">Cancel</a>
+                <button
+                    type="submit"
+                    class="btn-primary flex-auto"
+                    [disabled]="busy()"
+                >
+                    @if (busy()) {
+                        Saving…
+                    } @else {
+                        Save receipt · {{ total() / 100 | currency }}
+                    }
+                </button>
+            </div>
+        </fieldset>
     </form>
 </div>

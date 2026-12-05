@@ -1,21 +1,35 @@
+import { asc, eq } from "drizzle-orm";
 import express from "express";
 import { Server } from "http";
 import { AddressInfo } from "net";
 import { sessions, users } from "../auth/models";
+import { apiErrorHandler, apiNotFound } from "../core/api-errors";
 import { AppDatabase, openDatabase } from "../core/database";
 import { createToken, hashToken } from "../core/token";
-import { ReceiptStatus, receiptParticipants, receipts } from "./models";
+import {
+    ReceiptStatus,
+    receiptLines,
+    receiptParticipants,
+    receipts
+} from "./models";
 import { createReceiptsRouter } from "./routes";
+import { ScanError, ScannedReceipt } from "./scanner";
 
 let database: AppDatabase;
 let server: Server;
 let baseUrl: string;
+const scan =
+    vi.fn<(image: Buffer, signal?: AbortSignal) => Promise<ScannedReceipt>>();
 
 beforeEach(async () => {
     database = openDatabase(":memory:");
+    scan.mockReset();
 
     const app = express();
-    app.use("/api/receipts", createReceiptsRouter(database.db));
+    app.use(express.json());
+    app.use("/api/receipts", createReceiptsRouter(database.db, { scan }));
+    app.use("/api", apiNotFound);
+    app.use("/api", apiErrorHandler);
 
     // Port 0 lets the system pick a free port
     server = await new Promise<Server>((resolve) => {
@@ -26,6 +40,7 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+    vi.restoreAllMocks();
     // Fetch keeps connections open, which would make close wait for them
     server.closeAllConnections();
     await new Promise((resolve) => server.close(resolve));
@@ -161,5 +176,324 @@ describe("GET /", () => {
         );
 
         expect(names).toEqual(["New", "Middle", "Old"]);
+    });
+});
+
+describe("POST /", () => {
+    const body = {
+        name: "Cafe",
+        receiptDate: "2026-04-12",
+        items: [
+            { description: "Coffee", priceCents: 325 },
+            { description: "Bagel", priceCents: 275 }
+        ],
+        adjustments: [
+            { name: "Tax", amountCents: 48 },
+            { name: "Discount", amountCents: -100 }
+        ]
+    };
+
+    function create(cookie: string | undefined, payload: unknown) {
+        return fetch(baseUrl, {
+            method: "POST",
+            headers: {
+                "content-type": "application/json",
+                ...(cookie ? { cookie } : {})
+            },
+            body: JSON.stringify(payload)
+        });
+    }
+
+    it("answers 401 without a session", async () => {
+        expect((await create(undefined, body)).status).toBe(401);
+    });
+
+    it("saves a draft with the lines in order and the total of all of them", async () => {
+        const { id: userId, cookie } = addSignedInUser("alice");
+
+        const res = await create(cookie, body);
+
+        expect(res.status).toBe(201);
+        const { id } = (await res.json()) as { id: string };
+        const [receipt] = database.db
+            .select()
+            .from(receipts)
+            .where(eq(receipts.id, id))
+            .all();
+        expect(receipt).toMatchObject({
+            ownerId: userId,
+            name: "Cafe",
+            receiptDate: "2026-04-12",
+            status: "draft",
+            totalCents: 548
+        });
+        const lines = database.db
+            .select()
+            .from(receiptLines)
+            .where(eq(receiptLines.receiptId, id))
+            .orderBy(asc(receiptLines.position))
+            .all();
+        expect(
+            lines.map((line) => [
+                line.description,
+                line.totalCents,
+                line.isAdjustment
+            ])
+        ).toEqual([
+            ["Coffee", 325, false],
+            ["Bagel", 275, false],
+            ["Tax", 48, true],
+            ["Discount", -100, true]
+        ]);
+    });
+
+    it.each([
+        ["a blank name", { ...body, name: "   " }, "Merchant must be"],
+        ["no items", { ...body, items: [] }, "Add at least one item"],
+        [
+            "a date that is not real",
+            { ...body, receiptDate: "2026-02-30" },
+            "Receipt date must be a real date"
+        ],
+        [
+            "a price that is not whole cents",
+            { ...body, items: [{ description: "Soup", priceCents: 1.5 }] },
+            "Price must be in whole cents"
+        ]
+    ])("answers 400 for %s", async (_label, payload, message) => {
+        const { cookie } = addSignedInUser("alice");
+
+        const res = await create(cookie, payload);
+
+        expect(res.status).toBe(400);
+        expect(((await res.json()) as { error: string }).error).toContain(
+            message
+        );
+    });
+
+    it("answers 400 when the total would be negative, and saves nothing", async () => {
+        const { cookie } = addSignedInUser("alice");
+
+        const res = await create(cookie, {
+            ...body,
+            items: [{ description: "Soup", priceCents: 500 }],
+            adjustments: [{ name: "Discount", amountCents: -600 }]
+        });
+
+        expect(res.status).toBe(400);
+        expect(database.db.select().from(receipts).all()).toEqual([]);
+        expect(database.db.select().from(receiptLines).all()).toEqual([]);
+    });
+});
+
+describe("POST /scan", () => {
+    const scanned: ScannedReceipt = {
+        merchant: "Cafe",
+        date: "2026-04-12",
+        items: [{ description: "Coffee", priceCents: 325 }],
+        adjustments: [{ name: "Tax", amountCents: 27 }],
+        totalCents: 352
+    };
+    // A real 2x2 white JPEG, so the header check has dimensions to read
+    const image = Buffer.from(
+        "/9j/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAACAAIDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAj/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFAEBAAAAAAAAAAAAAAAAAAAAAP/EABQRAQAAAAAAAAAAAAAAAAAAAAD/2gAMAwEAAhEDEQA/AKpAB//Z",
+        "base64"
+    );
+
+    function postScan(
+        cookie: string | undefined,
+        body: Buffer,
+        contentType = "image/jpeg"
+    ): Promise<Response> {
+        return fetch(`${baseUrl}/scan`, {
+            method: "POST",
+            headers: {
+                "content-type": contentType,
+                ...(cookie ? { cookie } : {})
+            },
+            body: new Uint8Array(body)
+        });
+    }
+
+    it("answers 404 as JSON for a path no router handles", async () => {
+        const res = await fetch(`${baseUrl}/../nothing`, { method: "POST" });
+
+        expect(res.status).toBe(404);
+        expect(await res.json()).toEqual({ error: "Not found" });
+    });
+
+    it("answers 401 without a session", async () => {
+        expect((await postScan(undefined, image)).status).toBe(401);
+        expect(scan).not.toHaveBeenCalled();
+    });
+
+    it("hands the image to the scanner and answers what it read", async () => {
+        const { cookie } = addSignedInUser("alice");
+        scan.mockResolvedValue(scanned);
+
+        const res = await postScan(cookie, image);
+
+        expect(res.status).toBe(200);
+        expect(await res.json()).toEqual(scanned);
+        expect(scan.mock.calls[0][0].equals(image)).toBe(true);
+    });
+
+    it.each([
+        [
+            "unsupported content type",
+            Buffer.from("not an image"),
+            "text/plain",
+            415
+        ],
+        [
+            "malformed image",
+            Buffer.from([0xff, 0xd8, 0xff, 0xe0]),
+            "image/jpeg",
+            422
+        ],
+        [
+            "image over 5 MB",
+            Buffer.alloc(5 * 1024 * 1024 + 1),
+            "image/jpeg",
+            413
+        ]
+    ])(
+        "rejects %s before scanning",
+        async (_label, body, contentType, status) => {
+            const { cookie } = addSignedInUser("alice");
+
+            const res = await postScan(cookie, body, contentType);
+
+            expect(res.status).toBe(status);
+            expect(await res.json()).toEqual({ error: expect.any(String) });
+            expect(scan).not.toHaveBeenCalled();
+        }
+    );
+
+    it("rejects oversized pixel dimensions before handing the image to the scanner", async () => {
+        const { cookie } = addSignedInUser("alice");
+        // Change the JPEG frame dimensions without allocating a huge decoded image.
+        const oversized = Buffer.from(image);
+        const frame = oversized.indexOf(Buffer.from([0xff, 0xc0]));
+        expect(frame).toBeGreaterThan(0);
+        oversized.writeUInt16BE(10_000, frame + 5);
+        oversized.writeUInt16BE(10_000, frame + 7);
+        scan.mockResolvedValue(scanned);
+
+        const res = await postScan(cookie, oversized);
+
+        expect(res.status).toBe(422);
+        expect(scan).not.toHaveBeenCalled();
+    });
+
+    describe("while a scan is running", () => {
+        it.each([
+            ["same user", false, 429],
+            ["another user", true, 503]
+        ])(
+            "rejects a concurrent scan from the %s",
+            async (_label, otherUser, status) => {
+                const { cookie } = addSignedInUser("alice");
+                const secondCookie = otherUser
+                    ? addSignedInUser("bob").cookie
+                    : cookie;
+                let finish!: () => void;
+                scan.mockReturnValueOnce(
+                    new Promise((resolve) => {
+                        finish = () => resolve(scanned);
+                    })
+                );
+                const first = postScan(cookie, image);
+
+                try {
+                    await vi.waitFor(() =>
+                        expect(scan).toHaveBeenCalledTimes(1)
+                    );
+                    const second = await postScan(secondCookie, image);
+
+                    expect(second.status).toBe(status);
+                    expect(scan).toHaveBeenCalledTimes(1);
+                } finally {
+                    finish();
+                    await first;
+                }
+            }
+        );
+
+        it("stops the scan and takes the next one when the person leaves", async () => {
+            const { cookie } = addSignedInUser("alice");
+            const errorLog = vi
+                .spyOn(console, "error")
+                .mockImplementation(() => undefined);
+            // A scan that only ends when it is stopped
+            scan.mockImplementationOnce(
+                (_image, signal) =>
+                    new Promise((_resolve, reject) =>
+                        signal?.addEventListener("abort", () =>
+                            reject(new Error("stopped"))
+                        )
+                    )
+            );
+            const left = new AbortController();
+            const first = fetch(`${baseUrl}/scan`, {
+                method: "POST",
+                headers: { "content-type": "image/jpeg", cookie },
+                body: new Uint8Array(image),
+                signal: left.signal
+            });
+            await vi.waitFor(() => expect(scan).toHaveBeenCalledTimes(1));
+
+            left.abort();
+            await expect(first).rejects.toThrow();
+
+            await vi.waitFor(() =>
+                expect(scan.mock.calls[0][1]?.aborted).toBe(true)
+            );
+            scan.mockResolvedValueOnce(scanned);
+            expect((await postScan(cookie, image)).status).toBe(200);
+            // The scan that was stopped is not a failure to report
+            expect(errorLog).not.toHaveBeenCalled();
+        });
+
+        it.each([
+            ["completion", false, 200],
+            ["failure", true, 502]
+        ])(
+            "releases scan capacity after %s",
+            async (_label, failed, status) => {
+                const { cookie } = addSignedInUser("alice");
+                vi.spyOn(console, "error").mockImplementation(() => undefined);
+                if (failed) {
+                    scan.mockRejectedValueOnce(
+                        new ScanError("down", "unavailable")
+                    );
+                } else {
+                    scan.mockResolvedValueOnce(scanned);
+                }
+
+                const first = await postScan(cookie, image);
+
+                expect(first.status).toBe(status);
+                expect(await first.json()).toEqual(
+                    failed
+                        ? {
+                              error: "Receipt scanning isn't available right now"
+                          }
+                        : scanned
+                );
+                scan.mockResolvedValueOnce(scanned);
+                expect((await postScan(cookie, image)).status).toBe(200);
+                expect(scan).toHaveBeenCalledTimes(2);
+            }
+        );
+    });
+
+    it("answers 422 when no items could be read", async () => {
+        const { cookie } = addSignedInUser("alice");
+        scan.mockRejectedValue(new ScanError("no items", "unreadable"));
+
+        const res = await postScan(cookie, image);
+
+        expect(res.status).toBe(422);
     });
 });

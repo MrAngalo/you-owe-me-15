@@ -18,7 +18,7 @@ const item = z.object({
         .max(100),
     priceCents: z
         .number({ error: "Price is too large" })
-        .int()
+        .int("Price must be in whole cents")
         .min(-MAX_CENTS)
         .max(MAX_CENTS)
 });
@@ -32,7 +32,7 @@ const adjustment = z.object({
         .max(100),
     amountCents: z
         .number({ error: "Adjustment is too large" })
-        .int()
+        .int("Adjustment must be in whole cents")
         .min(-MAX_CENTS)
         .max(MAX_CENTS)
 });

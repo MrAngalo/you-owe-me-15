@@ -1,16 +1,33 @@
 import { count, desc, eq } from "drizzle-orm";
 import { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
-import { Router } from "express";
+import express, { Router } from "express";
+import { imageSize } from "image-size";
 import { createRequireSession } from "../auth/middleware";
 import * as schema from "../core/models";
 import { receiptLines, receiptParticipants, receipts } from "./models";
 import { createReceiptBody } from "./schemas";
+import { ReceiptScanner, ScanError } from "./scanner";
+
+/*
+ * The largest image the scan accepts. The form sends a JPEG of at most 1600 pixels a side, about
+ * 1 MB. A low limit keeps what a request holds in memory small, as every request is read in full
+ * before it can be turned away
+ */
+const MAX_SCAN_BYTES = 5 * 1024 * 1024;
+const MAX_SCAN_PIXELS = 50_000_000;
 
 export function createReceiptsRouter(
-    db: BetterSQLite3Database<typeof schema>
+    db: BetterSQLite3Database<typeof schema>,
+    scanner: ReceiptScanner
 ): Router {
     const router = Router();
     router.use(createRequireSession(db));
+
+    /*
+     * The model reads one receipt at a time, a second would only slow down both. The id of the
+     * user whose scan is running, null when none is
+     */
+    let scanningUserId: string | null = null;
 
     // Every receipt the signed-in user created, most recently edited first
     router.get("/", (req, res) => {
@@ -104,6 +121,95 @@ export function createReceiptsRouter(
 
         res.status(201).json({ id: receiptId });
     });
+
+    /*
+     * Reads the receipt in the image that is the request body. Answers what the receipt form
+     * is filled in with: merchant, date, items and adjustments. Nothing is saved
+     */
+    router.post(
+        "/scan",
+        express.raw({
+            type: ["image/jpeg", "image/png", "image/webp"],
+            limit: MAX_SCAN_BYTES
+        }),
+        async (req, res) => {
+            // The parser leaves the body alone when the type is not one of those
+            if (!Buffer.isBuffer(req.body) || req.body.length === 0) {
+                res.status(415).json({
+                    error: "Send the receipt as a JPEG, PNG or WebP image"
+                });
+                return;
+            }
+
+            // Only the header is read, so the model never gets an image whose pixels would not fit in memory
+            try {
+                const { width, height, type } = imageSize(req.body);
+                if (
+                    !["jpg", "png", "webp"].includes(type ?? "") ||
+                    width <= 0 ||
+                    height <= 0 ||
+                    width * height > MAX_SCAN_PIXELS
+                ) {
+                    throw new Error("Unsupported image dimensions or format");
+                }
+            } catch {
+                res.status(422).json({
+                    error: "That image cannot be read or is too large. Try a smaller JPEG, PNG or WebP."
+                });
+                return;
+            }
+
+            // This runs without waiting, so no other request gets in between the check and the claim
+            if (scanningUserId === req.userId) {
+                res.status(429).json({
+                    error: "A scan is already running, wait for it to finish"
+                });
+                return;
+            }
+            if (scanningUserId !== null) {
+                res.status(503).json({
+                    error: "Scanning is busy right now, try again in a minute"
+                });
+                return;
+            }
+            scanningUserId = req.userId!;
+
+            /*
+             * When the person leaves before the answer, the read is stopped. The next scan is not
+             * held up by a read nobody waits for
+             */
+            const left = new AbortController();
+            res.on("close", () => {
+                if (!res.writableFinished) {
+                    left.abort();
+                }
+            });
+            // The close event has already happened when the person left while the body was read
+            if (res.destroyed) {
+                left.abort();
+            }
+
+            try {
+                res.json(await scanner.scan(req.body, left.signal));
+            } catch (error) {
+                if (left.signal.aborted) {
+                    return;
+                }
+                if (error instanceof ScanError && error.kind === "unreadable") {
+                    res.status(422).json({
+                        error: "We couldn't read any items from that image"
+                    });
+                    return;
+                }
+                console.error("[receipts] Scan failed:", error);
+                res.status(502).json({
+                    error: "Receipt scanning isn't available right now"
+                });
+            } finally {
+                scanningUserId = null;
+            }
+        }
+    );
 
     return router;
 }

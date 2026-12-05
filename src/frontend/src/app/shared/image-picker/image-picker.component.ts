@@ -1,35 +1,46 @@
 import {
     Component,
     ElementRef,
-    Injector,
-    afterNextRender,
-    inject,
+    OnDestroy,
+    output,
     signal,
     viewChild
 } from '@angular/core';
+import { imageSize } from 'image-size';
 import { IconComponent } from '../icon/icon.component';
 
 const MAX_BYTES = 10 * 1024 * 1024;
+// 50 megapixels, about 200 MB decoded. Phone cameras go up to 48
+const MAX_PIXELS = 50_000_000;
 
 @Component({
     selector: 'app-image-picker',
     imports: [IconComponent],
     templateUrl: './image-picker.component.html'
 })
-export class ImagePickerComponent {
-    private readonly injector = inject(Injector);
-
-    private readonly dropzone = viewChild<ElementRef<HTMLElement>>('dropzone');
-    private readonly canvas =
-        viewChild<ElementRef<HTMLCanvasElement>>('canvas');
+export class ImagePickerComponent implements OnDestroy {
     private readonly input =
         viewChild.required<ElementRef<HTMLInputElement>>('input');
 
     // The picked image, or null while the upload field is shown
     protected readonly bitmap = signal<ImageBitmap | null>(null);
-    // The canvas takes the size the upload field had when the image was picked
-    protected readonly size = signal({ width: 0, height: 0 });
+    // Lets the image tag show the picked file
+    protected readonly previewUrl = signal<string | null>(null);
     protected readonly problem = signal<string | null>(null);
+
+    // Counts the picks, so a slow decode that finishes after a newer pick is dropped
+    private latestPick = 0;
+
+    ngOnDestroy(): void {
+        // Makes a decode still running count as old
+        this.latestPick++;
+        // Decoded pixels stay in memory until the bitmap is closed
+        this.bitmap()?.close();
+        this.revokePreview();
+    }
+
+    // The picked image, or null once it is removed. The picker closes the bitmap when it is removed
+    readonly imageChange = output<ImageBitmap | null>();
 
     protected browse(): void {
         this.input().nativeElement.click();
@@ -40,6 +51,7 @@ export class ImagePickerComponent {
         if (!file) {
             return;
         }
+        const pick = ++this.latestPick;
         this.problem.set(null);
         if (file.size > MAX_BYTES) {
             this.problem.set('That image is larger than 10 MB.');
@@ -49,8 +61,30 @@ export class ImagePickerComponent {
 
         let bitmap: ImageBitmap;
         try {
+            // Header parsing does not decode pixels. Reject compressed oversized images first.
+            const { width, height, type } = imageSize(
+                new Uint8Array(await file.arrayBuffer())
+            );
+            if (pick !== this.latestPick) {
+                return;
+            }
+            // Keep the decoder on known raster formats, never SVG or an unknown fallback.
+            if (!['jpg', 'png', 'webp', 'heic', 'heif'].includes(type ?? '')) {
+                throw new Error('Unsupported image format');
+            }
+            if (width <= 0 || height <= 0 || width * height > MAX_PIXELS) {
+                this.problem.set(
+                    'That image is too large to use. Try a smaller photo.'
+                );
+                this.input().nativeElement.value = '';
+                return;
+            }
             bitmap = await createImageBitmap(file);
         } catch {
+            // A newer pick, or the picker is gone, has its own say
+            if (pick !== this.latestPick) {
+                return;
+            }
             // Not an image, or a format this browser cannot read
             this.problem.set(
                 "This browser can't read that image. Try a JPG or PNG."
@@ -58,48 +92,45 @@ export class ImagePickerComponent {
             this.input().nativeElement.value = '';
             return;
         }
+        if (pick !== this.latestPick) {
+            bitmap.close();
+            return;
+        }
+        // A small file can still hold a huge picture, and its pixels are all kept in memory
+        if (bitmap.width * bitmap.height > MAX_PIXELS) {
+            bitmap.close();
+            this.problem.set(
+                'That image is too large to use. Try a smaller photo.'
+            );
+            this.input().nativeElement.value = '';
+            return;
+        }
 
-        const box = this.dropzone()?.nativeElement.getBoundingClientRect();
-        this.size.set({
-            width: Math.round(box?.width ?? bitmap.width),
-            height: Math.round(box?.height ?? bitmap.height)
-        });
+        this.bitmap()?.close();
+        this.revokePreview();
+        this.previewUrl.set(URL.createObjectURL(file));
         this.bitmap.set(bitmap);
-        afterNextRender(
-            { write: () => this.draw(bitmap) },
-            {
-                injector: this.injector
-            }
-        );
+        this.imageChange.emit(bitmap);
     }
 
     protected clear(): void {
+        // A decode still running must not bring the removed image back
+        this.latestPick++;
         this.bitmap()?.close();
         this.bitmap.set(null);
+        this.revokePreview();
+        this.previewUrl.set(null);
+        this.imageChange.emit(null);
         this.problem.set(null);
         // Lets the same file be picked again
         this.input().nativeElement.value = '';
     }
 
-    // Fits the whole image inside the canvas, centered
-    private draw(bitmap: ImageBitmap): void {
-        const canvas = this.canvas()?.nativeElement;
-        const context = canvas?.getContext('2d');
-        if (!canvas || !context) {
-            return;
+    // The browser holds the file in memory until its URL is revoked
+    private revokePreview(): void {
+        const url = this.previewUrl();
+        if (url) {
+            URL.revokeObjectURL(url);
         }
-        const scale = Math.min(
-            canvas.width / bitmap.width,
-            canvas.height / bitmap.height
-        );
-        const width = bitmap.width * scale;
-        const height = bitmap.height * scale;
-        context.drawImage(
-            bitmap,
-            (canvas.width - width) / 2,
-            (canvas.height - height) / 2,
-            width,
-            height
-        );
     }
 }

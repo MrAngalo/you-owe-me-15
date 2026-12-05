@@ -4,6 +4,7 @@ import {
     Component,
     ElementRef,
     Injector,
+    OnDestroy,
     afterNextRender,
     computed,
     inject,
@@ -21,10 +22,11 @@ import {
     Validators
 } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { firstValueFrom, map } from 'rxjs';
+import { Subject, firstValueFrom, map, takeUntil } from 'rxjs';
 import { IconComponent } from '../../shared/icon/icon.component';
 import { ImagePickerComponent } from '../../shared/image-picker/image-picker.component';
-import { ReceiptService } from '../../shared/receipt.service';
+import { toScanImage } from '../../shared/image-picker/scan-image';
+import { ReceiptService, ScannedReceipt } from '../../shared/receipt.service';
 import {
     DATE_PATTERN,
     MONEY_PATTERN,
@@ -37,6 +39,10 @@ const MAX_ADJUSTMENTS = 20;
 function matches(pattern: RegExp): ValidatorFn {
     return (control: AbstractControl): ValidationErrors | null =>
         pattern.test(String(control.value).trim()) ? null : { pattern: true };
+}
+
+function today(): string {
+    return formatDate(new Date(), 'yyyy-MM-dd', 'en-US');
 }
 
 // Plain decimal amounts in cents; blank means zero, invalid amounts return NaN
@@ -66,6 +72,16 @@ function receiptTotal(value: {
     return items + adjustments;
 }
 
+/*
+ * Where the scan is. Done keeps how many items it filled in, and the total printed on the receipt
+ * (null when it could not be read). Failed keeps what to tell the person
+ */
+type ScanState =
+    | { status: 'idle' }
+    | { status: 'scanning' }
+    | { status: 'done'; count: number; printedCents: number | null }
+    | { status: 'failed'; message: string };
+
 @Component({
     selector: 'app-receipt-new-page',
     imports: [
@@ -78,24 +94,27 @@ function receiptTotal(value: {
     templateUrl: './receipt-new-page.component.html',
     styleUrl: './receipt-new-page.component.scss'
 })
-export class ReceiptNewPageComponent {
+export class ReceiptNewPageComponent implements OnDestroy {
     private readonly receipts = inject(ReceiptService);
     private readonly router = inject(Router);
     private readonly injector = inject(Injector);
+    // Ends the requests still running when the page is left
+    private readonly destroyed = new Subject<void>();
+    private hasLeft = false;
     private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
     private readonly fb = inject(NonNullableFormBuilder);
 
     protected readonly MAX_ITEMS = MAX_ITEMS;
     protected readonly MAX_ADJUSTMENTS = MAX_ADJUSTMENTS;
 
+    // The date the form starts with, read again when the form is cleared. Declared before the form
+    private defaultDate = today();
+
     // Presets keep their names; every amount accepts either sign
     protected readonly form = this.fb.group(
         {
             name: ['', [matches(NOT_BLANK_PATTERN), Validators.maxLength(100)]],
-            date: [
-                formatDate(new Date(), 'yyyy-MM-dd', 'en-US'),
-                matches(DATE_PATTERN)
-            ],
+            date: [this.defaultDate, matches(DATE_PATTERN)],
             items: this.fb.array([this.newItem()], Validators.required),
             adjustments: this.fb.array([
                 this.newAdjustment('Tax', { fixed: true }),
@@ -124,8 +143,59 @@ export class ReceiptNewPageComponent {
     );
     protected readonly total = computed(() => receiptTotal(this.value()));
 
+    // The picked image, which the scan reads
+    protected readonly image = signal<ImageBitmap | null>(null);
+    protected readonly scanState = signal<ScanState>({ status: 'idle' });
+    protected readonly scanning = computed(
+        () => this.scanState().status === 'scanning'
+    );
+    /*
+     * Set while what the scan filled in does not add up to the total printed on the receipt. It
+     * follows the form, so it goes away once the person fixes the items
+     */
+    protected readonly scanMismatch = computed(() => {
+        const state = this.scanState();
+        if (state.status !== 'done' || state.printedCents === null) {
+            return null;
+        }
+        const form = this.total();
+        return Math.abs(form - state.printedCents) > 1
+            ? { printed: state.printedCents, form }
+            : null;
+    });
+
+    /*
+     * The scan only runs on a form with nothing typed in it, so it never replaces anything. The
+     * date always has a value, so it counts as typed in when it is not the one the form started
+     * with. Tax, tip and discount are looked at by amount, and a row the person added by its name
+     */
+    protected readonly isBlank = computed(() => {
+        const { name, date, items, adjustments } = this.value();
+        return (
+            date === this.defaultDate &&
+            !name.trim() &&
+            items.every(
+                (row) => !row.description.trim() && !row.price.trim()
+            ) &&
+            adjustments.every(
+                (row) => !row.amount.trim() && (row.fixed || !row.name.trim())
+            )
+        );
+    });
+    protected readonly locked = computed(() => this.scanning() || this.busy());
+    protected readonly canScan = computed(
+        () => this.image() !== null && this.isBlank() && !this.locked()
+    );
+
     private readonly addItemButton =
         viewChild.required<ElementRef<HTMLButtonElement>>('addItemButton');
+
+    ngOnDestroy(): void {
+        this.hasLeft = true;
+        // Cancels active requests; hasLeft also covers work still awaiting image encoding.
+        this.destroyed.next();
+        this.destroyed.complete();
+    }
 
     private newItem() {
         return this.fb.group({
@@ -151,20 +221,32 @@ export class ReceiptNewPageComponent {
     // ---------- Rows ----------
 
     protected addItem(): void {
+        if (this.locked() || this.hasLeft) {
+            return;
+        }
         this.form.controls.items.push(this.newItem());
         this.focusLastRow('.item-row');
     }
 
     protected addAdjustment(): void {
+        if (this.locked() || this.hasLeft) {
+            return;
+        }
         this.form.controls.adjustments.push(this.newAdjustment(''));
         this.focusLastRow('.adj-row');
     }
 
     protected removeItem(index: number): void {
+        if (this.locked() || this.hasLeft) {
+            return;
+        }
         this.form.controls.items.removeAt(index);
     }
 
     protected removeAdjustment(index: number): void {
+        if (this.locked() || this.hasLeft) {
+            return;
+        }
         this.form.controls.adjustments.removeAt(index);
     }
 
@@ -182,7 +264,7 @@ export class ReceiptNewPageComponent {
 
     // Amounts settle to two decimals when the person leaves the field
     protected formatMoney(control: FormControl<string>): void {
-        if (!control.value.trim()) {
+        if (this.locked() || this.hasLeft || !control.value.trim()) {
             return;
         }
         const cents = parseCents(control.value);
@@ -195,11 +277,140 @@ export class ReceiptNewPageComponent {
         }
     }
 
+    // ---------- Scan ----------
+
+    // A different image has nothing to do with what the last one gave
+    protected imageChanged(image: ImageBitmap | null): void {
+        if (this.busy() || this.hasLeft) {
+            return;
+        }
+        this.image.set(image);
+        // A scan that is still running keeps the form locked until it ends, then drops its result
+        if (!this.scanning()) {
+            this.scanState.set({ status: 'idle' });
+        }
+    }
+
+    protected async scan(): Promise<void> {
+        const image = this.image();
+        if (this.hasLeft || !image || !this.canScan()) {
+            return;
+        }
+        this.scanState.set({ status: 'scanning' });
+        try {
+            const encoded = await toScanImage(image);
+            // Destruction may happen before takeUntil subscribes, while encoding is still pending.
+            if (this.hasLeft) {
+                return;
+            }
+            if (this.image() !== image) {
+                this.scanState.set({ status: 'idle' });
+                return;
+            }
+            const scanned = await firstValueFrom(
+                this.receipts.scan(encoded).pipe(takeUntil(this.destroyed))
+            );
+            if (this.hasLeft) {
+                return;
+            }
+            // The image was replaced while it was being read, so the result is not for it
+            if (this.image() !== image) {
+                this.scanState.set({ status: 'idle' });
+                return;
+            }
+            this.fill(scanned);
+            this.scanState.set({
+                status: 'done',
+                count: scanned.items.length,
+                printedCents: scanned.totalCents
+            });
+        } catch (error) {
+            if (this.hasLeft) {
+                return;
+            }
+            // Replacing the image closes the old one, which makes reading it fail
+            if (this.image() !== image) {
+                this.scanState.set({ status: 'idle' });
+                return;
+            }
+            // A 401 never gets here, the interceptor sends the user to sign in
+            this.scanState.set({
+                status: 'failed',
+                message:
+                    error instanceof HttpErrorResponse &&
+                    typeof error.error?.error === 'string'
+                        ? error.error.error
+                        : 'Something went wrong reading the receipt. Please try again, or enter the items yourself.'
+            });
+        }
+    }
+
+    // Empties the form, so the receipt can be scanned again
+    protected clearForm(): void {
+        if (this.locked() || this.hasLeft) {
+            return;
+        }
+        const { items, adjustments } = this.form.controls;
+        items.clear();
+        items.push(this.newItem());
+        // The Tax, Tip and Discount rows stay, the rows the person added go
+        for (let i = adjustments.length - 1; i >= 0; i--) {
+            if (!adjustments.at(i).controls.fixed.value) {
+                adjustments.removeAt(i);
+            }
+        }
+        /*
+         * Back to the values the form started with, and to today's date. The page may have been
+         * open since yesterday
+         */
+        this.defaultDate = today();
+        this.form.reset({ date: this.defaultDate });
+        this.submitted.set(false);
+        this.problem.set(null);
+        this.scanState.set({ status: 'idle' });
+    }
+
+    // Puts what was read into the form, which was empty. The items replace the empty row
+    private fill(scanned: ScannedReceipt): void {
+        const { name, date, items, adjustments } = this.form.controls;
+        if (scanned.merchant) {
+            name.setValue(scanned.merchant);
+        }
+        if (scanned.date) {
+            date.setValue(scanned.date);
+        }
+
+        items.clear();
+        for (const item of scanned.items) {
+            const row = this.newItem();
+            row.setValue({
+                description: item.description,
+                price: (item.priceCents / 100).toFixed(2)
+            });
+            items.push(row);
+        }
+
+        // Scanning only applies to blank forms. Drop empty custom rows and restore deleted presets.
+        adjustments.clear();
+        for (const preset of ['Tax', 'Tip', 'Discount']) {
+            const row = this.newAdjustment(preset, { fixed: true });
+            const found = scanned.adjustments.find(
+                (adjustment) => adjustment.name === preset
+            );
+            if (found) {
+                row.controls.amount.setValue(
+                    (found.amountCents / 100).toFixed(2)
+                );
+            }
+            adjustments.push(row);
+        }
+    }
+
     // ---------- Save ----------
 
     protected submit(): void {
         this.save().then((saved) => {
-            if (saved) {
+            if (saved && !this.hasLeft) {
                 this.router.navigateByUrl('/dashboard');
             }
         });
@@ -207,7 +418,7 @@ export class ReceiptNewPageComponent {
 
     // Answers true when the receipt was created
     private async save(): Promise<boolean> {
-        if (this.busy()) {
+        if (this.locked() || this.hasLeft) {
             return false;
         }
         this.submitted.set(true);
@@ -234,35 +445,41 @@ export class ReceiptNewPageComponent {
         this.busy.set(true);
         try {
             await firstValueFrom(
-                this.receipts.create({
-                    name: name.trim(),
-                    receiptDate: date,
-                    items: items.map((item) => ({
-                        description: item.description.trim(),
-                        priceCents: parseCents(item.price)
-                    })),
-                    // The amounts that were left at nothing are not worth keeping
-                    adjustments: adjustments
-                        .map((row) => ({
-                            name: row.name.trim(),
-                            amountCents: parseCents(row.amount)
-                        }))
-                        .filter((row) => row.amountCents !== 0)
-                })
+                this.receipts
+                    .create({
+                        name: name.trim(),
+                        receiptDate: date,
+                        items: items.map((item) => ({
+                            description: item.description.trim(),
+                            priceCents: parseCents(item.price)
+                        })),
+                        // The amounts that were left at nothing are not worth keeping
+                        adjustments: adjustments
+                            .map((row) => ({
+                                name: row.name.trim(),
+                                amountCents: parseCents(row.amount)
+                            }))
+                            .filter((row) => row.amountCents !== 0)
+                    })
+                    .pipe(takeUntil(this.destroyed))
             );
         } catch (error) {
+            if (this.hasLeft) {
+                return false;
+            }
             this.busy.set(false);
             // A 401 never gets here, the interceptor sends the user to sign in
             this.problem.set(
                 error instanceof HttpErrorResponse &&
-                    error.status === HttpStatusCode.BadRequest
+                    error.status === HttpStatusCode.BadRequest &&
+                    typeof error.error?.error === 'string'
                     ? error.error.error
                     : 'Something went wrong on our end. Please try again later.'
             );
             return false;
         }
 
-        this.busy.set(false);
+        // Stays busy, so the form is locked until the page navigates away
         return true;
     }
 }
