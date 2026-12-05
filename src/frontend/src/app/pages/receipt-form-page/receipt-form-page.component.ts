@@ -92,7 +92,7 @@ interface FormFill {
 }
 
 @Component({
-    selector: 'app-receipt-new-page',
+    selector: 'app-receipt-form-page',
     imports: [
         ReactiveFormsModule,
         RouterLink,
@@ -100,10 +100,10 @@ interface FormFill {
         IconComponent,
         ImagePickerComponent
     ],
-    templateUrl: './receipt-new-page.component.html',
-    styleUrl: './receipt-new-page.component.scss'
+    templateUrl: './receipt-form-page.component.html',
+    styleUrl: './receipt-form-page.component.scss'
 })
-export class ReceiptNewPageComponent implements OnDestroy {
+export class ReceiptFormPageComponent implements OnDestroy {
     private readonly receipts = inject(ReceiptService);
     private readonly router = inject(Router);
     private readonly route = inject(ActivatedRoute);
