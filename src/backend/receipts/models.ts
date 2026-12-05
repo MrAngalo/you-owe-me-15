@@ -26,12 +26,17 @@ export const receipts = sqliteTable(
         ownerId: text("owner_id")
             .notNull()
             .references(() => users.id, { onDelete: "cascade" }),
+        // The merchant
         name: text("name").notNull(),
+        // The day on the receipt, as YYYY-MM-DD
+        receiptDate: text("receipt_date").notNull(),
         // Money is kept as integer cents, so sums never drift
         totalCents: integer("total_cents").notNull().default(0),
         status: text("status", { enum: RECEIPT_STATUSES })
             .notNull()
             .default("draft"),
+        // The photo of the receipt, relative to the media folder. Null when none was attached
+        imagePath: text("image_path"),
         // Counts the edits, a finalized receipt keeps the version its claims were locked at
         version: integer("version").notNull().default(1),
         createdAt: integer("created_at", { mode: "timestamp" })
@@ -65,4 +70,28 @@ export const receiptParticipants = sqliteTable(
     (table) => [
         index("receipt_participants_receipt_id_idx").on(table.receiptId)
     ]
+);
+
+/*
+ * One line of a receipt, with what it costs in total. Tax, tip, fees and discounts are
+ * lines flagged as adjustments, and a discount is negative
+ */
+export const receiptLines = sqliteTable(
+    "receipt_lines",
+    {
+        id: text("id")
+            .primaryKey()
+            .$defaultFn(() => randomUUID()),
+        receiptId: text("receipt_id")
+            .notNull()
+            .references(() => receipts.id, { onDelete: "cascade" }),
+        // Lines are shown in the order they were entered
+        position: integer("position").notNull(),
+        description: text("description").notNull(),
+        totalCents: integer("total_cents").notNull(),
+        isAdjustment: integer("is_adjustment", { mode: "boolean" })
+            .notNull()
+            .default(false)
+    },
+    (table) => [index("receipt_lines_receipt_id_idx").on(table.receiptId)]
 );

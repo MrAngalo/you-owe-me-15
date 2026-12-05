@@ -2,9 +2,11 @@ import express from "express";
 import path from "path";
 import { scheduleCleanup } from "./auth/cleanup";
 import { createAuthRouter } from "./auth/routes";
+import { apiErrorHandler, apiNotFound } from "./core/api-errors";
 import { openDatabase } from "./core/database";
 import { createMailer } from "./core/mailer";
 import { createReceiptsRouter } from "./receipts/routes";
+import { createReceiptScanner } from "./receipts/scanner";
 
 const app = express();
 
@@ -17,7 +19,9 @@ console.log("[init] Loaded environment from .env");
 const PORT = Number(process.env.PORT);
 const STATIC_DIR = path.join(ROOT, "dist/static");
 const WEB_DIR = path.join(ROOT, "dist/frontend");
-const DB_FILE = path.join(ROOT, process.env.DB_FILE!);
+const DB_FILE = path.join(ROOT, "data/app.db");
+// Where uploaded files are kept, created when the first one is saved
+const MEDIA_DIR = path.join(ROOT, "data/media");
 
 // If a migration fails, this throws and stops the server
 console.log(`[init] Opening database and running migrations...`);
@@ -38,10 +42,14 @@ if (mailer.enabled) {
     );
 }
 
+const scanner = createReceiptScanner();
+
 app.use(express.json());
 
 app.use("/api/auth", createAuthRouter(db, mailer));
-app.use("/api/receipts", createReceiptsRouter(db));
+app.use("/api/receipts", createReceiptsRouter(db, scanner, MEDIA_DIR));
+app.use("/api", apiNotFound);
+app.use("/api", apiErrorHandler);
 
 // Allows static files (images, fonts, icons) to be fetched under root
 app.use(express.static(STATIC_DIR));

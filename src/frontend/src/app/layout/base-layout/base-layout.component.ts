@@ -1,19 +1,21 @@
 import {
     Component,
     ElementRef,
+    computed,
     inject,
     signal,
     viewChild
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import {
     ActivatedRoute,
+    NavigationEnd,
     Router,
     RouterLink,
     RouterLinkActive,
     RouterOutlet
 } from '@angular/router';
-import { filter, fromEvent } from 'rxjs';
+import { filter, fromEvent, map } from 'rxjs';
 import { AuthService } from '../../shared/auth.service';
 import { IconComponent } from '../../shared/icon/icon.component';
 import { ThemeService } from '../theme.service';
@@ -49,6 +51,18 @@ export class BaseLayoutComponent {
         inject(ActivatedRoute).snapshot.data['variant'];
 
     protected readonly isApp = this.variant === 'app';
+
+    private readonly url = toSignal(
+        this.router.events.pipe(
+            filter((event) => event instanceof NavigationEnd),
+            map((event) => event.urlAfterRedirects)
+        ),
+        { initialValue: this.router.url }
+    );
+    // The dashboard and every page about a receipt belong to the Receipts link
+    protected readonly receiptsActive = computed(() =>
+        /^\/(dashboard|receipts)([/?#]|$)/.test(this.url())
+    );
     protected readonly signingOut = signal(false);
 
     private readonly drawer =

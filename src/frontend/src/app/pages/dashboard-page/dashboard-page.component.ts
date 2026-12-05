@@ -1,5 +1,6 @@
 import { formatCurrency, formatDate } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { IconComponent, IconName } from '../../shared/icon/icon.component';
 import {
     Receipt,
@@ -112,7 +113,7 @@ function toCard(receipt: Receipt): ReceiptCard {
 
 @Component({
     selector: 'app-dashboard-page',
-    imports: [IconComponent],
+    imports: [IconComponent, RouterLink],
     templateUrl: './dashboard-page.component.html',
     styleUrl: './dashboard-page.component.scss'
 })

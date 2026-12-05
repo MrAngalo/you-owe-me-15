@@ -1,15 +1,80 @@
-import { count, desc, eq } from "drizzle-orm";
+import { randomUUID } from "crypto";
+import { and, count, desc, eq } from "drizzle-orm";
 import { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
-import { Router } from "express";
+import express, { RequestHandler, Router } from "express";
+import fs from "fs";
+import { imageSize } from "image-size";
+import multer from "multer";
+import path from "path";
 import { createRequireSession } from "../auth/middleware";
 import * as schema from "../core/models";
-import { receiptParticipants, receipts } from "./models";
+import { receiptLines, receiptParticipants, receipts } from "./models";
+import { createReceiptBody } from "./schemas";
+import { ReceiptScanner, ScanError } from "./scanner";
+
+/*
+ * The largest image the scan accepts. The form sends a JPEG of at most 1600 pixels a side, about
+ * 1 MB. A low limit keeps what a request holds in memory small, as every request is read in full
+ * before it can be turned away
+ */
+const MAX_SCAN_BYTES = 5 * 1024 * 1024;
+const MAX_SCAN_PIXELS = 50_000_000;
+
+/*
+ * Reads only the header, so an image whose pixels would not fit in memory is turned away before
+ * anything decodes it
+ */
+function hasSupportedHeader(image: Buffer, types: string[]): boolean {
+    try {
+        const { width, height, type } = imageSize(image);
+        return (
+            types.includes(type ?? "") &&
+            width > 0 &&
+            height > 0 &&
+            width * height <= MAX_SCAN_PIXELS
+        );
+    } catch {
+        return false;
+    }
+}
+
+// The receipt form sends the receipt as a JSON text field, with the photo as an optional file
+const readReceiptForm = multer({
+    storage: multer.memoryStorage(),
+    limits: { fileSize: MAX_SCAN_BYTES, files: 1, fields: 1 }
+}).single("image");
+
+// Multer's own errors are not safe to show as they are, so they are answered here
+const receiptForm: RequestHandler = (req, res, next) => {
+    readReceiptForm(req, res, (error?: unknown) => {
+        if (!error) {
+            next();
+            return;
+        }
+        const tooLarge =
+            error instanceof multer.MulterError &&
+            error.code === "LIMIT_FILE_SIZE";
+        res.status(400).json({
+            error: tooLarge
+                ? "The receipt image is too large"
+                : "The receipt could not be read"
+        });
+    });
+};
 
 export function createReceiptsRouter(
-    db: BetterSQLite3Database<typeof schema>
+    db: BetterSQLite3Database<typeof schema>,
+    scanner: ReceiptScanner,
+    mediaDir: string
 ): Router {
     const router = Router();
     router.use(createRequireSession(db));
+
+    /*
+     * The model reads one receipt at a time, a second would only slow down both. The id of the
+     * user whose scan is running, null when none is
+     */
+    let scanningUserId: string | null = null;
 
     // Every receipt the signed-in user created, most recently edited first
     router.get("/", (req, res) => {
@@ -44,6 +109,217 @@ export function createReceiptsRouter(
             }))
         );
     });
+
+    /*
+     * Creates a draft receipt with its lines, and keeps the photo of it when one is sent. The form
+     * is multipart: a receipt field holding the JSON, and an optional image file. Answers the id
+     * of the new receipt
+     */
+    router.post("/", receiptForm, (req, res) => {
+        let payload: unknown;
+        try {
+            payload = JSON.parse(req.body?.receipt);
+        } catch {
+            res.status(400).json({
+                error: "The receipt could not be read"
+            });
+            return;
+        }
+        const body = createReceiptBody.safeParse(payload);
+        if (!body.success) {
+            res.status(400).json({ error: body.error.issues[0].message });
+            return;
+        }
+        const { name, receiptDate, items, adjustments } = body.data;
+        const userId = req.userId!;
+
+        // The photo is kept as the JPEG the form made for the scan, so nothing else is accepted
+        const image = req.file?.buffer;
+        if (image && !hasSupportedHeader(image, ["jpg"])) {
+            res.status(400).json({
+                error: "That image cannot be read or is too large. Try a smaller JPEG."
+            });
+            return;
+        }
+
+        const lines = [
+            ...items.map((item) => ({
+                description: item.description,
+                totalCents: item.priceCents,
+                isAdjustment: false
+            })),
+            ...adjustments.map((adjustment) => ({
+                description: adjustment.name,
+                totalCents: adjustment.amountCents,
+                isAdjustment: true
+            }))
+        ];
+        const totalCents = lines.reduce(
+            (sum, line) => sum + line.totalCents,
+            0
+        );
+
+        if (totalCents < 0) {
+            res.status(400).json({
+                error: "The receipt total cannot be negative"
+            });
+            return;
+        }
+
+        const receiptId = randomUUID();
+        const imagePath = image ? `receipts/${receiptId}.jpg` : null;
+        try {
+            db.transaction((tx) => {
+                tx.insert(receipts)
+                    .values({
+                        id: receiptId,
+                        ownerId: userId,
+                        name,
+                        receiptDate,
+                        totalCents,
+                        imagePath
+                    })
+                    .run();
+
+                tx.insert(receiptLines)
+                    .values(
+                        lines.map((line, position) => ({
+                            ...line,
+                            receiptId,
+                            position
+                        }))
+                    )
+                    .run();
+
+                // Last, so a failed write rolls the receipt back
+                if (image && imagePath) {
+                    const file = path.join(mediaDir, imagePath);
+                    fs.mkdirSync(path.dirname(file), { recursive: true });
+                    fs.writeFileSync(file, image);
+                }
+            });
+        } catch (error) {
+            // The file may have been written before the commit failed
+            if (imagePath) {
+                fs.rmSync(path.join(mediaDir, imagePath), { force: true });
+            }
+            throw error;
+        }
+
+        res.status(201).json({ id: receiptId });
+    });
+
+    /*
+     * The photo of a receipt the signed-in user created. Photos are only served here, never as
+     * static files, so nobody else can read them. Deleting a receipt must also remove its file,
+     * the cascade only removes the rows
+     */
+    router.get("/:id/image", (req, res) => {
+        const [receipt] = db
+            .select({ imagePath: receipts.imagePath })
+            .from(receipts)
+            .where(
+                and(
+                    eq(receipts.id, req.params.id),
+                    eq(receipts.ownerId, req.userId!)
+                )
+            )
+            .all();
+
+        const notFound = () => res.status(404).json({ error: "Not found" });
+        if (!receipt?.imagePath) {
+            notFound();
+            return;
+        }
+        res.sendFile(
+            receipt.imagePath,
+            { root: mediaDir, headers: { "Cache-Control": "no-store" } },
+            (error) => {
+                if (error && !res.headersSent) {
+                    notFound();
+                }
+            }
+        );
+    });
+
+    /*
+     * Reads the receipt in the image that is the request body. Answers what the receipt form
+     * is filled in with: merchant, date, items and adjustments. Nothing is saved
+     */
+    router.post(
+        "/scan",
+        express.raw({
+            type: ["image/jpeg", "image/png", "image/webp"],
+            limit: MAX_SCAN_BYTES
+        }),
+        async (req, res) => {
+            // The parser leaves the body alone when the type is not one of those
+            if (!Buffer.isBuffer(req.body) || req.body.length === 0) {
+                res.status(415).json({
+                    error: "Send the receipt as a JPEG, PNG or WebP image"
+                });
+                return;
+            }
+
+            // The model never gets an image whose pixels would not fit in memory
+            if (!hasSupportedHeader(req.body, ["jpg", "png", "webp"])) {
+                res.status(422).json({
+                    error: "That image cannot be read or is too large. Try a smaller JPEG, PNG or WebP."
+                });
+                return;
+            }
+
+            // This runs without waiting, so no other request gets in between the check and the claim
+            if (scanningUserId === req.userId) {
+                res.status(429).json({
+                    error: "A scan is already running, wait for it to finish"
+                });
+                return;
+            }
+            if (scanningUserId !== null) {
+                res.status(503).json({
+                    error: "Scanning is busy right now, try again in a minute"
+                });
+                return;
+            }
+            scanningUserId = req.userId!;
+
+            /*
+             * When the person leaves before the answer, the read is stopped. The next scan is not
+             * held up by a read nobody waits for
+             */
+            const left = new AbortController();
+            res.on("close", () => {
+                if (!res.writableFinished) {
+                    left.abort();
+                }
+            });
+            // The close event has already happened when the person left while the body was read
+            if (res.destroyed) {
+                left.abort();
+            }
+
+            try {
+                res.json(await scanner.scan(req.body, left.signal));
+            } catch (error) {
+                if (left.signal.aborted) {
+                    return;
+                }
+                if (error instanceof ScanError && error.kind === "unreadable") {
+                    res.status(422).json({
+                        error: "We couldn't read any items from that image"
+                    });
+                    return;
+                }
+                console.error("[receipts] Scan failed:", error);
+                res.status(502).json({
+                    error: "Receipt scanning isn't available right now"
+                });
+            } finally {
+                scanningUserId = null;
+            }
+        }
+    );
 
     return router;
 }

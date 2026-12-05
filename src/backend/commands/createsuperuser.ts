@@ -8,7 +8,7 @@ const ROOT = path.resolve(__dirname, "../../..");
 
 process.loadEnvFile(path.join(ROOT, ".env"));
 
-const { db } = openDatabase(path.join(ROOT, process.env.DB_FILE!));
+const { db } = openDatabase(path.join(ROOT, "data/app.db"));
 
 async function main() {
     const rl = createInterface({

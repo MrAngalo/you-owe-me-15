@@ -1,0 +1,42 @@
+<span class="tag">Optional</span>
+<h2 class="card-title mt-1">Reference image</h2>
+<input
+    #input
+    type="file"
+    class="hidden"
+    accept="image/jpeg,image/png,image/webp,image/heic"
+    (change)="pick()"
+/>
+@if (previewUrl(); as url) {
+    <img
+        [src]="url"
+        alt="Reference image"
+        class="mt-5 h-auto w-full rounded-[20px] border-2 border-line dark:border-frost/16"
+    />
+    <button type="button" class="btn-secondary mt-4 w-full" (click)="clear()">
+        <app-icon name="close" class="size-5" />
+        Remove image
+    </button>
+} @else {
+    <div
+        class="mt-5 grid justify-items-center gap-3 rounded-[20px] border-2 border-dashed border-line px-5 py-9 text-center dark:border-frost/16"
+    >
+        <span
+            class="grid size-18 place-items-center rounded-[22px] bg-ocean/10 text-ocean dark:bg-gold/14 dark:text-gold"
+        >
+            <app-icon name="image" class="size-9" />
+        </span>
+        <b class="text-lg">No image attached</b>
+        <p class="hint">
+            JPG, PNG, WebP, or HEIC (Safari) · 10 MB maximum<br />Read to fill
+            in the form, and kept with the receipt when you save it.
+        </p>
+        <button type="button" class="btn-secondary mt-1" (click)="browse()">
+            <app-icon name="camera" class="size-5" />
+            Take photo or upload
+        </button>
+    </div>
+}
+@if (problem(); as message) {
+    <p class="field-error mt-3">{{ message }}</p>
+}

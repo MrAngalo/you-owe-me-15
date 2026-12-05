@@ -11,12 +11,6 @@
 
 /* Same layer as Tailwind's components, so utilities in the template (e.g. md:hidden) still win over these */
 @layer components {
-    .iconbtn {
-        @apply grid size-12 place-items-center rounded-[14px] bg-[#eef5eb] text-2xl font-black text-teal
-            transition-colors duration-120 hover:bg-[#e1eedb]
-            dark:bg-frost/8 dark:text-frost dark:hover:bg-frost/16;
-    }
-
     /* The iconbtn that opens the menu, on the green header */
     .menu-button {
         @apply bg-cream/14 text-cream hover:bg-cream/24

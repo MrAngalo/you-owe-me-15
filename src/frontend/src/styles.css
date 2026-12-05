@@ -70,4 +70,75 @@
             dark:hover:shadow-[0_4px_0_#3f7d33] dark:active:shadow-none
             disabled:translate-y-0 disabled:cursor-not-allowed disabled:opacity-55 disabled:shadow-none;
     }
+
+    /* Button beside the green primary one */
+    .btn-secondary {
+        @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-[#eef5eb] px-[22px] text-center leading-[1.1]
+            font-black text-teal transition-colors duration-120 hover:bg-[#e1eedb]
+            disabled:cursor-not-allowed disabled:opacity-55
+            dark:bg-frost/8 dark:text-frost dark:hover:bg-frost/16;
+    }
+
+    /* Small caps label above a title or under a value */
+    .tag {
+        @apply block text-xs font-black tracking-[.1em] text-muted uppercase dark:text-frost/60;
+    }
+
+    /* Page head: eyebrow above the title, subtitle below */
+    .eyebrow {
+        @apply text-[13px] font-black tracking-[.12em] text-ocean uppercase dark:text-gold;
+    }
+    .page-title {
+        @apply font-heading text-[clamp(2rem,4vw+1rem,2.75rem)] leading-[1.08] font-semibold text-green dark:text-leaf;
+    }
+    .page-subtitle {
+        @apply mt-2 text-lg leading-[1.55] dark:text-frost/80;
+    }
+
+    .card {
+        @apply rounded-3xl bg-white p-6
+            shadow-[0_1px_2px_rgb(39_71_78/.06),0_14px_32px_-12px_rgb(39_71_78/.22)]
+            dark:bg-navy dark:shadow-[0_14px_32px_-12px_rgb(0_0_0/.55)];
+    }
+    .card-title {
+        @apply font-heading text-[1.375rem] leading-[1.2] font-semibold;
+    }
+    .muted {
+        @apply text-muted dark:text-frost/65;
+    }
+    .hint {
+        @apply text-[.9375rem] text-muted dark:text-frost/65;
+    }
+
+    .textlink {
+        @apply font-black text-ocean underline underline-offset-4 dark:text-gold;
+    }
+
+    .input {
+        @apply min-h-13 w-full rounded-[14px] border-2 border-line bg-paper px-4 py-3 text-base text-teal
+            transition-colors duration-120 placeholder:text-[#8a9a9f] hover:border-[#b9c9be]
+            focus-visible:border-ocean focus-visible:shadow-none focus-visible:outline-offset-1
+            dark:border-frost/14 dark:bg-midnight dark:text-frost dark:placeholder:text-frost/40
+            dark:hover:border-frost/26 dark:focus-visible:border-gold;
+
+        /* Set from the template once the form has been submitted with this field invalid */
+        &.invalid {
+            @apply border-red bg-[#fff7f6] dark:border-coral dark:bg-coral/6;
+        }
+    }
+    .field-error {
+        @apply text-[.9375rem] font-extrabold text-red dark:text-coral;
+    }
+
+    /* Inline message with a leading icon; colors, icon and text styles are set in the template */
+    .banner {
+        @apply flex items-start gap-3 rounded-[18px] px-[18px] py-4;
+    }
+
+    /* Square button with an icon; the size can be changed with a utility in the template */
+    .iconbtn {
+        @apply grid size-12 place-items-center rounded-[14px] bg-[#eef5eb] text-2xl font-black text-teal
+            transition-colors duration-120 hover:bg-[#e1eedb]
+            dark:bg-frost/8 dark:text-frost dark:hover:bg-frost/16;
+    }
 }

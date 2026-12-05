@@ -24,6 +24,29 @@ export interface Receipt {
     settledAt: string | null;
 }
 
+// What the receipt form sends. Money is in integer cents
+export interface CreateReceiptRequest {
+    name: string;
+    // YYYY-MM-DD
+    receiptDate: string;
+    items: { description: string; priceCents: number }[];
+    // Negative for a discount
+    adjustments: { name: string; amountCents: number }[];
+}
+
+// What reading a photo of a receipt gives the form to fill in. Money is in integer cents
+export interface ScannedReceipt {
+    // Null when the receipt does not show one
+    merchant: string | null;
+    // YYYY-MM-DD, or null when no date could be read
+    date: string | null;
+    items: { description: string; priceCents: number }[];
+    // Tax, tip and discounts, a discount is negative
+    adjustments: { name: string; amountCents: number }[];
+    // The total printed on the receipt, null when it could not be read
+    totalCents: number | null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class ReceiptService {
     private readonly http = inject(HttpClient);
@@ -31,5 +54,29 @@ export class ReceiptService {
     // Receipts the user created, most recently edited first. Fails with a 401 when nobody is signed in
     list(): Observable<Receipt[]> {
         return this.http.get<Receipt[]>('/api/receipts');
+    }
+
+    // Reads the receipt in the image. Fails with a 422 when no items could be read, and a 502 when scanning is down
+    scan(image: Blob): Observable<ScannedReceipt> {
+        return this.http.post<ScannedReceipt>('/api/receipts/scan', image, {
+            headers: { 'Content-Type': image.type }
+        });
+    }
+
+    /*
+     * Creates a draft and answers its id. The receipt goes as JSON text and the photo, when there
+     * is one, as a file, in a single multipart request. Fails with a 400 when the server does not
+     * accept the receipt or the photo
+     */
+    create(
+        receipt: CreateReceiptRequest,
+        image: Blob | null
+    ): Observable<{ id: string }> {
+        const form = new FormData();
+        form.append('receipt', JSON.stringify(receipt));
+        if (image) {
+            form.append('image', image, 'receipt.jpg');
+        }
+        return this.http.post<{ id: string }>('/api/receipts', form);
     }
 }
