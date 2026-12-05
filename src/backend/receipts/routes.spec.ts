@@ -343,10 +343,10 @@ describe("POST /scan", () => {
         expect(scan).not.toHaveBeenCalled();
     });
 
-    it("answers 413 when the image is over 10 MB", async () => {
+    it("answers 413 when the image is over 5 MB", async () => {
         const { cookie } = addSignedInUser("alice");
 
-        const res = await postScan(cookie, Buffer.alloc(10 * 1024 * 1024 + 1));
+        const res = await postScan(cookie, Buffer.alloc(5 * 1024 * 1024 + 1));
 
         expect(res.status).toBe(413);
         expect(await res.json()).toEqual({ error: "request entity too large" });
@@ -394,6 +394,9 @@ describe("POST /scan", () => {
 
         it("stops the scan and takes the next one when the person leaves", async () => {
             const { cookie } = addSignedInUser("alice");
+            const errorLog = vi
+                .spyOn(console, "error")
+                .mockImplementation(() => undefined);
             // A scan that only ends when it is stopped
             scan.mockImplementationOnce(
                 (_image, signal) =>
@@ -420,6 +423,8 @@ describe("POST /scan", () => {
             );
             scan.mockResolvedValueOnce(scanned);
             expect((await postScan(cookie, image)).status).toBe(200);
+            // The scan that was stopped is not a failure to report
+            expect(errorLog).not.toHaveBeenCalled();
         });
 
         it("takes the next scan once the first is done, even when it failed", async () => {

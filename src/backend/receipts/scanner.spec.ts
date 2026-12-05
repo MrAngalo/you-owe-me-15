@@ -213,6 +213,56 @@ describe("normalizeScan", () => {
         }
     );
 
+    it("falls back to the tax lines when the tax the model gives is too large", () => {
+        const scan = normalizeScan({
+            items: [
+                { name: "Eggs", quantity: 1, total_price: 1.37 },
+                { name: "Sales Tax", quantity: 1, total_price: 0.1 }
+            ],
+            tax: 99_999_999
+        });
+
+        expect(scan.adjustments).toEqual([{ name: "Tax", amountCents: 10 }]);
+    });
+
+    it("ignores a negative tax line, which is neither an item nor a discount", () => {
+        const scan = normalizeScan({
+            items: [
+                { name: "Eggs", quantity: 1, total_price: 1.37 },
+                { name: "Sales Tax", quantity: 1, total_price: -0.1 }
+            ]
+        });
+
+        expect(scan.items).toHaveLength(1);
+        expect(scan.adjustments).toEqual([]);
+    });
+
+    it("takes the tip from the tip line when the model gives none and the total agrees", () => {
+        const scan = normalizeScan({
+            items: [
+                { name: "Burger", quantity: 1, total_price: 10 },
+                { name: "Tip", quantity: 1, total_price: 2 }
+            ],
+            total: 12
+        });
+
+        expect(scan.items).toHaveLength(1);
+        expect(scan.adjustments).toEqual([{ name: "Tip", amountCents: 200 }]);
+    });
+
+    it("drops the tip from a tip line that the total does not include", () => {
+        const scan = normalizeScan({
+            items: [
+                { name: "Burger", quantity: 1, total_price: 10 },
+                { name: "Tip 20%", quantity: 1, total_price: 2 }
+            ],
+            // A suggested tip, the receipt total has none in it
+            total: 10
+        });
+
+        expect(scan.adjustments).toEqual([]);
+    });
+
     it("keeps an item that only mentions tax", () => {
         const scan = normalizeScan({
             items: [{ name: "Tax-free snacks", quantity: 1, total_price: 4 }]

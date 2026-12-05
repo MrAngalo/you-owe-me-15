@@ -9,6 +9,8 @@ import {
 import { IconComponent } from '../icon/icon.component';
 
 const MAX_BYTES = 10 * 1024 * 1024;
+// 50 megapixels, about 200 MB decoded. Phone cameras go up to 48
+const MAX_PIXELS = 50_000_000;
 
 @Component({
     selector: 'app-image-picker',
@@ -73,6 +75,15 @@ export class ImagePickerComponent implements OnDestroy {
         }
         if (pick !== this.latestPick) {
             bitmap.close();
+            return;
+        }
+        // A small file can still hold a huge picture, and its pixels are all kept in memory
+        if (bitmap.width * bitmap.height > MAX_PIXELS) {
+            bitmap.close();
+            this.problem.set(
+                'That image is too large to use. Try a smaller photo.'
+            );
+            this.input().nativeElement.value = '';
             return;
         }
 

@@ -7,8 +7,12 @@ import { receiptLines, receiptParticipants, receipts } from "./models";
 import { createReceiptBody } from "./schemas";
 import { ReceiptScanner, ScanError } from "./scanner";
 
-// The largest image the scan accepts. The form sends a downscaled JPEG, far below this
-const MAX_SCAN_BYTES = 10 * 1024 * 1024;
+/*
+ * The largest image the scan accepts. The form sends a JPEG of at most 1600 pixels a side, about
+ * 1 MB. A low limit keeps what a request holds in memory small, as every request is read in full
+ * before it can be turned away
+ */
+const MAX_SCAN_BYTES = 5 * 1024 * 1024;
 
 export function createReceiptsRouter(
     db: BetterSQLite3Database<typeof schema>,

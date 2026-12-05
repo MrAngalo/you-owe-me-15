@@ -98,8 +98,9 @@ const modelAnswer = z.object({
  * words before "tax", such as the state or the kind of tax. "Tax-free snacks" is an item
  */
 const TAX_LINE = /^\s*([a-z]+\s+){0,2}tax(\s*\(?[\d.]+\s*%?\)?)?\s*:?\s*$/i;
+const TIP_LINE = /^\s*(tip|gratuity)(\s*\(?[\d.]+\s*%?\)?)?\s*:?\s*$/i;
 const SUMMARY_LINE =
-    /^\s*(sub[\s-]*total|total|balance due|amount due|tip|gratuity)(\s*\(?[\d.]+\s*%?\)?)?\s*:?\s*$/i;
+    /^\s*(sub[\s-]*total|total|balance due|amount due)(\s*\(?[\d.]+\s*%?\)?)?\s*:?\s*$/i;
 
 const MONTHS = [
     "jan",
@@ -194,13 +195,20 @@ export function normalizeScan(answer: unknown): ScannedReceipt {
 
     const items: ScannedReceipt["items"] = [];
     let discountCents = 0;
-    // Tax lines the model listed as items, for when it gives no tax of its own
+    // Tax and tip lines the model listed as items, for when it gives no tax or tip of its own
     let taxFromLinesCents = 0;
+    let tipFromLinesCents = 0;
     for (const line of lines) {
         const cents = toCents(line.total_price);
         if (TAX_LINE.test(line.name)) {
             if (cents > 0 && isUsableCents(cents)) {
                 taxFromLinesCents += cents;
+            }
+            continue;
+        }
+        if (TIP_LINE.test(line.name)) {
+            if (cents > 0 && isUsableCents(cents)) {
+                tipFromLinesCents += cents;
             }
             continue;
         }
@@ -236,10 +244,11 @@ export function normalizeScan(answer: unknown): ScannedReceipt {
      * The receipt form takes a tax or a tip as a charge, never as a credit. An amount too large
      * for the form is left out everywhere, so the tip check below sees what the form will have
      */
-    const reportedTaxCents = Math.max(toCents(tax ?? 0), 0);
-    const taxCents = usableOrZero(
-        reportedTaxCents > 0 ? reportedTaxCents : taxFromLinesCents
-    );
+    const reportedTaxCents = usableOrZero(Math.max(toCents(tax ?? 0), 0));
+    const taxCents =
+        reportedTaxCents > 0
+            ? reportedTaxCents
+            : usableOrZero(taxFromLinesCents);
     const discount = usableOrZero(discountCents);
 
     const adjustments: ScannedReceipt["adjustments"] = [];
@@ -255,7 +264,11 @@ export function normalizeScan(answer: unknown): ScannedReceipt {
      * A tip is kept only when it brings the items to the printed total
      */
     const totalCents = total != null ? toCents(total) : null;
-    const tipCents = usableOrZero(toCents(tip ?? 0));
+    const reportedTipCents = usableOrZero(Math.max(toCents(tip ?? 0), 0));
+    const tipCents =
+        reportedTipCents > 0
+            ? reportedTipCents
+            : usableOrZero(tipFromLinesCents);
     if (totalCents !== null && tipCents > 0) {
         const withTip =
             kept.reduce((sum, item) => sum + item.priceCents, 0) +

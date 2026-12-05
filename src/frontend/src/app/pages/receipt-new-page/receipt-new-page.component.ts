@@ -4,6 +4,7 @@ import {
     Component,
     ElementRef,
     Injector,
+    OnDestroy,
     afterNextRender,
     computed,
     inject,
@@ -21,7 +22,7 @@ import {
     Validators
 } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { firstValueFrom, map } from 'rxjs';
+import { Subject, firstValueFrom, map, takeUntil } from 'rxjs';
 import { IconComponent } from '../../shared/icon/icon.component';
 import { ImagePickerComponent } from '../../shared/image-picker/image-picker.component';
 import { toScanImage } from '../../shared/image-picker/scan-image';
@@ -93,10 +94,12 @@ type ScanState =
     templateUrl: './receipt-new-page.component.html',
     styleUrl: './receipt-new-page.component.scss'
 })
-export class ReceiptNewPageComponent {
+export class ReceiptNewPageComponent implements OnDestroy {
     private readonly receipts = inject(ReceiptService);
     private readonly router = inject(Router);
     private readonly injector = inject(Injector);
+    // Ends the requests still running when the page is left
+    private readonly destroyed = new Subject<void>();
     private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
     private readonly fb = inject(NonNullableFormBuilder);
 
@@ -185,6 +188,12 @@ export class ReceiptNewPageComponent {
     private readonly addItemButton =
         viewChild.required<ElementRef<HTMLButtonElement>>('addItemButton');
 
+    ngOnDestroy(): void {
+        // Cancels a scan still running, so the server is free for the next one
+        this.destroyed.next();
+        this.destroyed.complete();
+    }
+
     private newItem() {
         return this.fb.group({
             description: [
@@ -258,7 +267,10 @@ export class ReceiptNewPageComponent {
     // A different image has nothing to do with what the last one gave
     protected imageChanged(image: ImageBitmap | null): void {
         this.image.set(image);
-        this.scanState.set({ status: 'idle' });
+        // A scan that is still running keeps the form locked until it ends, then drops its result
+        if (!this.scanning()) {
+            this.scanState.set({ status: 'idle' });
+        }
     }
 
     protected async scan(): Promise<void> {
@@ -268,9 +280,17 @@ export class ReceiptNewPageComponent {
         }
         this.scanState.set({ status: 'scanning' });
         try {
+            // Leaving the page cancels the request, so the server is free for the next scan
             const scanned = await firstValueFrom(
-                this.receipts.scan(await toScanImage(image))
+                this.receipts
+                    .scan(await toScanImage(image))
+                    .pipe(takeUntil(this.destroyed))
             );
+            // The image was replaced while it was being read, so the result is not for it
+            if (this.image() !== image) {
+                this.scanState.set({ status: 'idle' });
+                return;
+            }
             this.fill(scanned);
             this.scanState.set({
                 status: 'done',
@@ -278,6 +298,11 @@ export class ReceiptNewPageComponent {
                 printedCents: scanned.totalCents
             });
         } catch (error) {
+            // Replacing the image closes the old one, which makes reading it fail
+            if (this.image() !== image) {
+                this.scanState.set({ status: 'idle' });
+                return;
+            }
             // A 401 never gets here, the interceptor sends the user to sign in
             this.scanState.set({
                 status: 'failed',
