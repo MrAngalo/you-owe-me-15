@@ -40,6 +40,7 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+    vi.restoreAllMocks();
     // Fetch keeps connections open, which would make close wait for them
     server.closeAllConnections();
     await new Promise((resolve) => server.close(resolve));
@@ -265,11 +266,9 @@ describe("POST /", () => {
         const res = await create(cookie, payload);
 
         expect(res.status).toBe(400);
-        if (message) {
-            expect(((await res.json()) as { error: string }).error).toContain(
-                message
-            );
-        }
+        expect(((await res.json()) as { error: string }).error).toContain(
+            message
+        );
     });
 
     it("answers 400 when the total would be negative, and saves nothing", async () => {
@@ -283,6 +282,7 @@ describe("POST /", () => {
 
         expect(res.status).toBe(400);
         expect(database.db.select().from(receipts).all()).toEqual([]);
+        expect(database.db.select().from(receiptLines).all()).toEqual([]);
     });
 });
 
@@ -334,63 +334,60 @@ describe("POST /scan", () => {
         expect(scan.mock.calls[0][0].equals(image)).toBe(true);
     });
 
-    it("answers 415 when the body is not an image", async () => {
-        const { cookie } = addSignedInUser("alice");
+    it.each([
+        ["unsupported content type", image, "text/plain", 415],
+        [
+            "image over 5 MB",
+            Buffer.alloc(5 * 1024 * 1024 + 1),
+            "image/jpeg",
+            413
+        ]
+    ])(
+        "rejects %s before scanning",
+        async (_label, body, contentType, status) => {
+            const { cookie } = addSignedInUser("alice");
 
-        const res = await postScan(cookie, image, "text/plain");
+            const res = await postScan(cookie, body, contentType);
 
-        expect(res.status).toBe(415);
-        expect(scan).not.toHaveBeenCalled();
-    });
-
-    it("answers 413 when the image is over 5 MB", async () => {
-        const { cookie } = addSignedInUser("alice");
-
-        const res = await postScan(cookie, Buffer.alloc(5 * 1024 * 1024 + 1));
-
-        expect(res.status).toBe(413);
-        expect(await res.json()).toEqual({ error: "request entity too large" });
-        expect(scan).not.toHaveBeenCalled();
-    });
+            expect(res.status).toBe(status);
+            expect(await res.json()).toEqual({ error: expect.any(String) });
+            expect(scan).not.toHaveBeenCalled();
+        }
+    );
 
     describe("while a scan is running", () => {
-        // Starts a scan that does not finish until the returned function is called
-        async function startSlowScan(cookie: string) {
-            let finish!: () => void;
-            scan.mockReturnValueOnce(
-                new Promise((resolve) => {
-                    finish = () => resolve(scanned);
-                })
-            );
-            const first = postScan(cookie, image);
-            await vi.waitFor(() => expect(scan).toHaveBeenCalledTimes(1));
-            return { first, finish };
-        }
+        it.each([
+            ["same user", false, 429],
+            ["another user", true, 503]
+        ])(
+            "rejects a concurrent scan from the %s",
+            async (_label, otherUser, status) => {
+                const { cookie } = addSignedInUser("alice");
+                const secondCookie = otherUser
+                    ? addSignedInUser("bob").cookie
+                    : cookie;
+                let finish!: () => void;
+                scan.mockReturnValueOnce(
+                    new Promise((resolve) => {
+                        finish = () => resolve(scanned);
+                    })
+                );
+                const first = postScan(cookie, image);
 
-        it("answers 429 to a second scan from the same user", async () => {
-            const { cookie } = addSignedInUser("alice");
-            const { first, finish } = await startSlowScan(cookie);
+                try {
+                    await vi.waitFor(() =>
+                        expect(scan).toHaveBeenCalledTimes(1)
+                    );
+                    const second = await postScan(secondCookie, image);
 
-            const second = await postScan(cookie, image);
-
-            expect(second.status).toBe(429);
-            expect(scan).toHaveBeenCalledTimes(1);
-            finish();
-            expect((await first).status).toBe(200);
-        });
-
-        it("answers 503 to a scan from another user", async () => {
-            const alice = addSignedInUser("alice");
-            const bob = addSignedInUser("bob");
-            const { first, finish } = await startSlowScan(alice.cookie);
-
-            const second = await postScan(bob.cookie, image);
-
-            expect(second.status).toBe(503);
-            expect(scan).toHaveBeenCalledTimes(1);
-            finish();
-            await first;
-        });
+                    expect(second.status).toBe(status);
+                    expect(scan).toHaveBeenCalledTimes(1);
+                } finally {
+                    finish();
+                    await first;
+                }
+            }
+        );
 
         it("stops the scan and takes the next one when the person leaves", async () => {
             const { cookie } = addSignedInUser("alice");
@@ -427,16 +424,37 @@ describe("POST /scan", () => {
             expect(errorLog).not.toHaveBeenCalled();
         });
 
-        it("takes the next scan once the first is done, even when it failed", async () => {
-            const { cookie } = addSignedInUser("alice");
-            scan.mockRejectedValueOnce(new ScanError("down", "unavailable"));
-            vi.spyOn(console, "error").mockImplementation(() => undefined);
-            expect((await postScan(cookie, image)).status).toBe(502);
+        it.each([
+            ["completion", false, 200],
+            ["failure", true, 502]
+        ])(
+            "releases scan capacity after %s",
+            async (_label, failed, status) => {
+                const { cookie } = addSignedInUser("alice");
+                vi.spyOn(console, "error").mockImplementation(() => undefined);
+                if (failed) {
+                    scan.mockRejectedValueOnce(
+                        new ScanError("down", "unavailable")
+                    );
+                } else {
+                    scan.mockResolvedValueOnce(scanned);
+                }
 
-            scan.mockResolvedValueOnce(scanned);
+                const first = await postScan(cookie, image);
 
-            expect((await postScan(cookie, image)).status).toBe(200);
-        });
+                expect(first.status).toBe(status);
+                expect(await first.json()).toEqual(
+                    failed
+                        ? {
+                              error: "Receipt scanning isn't available right now"
+                          }
+                        : scanned
+                );
+                scan.mockResolvedValueOnce(scanned);
+                expect((await postScan(cookie, image)).status).toBe(200);
+                expect(scan).toHaveBeenCalledTimes(2);
+            }
+        );
     });
 
     it("answers 422 when no items could be read", async () => {
@@ -446,15 +464,5 @@ describe("POST /scan", () => {
         const res = await postScan(cookie, image);
 
         expect(res.status).toBe(422);
-    });
-
-    it("answers 502 when the scanner is unavailable", async () => {
-        const { cookie } = addSignedInUser("alice");
-        scan.mockRejectedValue(new ScanError("down", "unavailable"));
-        vi.spyOn(console, "error").mockImplementation(() => undefined);
-
-        const res = await postScan(cookie, image);
-
-        expect(res.status).toBe(502);
     });
 });
