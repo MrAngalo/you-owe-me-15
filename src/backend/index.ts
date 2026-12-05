@@ -20,6 +20,8 @@ const PORT = Number(process.env.PORT);
 const STATIC_DIR = path.join(ROOT, "dist/static");
 const WEB_DIR = path.join(ROOT, "dist/frontend");
 const DB_FILE = path.join(ROOT, process.env.DB_FILE!);
+// Where uploaded files are kept, created when the first one is saved
+const MEDIA_DIR = path.join(ROOT, process.env.MEDIA_DIR!);
 
 // If a migration fails, this throws and stops the server
 console.log(`[init] Opening database and running migrations...`);
@@ -45,7 +47,7 @@ const scanner = createReceiptScanner();
 app.use(express.json());
 
 app.use("/api/auth", createAuthRouter(db, mailer));
-app.use("/api/receipts", createReceiptsRouter(db, scanner));
+app.use("/api/receipts", createReceiptsRouter(db, scanner, MEDIA_DIR));
 app.use("/api", apiNotFound);
 app.use("/api", apiErrorHandler);
 

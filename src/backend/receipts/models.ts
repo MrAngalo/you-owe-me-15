@@ -35,6 +35,8 @@ export const receipts = sqliteTable(
         status: text("status", { enum: RECEIPT_STATUSES })
             .notNull()
             .default("draft"),
+        // The photo of the receipt, relative to the media folder. Null when none was attached
+        imagePath: text("image_path"),
         // Counts the edits, a finalized receipt keeps the version its claims were locked at
         version: integer("version").notNull().default(1),
         createdAt: integer("created_at", { mode: "timestamp" })

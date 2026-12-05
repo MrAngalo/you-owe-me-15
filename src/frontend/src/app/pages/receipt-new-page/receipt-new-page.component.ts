@@ -443,24 +443,49 @@ export class ReceiptNewPageComponent implements OnDestroy {
 
         const { name, date, items, adjustments } = this.form.getRawValue();
         this.busy.set(true);
+
+        // The photo is saved with the receipt, so a photo that cannot be prepared stops the save
+        let photo: Blob | null = null;
+        const image = this.image();
+        if (image) {
+            try {
+                photo = await toScanImage(image);
+            } catch {
+                if (this.hasLeft) {
+                    return false;
+                }
+                this.busy.set(false);
+                this.problem.set(
+                    'The receipt photo could not be prepared. Please remove it and pick it again.'
+                );
+                return false;
+            }
+            if (this.hasLeft) {
+                return false;
+            }
+        }
+
         try {
             await firstValueFrom(
                 this.receipts
-                    .create({
-                        name: name.trim(),
-                        receiptDate: date,
-                        items: items.map((item) => ({
-                            description: item.description.trim(),
-                            priceCents: parseCents(item.price)
-                        })),
-                        // The amounts that were left at nothing are not worth keeping
-                        adjustments: adjustments
-                            .map((row) => ({
-                                name: row.name.trim(),
-                                amountCents: parseCents(row.amount)
-                            }))
-                            .filter((row) => row.amountCents !== 0)
-                    })
+                    .create(
+                        {
+                            name: name.trim(),
+                            receiptDate: date,
+                            items: items.map((item) => ({
+                                description: item.description.trim(),
+                                priceCents: parseCents(item.price)
+                            })),
+                            // The amounts that were left at nothing are not worth keeping
+                            adjustments: adjustments
+                                .map((row) => ({
+                                    name: row.name.trim(),
+                                    amountCents: parseCents(row.amount)
+                                }))
+                                .filter((row) => row.amountCents !== 0)
+                        },
+                        photo
+                    )
                     .pipe(takeUntil(this.destroyed))
             );
         } catch (error) {
