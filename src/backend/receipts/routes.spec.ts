@@ -195,53 +195,68 @@ describe("GET /", () => {
     });
 });
 
+const body = {
+    name: "Cafe",
+    receiptDate: "2026-04-12",
+    items: [
+        { description: "Coffee", priceCents: 325 },
+        { description: "Bagel", priceCents: 275 }
+    ],
+    adjustments: [
+        { name: "Tax", amountCents: 48 },
+        { name: "Discount", amountCents: -100 }
+    ]
+};
+
+// The form the page sends: the receipt as JSON text, and the photo as an optional file
+function sendForm(
+    method: "POST" | "PUT",
+    url: string,
+    cookie: string | undefined,
+    payload: unknown,
+    photo?: Buffer
+) {
+    const form = new FormData();
+    form.append("receipt", JSON.stringify(payload));
+    if (photo) {
+        form.append(
+            "image",
+            new Blob([new Uint8Array(photo)], { type: "image/jpeg" }),
+            "receipt.jpg"
+        );
+    }
+    return fetch(url, {
+        method,
+        headers: cookie ? { cookie } : {},
+        body: form
+    });
+}
+
+function create(cookie: string | undefined, payload: unknown, photo?: Buffer) {
+    return sendForm("POST", baseUrl, cookie, payload, photo);
+}
+
+function update(
+    cookie: string | undefined,
+    id: string,
+    payload: unknown,
+    photo?: Buffer
+) {
+    return sendForm("PUT", `${baseUrl}/${id}`, cookie, payload, photo);
+}
+
+function getImage(cookie: string, id: string) {
+    return fetch(`${baseUrl}/${id}/image`, { headers: { cookie } });
+}
+
+// Every file under the media folder
+function storedFiles(): string[] {
+    return fs.existsSync(path.join(mediaDir, "receipts"))
+        ? fs.readdirSync(path.join(mediaDir, "receipts"))
+        : [];
+}
+
 describe("POST /", () => {
-    const body = {
-        name: "Cafe",
-        receiptDate: "2026-04-12",
-        items: [
-            { description: "Coffee", priceCents: 325 },
-            { description: "Bagel", priceCents: 275 }
-        ],
-        adjustments: [
-            { name: "Tax", amountCents: 48 },
-            { name: "Discount", amountCents: -100 }
-        ]
-    };
-
-    // The form the page sends: the receipt as JSON text, and the photo as an optional file
-    function create(
-        cookie: string | undefined,
-        payload: unknown,
-        photo?: Buffer
-    ) {
-        const form = new FormData();
-        form.append("receipt", JSON.stringify(payload));
-        if (photo) {
-            form.append(
-                "image",
-                new Blob([new Uint8Array(photo)], { type: "image/jpeg" }),
-                "receipt.jpg"
-            );
-        }
-        return fetch(baseUrl, {
-            method: "POST",
-            headers: cookie ? { cookie } : {},
-            body: form
-        });
-    }
-
-    function getImage(cookie: string, id: string) {
-        return fetch(`${baseUrl}/${id}/image`, { headers: { cookie } });
-    }
-
-    // Every file under the media folder
-    function storedFiles(): string[] {
-        return fs.existsSync(path.join(mediaDir, "receipts"))
-            ? fs.readdirSync(path.join(mediaDir, "receipts"))
-            : [];
-    }
-
     it("answers 401 without a session", async () => {
         expect((await create(undefined, body)).status).toBe(401);
     });
@@ -363,6 +378,119 @@ describe("POST /", () => {
         expect(database.db.select().from(receipts).all()).toEqual([]);
         expect(database.db.select().from(receiptLines).all()).toEqual([]);
         expect(storedFiles()).toEqual([]);
+    });
+});
+
+describe("PUT /:id", () => {
+    const edited = {
+        name: "Diner",
+        receiptDate: "2026-05-01",
+        items: [{ description: "Pie", priceCents: 900 }],
+        adjustments: []
+    };
+
+    // Saves a receipt with a photo, as the page would, and answers its id
+    async function createWithPhoto(cookie: string): Promise<string> {
+        const res = await create(cookie, body, image);
+        return ((await res.json()) as { id: string }).id;
+    }
+
+    function readReceipt(id: string) {
+        const [receipt] = database.db
+            .select()
+            .from(receipts)
+            .where(eq(receipts.id, id))
+            .all();
+        return receipt;
+    }
+
+    it("replaces the lines, total and photo, keeps the status, and counts the edit", async () => {
+        const { cookie } = addSignedInUser("alice");
+        const id = await createWithPhoto(cookie);
+        database.db
+            .update(receipts)
+            .set({ status: "ready" })
+            .where(eq(receipts.id, id))
+            .run();
+        const newPhoto = Buffer.concat([image, Buffer.from([0])]);
+
+        const res = await update(cookie, id, edited, newPhoto);
+
+        expect(res.status).toBe(200);
+        expect(readReceipt(id)).toMatchObject({
+            name: "Diner",
+            receiptDate: "2026-05-01",
+            totalCents: 900,
+            status: "ready",
+            version: 2,
+            imagePath: `receipts/${id}.jpg`
+        });
+        const lines = database.db
+            .select()
+            .from(receiptLines)
+            .where(eq(receiptLines.receiptId, id))
+            .all();
+        expect(
+            lines.map((line) => [line.description, line.totalCents])
+        ).toEqual([["Pie", 900]]);
+        const photo = await getImage(cookie, id);
+        expect(Buffer.from(await photo.arrayBuffer()).equals(newPhoto)).toBe(
+            true
+        );
+        expect(storedFiles()).toEqual([`${id}.jpg`]);
+    });
+
+    it("removes the photo when none is sent", async () => {
+        const { cookie } = addSignedInUser("alice");
+        const id = await createWithPhoto(cookie);
+
+        const res = await update(cookie, id, edited);
+
+        expect(res.status).toBe(200);
+        expect(readReceipt(id).imagePath).toBeNull();
+        expect((await getImage(cookie, id)).status).toBe(404);
+        expect(storedFiles()).toEqual([]);
+    });
+
+    it("answers 404 for a receipt another user created, and changes nothing", async () => {
+        const alice = addSignedInUser("alice");
+        const bob = addSignedInUser("bob");
+        const id = await createWithPhoto(alice.cookie);
+
+        const res = await update(bob.cookie, id, edited);
+
+        expect(res.status).toBe(404);
+        expect(readReceipt(id)).toMatchObject({ name: "Cafe", version: 1 });
+    });
+
+    it("keeps the receipt and its photo as they were when the new photo cannot be kept", async () => {
+        const { cookie } = addSignedInUser("alice");
+        const id = await createWithPhoto(cookie);
+        // The new photo is written, then the save fails, so the rows roll back and it goes
+        const write = fs.writeFileSync;
+        vi.spyOn(fs, "writeFileSync").mockImplementation((...args) => {
+            write(...args);
+            throw new Error("disk full");
+        });
+
+        const res = await update(
+            cookie,
+            id,
+            edited,
+            Buffer.concat([image, Buffer.from([0])])
+        );
+
+        expect(res.status).toBe(500);
+        expect(readReceipt(id)).toMatchObject({ name: "Cafe", version: 1 });
+        const lines = database.db
+            .select()
+            .from(receiptLines)
+            .where(eq(receiptLines.receiptId, id))
+            .all();
+        expect(lines).toHaveLength(4);
+        const photo = await getImage(cookie, id);
+        expect(Buffer.from(await photo.arrayBuffer()).equals(image)).toBe(true);
+        expect(storedFiles()).toEqual([`${id}.jpg`]);
     });
 });
 

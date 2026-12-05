@@ -491,7 +491,7 @@ export class ReceiptNewPageComponent implements OnDestroy {
         });
     }
 
-    // Answers true when the receipt was created
+    // Answers true when the receipt was created, or updated on the edit page
     private async save(): Promise<boolean> {
         if (this.locked() || this.imageLoading() || this.hasLeft) {
             return false;
@@ -540,29 +540,39 @@ export class ReceiptNewPageComponent implements OnDestroy {
             }
         }
 
+        const receipt = {
+            name: name.trim(),
+            receiptDate: date,
+            items: items.map((item) => ({
+                description: item.description.trim(),
+                priceCents: parseCents(item.price)
+            })),
+            // The amounts that were left at nothing are not worth keeping
+            adjustments: adjustments
+                .map((row) => ({
+                    name: row.name.trim(),
+                    amountCents: parseCents(row.amount)
+                }))
+                .filter((row) => row.amountCents !== 0)
+        };
         try {
-            await firstValueFrom(
-                this.receipts
-                    .create(
-                        {
-                            name: name.trim(),
-                            receiptDate: date,
-                            items: items.map((item) => ({
-                                description: item.description.trim(),
-                                priceCents: parseCents(item.price)
-                            })),
-                            // The amounts that were left at nothing are not worth keeping
-                            adjustments: adjustments
-                                .map((row) => ({
-                                    name: row.name.trim(),
-                                    amountCents: parseCents(row.amount)
-                                }))
-                                .filter((row) => row.amountCents !== 0)
-                        },
-                        photo
-                    )
-                    .pipe(takeUntil(this.destroyed))
-            );
+            if (this.editing) {
+                await firstValueFrom(
+                    this.receipts
+                        .update(
+                            this.route.snapshot.paramMap.get('id')!,
+                            receipt,
+                            photo
+                        )
+                        .pipe(takeUntil(this.destroyed))
+                );
+            } else {
+                await firstValueFrom(
+                    this.receipts
+                        .create(receipt, photo)
+                        .pipe(takeUntil(this.destroyed))
+                );
+            }
         } catch (error) {
             if (this.hasLeft) {
                 return false;

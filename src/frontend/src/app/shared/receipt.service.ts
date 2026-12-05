@@ -98,4 +98,22 @@ export class ReceiptService {
         }
         return this.http.post<{ id: string }>('/api/receipts', form);
     }
+
+    /*
+     * Replaces what a receipt holds, in the same form as create. The photo sent takes the place of
+     * the old one, and none sent removes it. Fails with a 404 when there is no receipt with that
+     * id, and a 400 when the server does not accept the receipt or the photo
+     */
+    update(
+        id: string,
+        receipt: CreateReceiptRequest,
+        image: Blob | null
+    ): Observable<{ id: string }> {
+        const form = new FormData();
+        form.append('receipt', JSON.stringify(receipt));
+        if (image) {
+            form.append('image', image, 'receipt.jpg');
+        }
+        return this.http.put<{ id: string }>(`/api/receipts/${id}`, form);
+    }
 }

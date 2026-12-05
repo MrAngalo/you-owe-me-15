@@ -424,7 +424,8 @@
                     } @else if (imageLoading()) {
                         Loading photo…
                     } @else {
-                        Save receipt · {{ total() / 100 | currency }}
+                        {{ editing ? "Save receipt" : "New receipt" }} ·
+                        {{ total() / 100 | currency }}
                     }
                 </button>
             </div>
