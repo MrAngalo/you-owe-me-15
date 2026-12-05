@@ -34,9 +34,56 @@
     >
         <!-- REFERENCE IMAGE -->
 
-        <app-image-picker
-            class="card lg:sticky lg:top-26 lg:col-start-1 lg:row-span-2 lg:row-start-1"
-        />
+        <div
+            class="grid gap-6 lg:sticky lg:top-26 lg:col-start-1 lg:row-span-2 lg:row-start-1"
+        >
+            <app-image-picker
+                class="card"
+                (imageChange)="imageChanged($event)"
+            />
+
+            <!-- Only once an image is picked -->
+            @if (image()) {
+                <section class="card">
+                    <span class="tag">Optional</span>
+                    <h2 class="card-title mt-1">Fill in from the photo</h2>
+                    <p class="hint mt-2">
+                        Reads the merchant, date, items, tax and discounts from
+                        the photo. It only works while the item list is empty
+                        and takes a few seconds. Check every amount before
+                        saving.
+                    </p>
+                    <button
+                        type="button"
+                        class="btn-secondary mt-4 w-full"
+                        [disabled]="!canScan()"
+                        (click)="scan()"
+                    >
+                        @if (scanning()) {
+                            Reading the receipt…
+                        } @else {
+                            <app-icon name="receipt" class="size-5" />
+                            Scan receipt
+                        }
+                    </button>
+                    @if (hasItems() && !scanning() && scanned() === null) {
+                        <p class="hint mt-3">
+                            Remove the items you added to scan the receipt.
+                        </p>
+                    }
+                    @if (scanProblem(); as message) {
+                        <p class="field-error mt-3">{{ message }}</p>
+                    }
+                    @if (scanned() !== null) {
+                        <p class="hint mt-3">
+                            Filled in {{ scanned() }}
+                            {{ scanned() === 1 ? "item" : "items" }}. Check them
+                            against the receipt.
+                        </p>
+                    }
+                </section>
+            }
+        </div>
 
         <div class="grid gap-6 lg:col-start-2">
             <!-- STEP 1: RECEIPT DETAILS -->

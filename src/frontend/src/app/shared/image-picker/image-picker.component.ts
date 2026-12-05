@@ -1,9 +1,8 @@
 import {
     Component,
     ElementRef,
-    Injector,
-    afterNextRender,
-    inject,
+    OnDestroy,
+    output,
     signal,
     viewChild
 } from '@angular/core';
@@ -16,20 +15,22 @@ const MAX_BYTES = 10 * 1024 * 1024;
     imports: [IconComponent],
     templateUrl: './image-picker.component.html'
 })
-export class ImagePickerComponent {
-    private readonly injector = inject(Injector);
-
-    private readonly dropzone = viewChild<ElementRef<HTMLElement>>('dropzone');
-    private readonly canvas =
-        viewChild<ElementRef<HTMLCanvasElement>>('canvas');
+export class ImagePickerComponent implements OnDestroy {
     private readonly input =
         viewChild.required<ElementRef<HTMLInputElement>>('input');
 
     // The picked image, or null while the upload field is shown
     protected readonly bitmap = signal<ImageBitmap | null>(null);
-    // The canvas takes the size the upload field had when the image was picked
-    protected readonly size = signal({ width: 0, height: 0 });
+    // Lets the image tag show the picked file
+    protected readonly previewUrl = signal<string | null>(null);
     protected readonly problem = signal<string | null>(null);
+
+    ngOnDestroy(): void {
+        this.revokePreview();
+    }
+
+    // The picked image, or null once it is removed. The picker closes the bitmap when it is removed
+    readonly imageChange = output<ImageBitmap | null>();
 
     protected browse(): void {
         this.input().nativeElement.click();
@@ -59,47 +60,28 @@ export class ImagePickerComponent {
             return;
         }
 
-        const box = this.dropzone()?.nativeElement.getBoundingClientRect();
-        this.size.set({
-            width: Math.round(box?.width ?? bitmap.width),
-            height: Math.round(box?.height ?? bitmap.height)
-        });
+        this.revokePreview();
+        this.previewUrl.set(URL.createObjectURL(file));
         this.bitmap.set(bitmap);
-        afterNextRender(
-            { write: () => this.draw(bitmap) },
-            {
-                injector: this.injector
-            }
-        );
+        this.imageChange.emit(bitmap);
     }
 
     protected clear(): void {
         this.bitmap()?.close();
         this.bitmap.set(null);
+        this.revokePreview();
+        this.previewUrl.set(null);
+        this.imageChange.emit(null);
         this.problem.set(null);
         // Lets the same file be picked again
         this.input().nativeElement.value = '';
     }
 
-    // Fits the whole image inside the canvas, centered
-    private draw(bitmap: ImageBitmap): void {
-        const canvas = this.canvas()?.nativeElement;
-        const context = canvas?.getContext('2d');
-        if (!canvas || !context) {
-            return;
+    // The browser holds the file in memory until its URL is revoked
+    private revokePreview(): void {
+        const url = this.previewUrl();
+        if (url) {
+            URL.revokeObjectURL(url);
         }
-        const scale = Math.min(
-            canvas.width / bitmap.width,
-            canvas.height / bitmap.height
-        );
-        const width = bitmap.width * scale;
-        const height = bitmap.height * scale;
-        context.drawImage(
-            bitmap,
-            (canvas.width - width) / 2,
-            (canvas.height - height) / 2,
-            width,
-            height
-        );
     }
 }

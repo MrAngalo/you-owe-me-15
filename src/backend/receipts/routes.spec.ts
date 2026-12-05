@@ -2,20 +2,26 @@ import express from "express";
 import { Server } from "http";
 import { AddressInfo } from "net";
 import { sessions, users } from "../auth/models";
+import { apiErrorHandler, apiNotFound } from "../core/api-errors";
 import { AppDatabase, openDatabase } from "../core/database";
 import { createToken, hashToken } from "../core/token";
 import { ReceiptStatus, receiptParticipants, receipts } from "./models";
 import { createReceiptsRouter } from "./routes";
+import { ScanError, ScannedReceipt } from "./scanner";
 
 let database: AppDatabase;
 let server: Server;
 let baseUrl: string;
+const scan = vi.fn<(image: Buffer) => Promise<ScannedReceipt>>();
 
 beforeEach(async () => {
     database = openDatabase(":memory:");
+    scan.mockReset();
 
     const app = express();
-    app.use("/api/receipts", createReceiptsRouter(database.db));
+    app.use("/api/receipts", createReceiptsRouter(database.db, { scan }));
+    app.use("/api", apiNotFound);
+    app.use("/api", apiErrorHandler);
 
     // Port 0 lets the system pick a free port
     server = await new Promise<Server>((resolve) => {
@@ -161,5 +167,91 @@ describe("GET /", () => {
         );
 
         expect(names).toEqual(["New", "Middle", "Old"]);
+    });
+});
+
+describe("POST /scan", () => {
+    const scanned: ScannedReceipt = {
+        merchant: "Cafe",
+        date: "2026-04-12",
+        items: [{ description: "Coffee", priceCents: 325 }],
+        adjustments: [{ name: "Tax", amountCents: 27 }]
+    };
+    const image = Buffer.from([0xff, 0xd8, 0xff, 0xe0]);
+
+    function postScan(
+        cookie: string | undefined,
+        body: Buffer,
+        contentType = "image/jpeg"
+    ): Promise<Response> {
+        return fetch(`${baseUrl}/scan`, {
+            method: "POST",
+            headers: {
+                "content-type": contentType,
+                ...(cookie ? { cookie } : {})
+            },
+            body: new Uint8Array(body)
+        });
+    }
+
+    it("answers 404 as JSON for a path no router handles", async () => {
+        const res = await fetch(`${baseUrl}/../nothing`, { method: "POST" });
+
+        expect(res.status).toBe(404);
+        expect(await res.json()).toEqual({ error: "Not found" });
+    });
+
+    it("answers 401 without a session", async () => {
+        expect((await postScan(undefined, image)).status).toBe(401);
+        expect(scan).not.toHaveBeenCalled();
+    });
+
+    it("hands the image to the scanner and answers what it read", async () => {
+        const { cookie } = addSignedInUser("alice");
+        scan.mockResolvedValue(scanned);
+
+        const res = await postScan(cookie, image);
+
+        expect(res.status).toBe(200);
+        expect(await res.json()).toEqual(scanned);
+        expect(scan.mock.calls[0][0].equals(image)).toBe(true);
+    });
+
+    it("answers 415 when the body is not an image", async () => {
+        const { cookie } = addSignedInUser("alice");
+
+        const res = await postScan(cookie, image, "application/json");
+
+        expect(res.status).toBe(415);
+        expect(scan).not.toHaveBeenCalled();
+    });
+
+    it("answers 413 when the image is over 10 MB", async () => {
+        const { cookie } = addSignedInUser("alice");
+
+        const res = await postScan(cookie, Buffer.alloc(10 * 1024 * 1024 + 1));
+
+        expect(res.status).toBe(413);
+        expect(await res.json()).toEqual({ error: "request entity too large" });
+        expect(scan).not.toHaveBeenCalled();
+    });
+
+    it("answers 422 when no items could be read", async () => {
+        const { cookie } = addSignedInUser("alice");
+        scan.mockRejectedValue(new ScanError("no items", "unreadable"));
+
+        const res = await postScan(cookie, image);
+
+        expect(res.status).toBe(422);
+    });
+
+    it("answers 502 when the scanner is unavailable", async () => {
+        const { cookie } = addSignedInUser("alice");
+        scan.mockRejectedValue(new ScanError("down", "unavailable"));
+        vi.spyOn(console, "error").mockImplementation(() => undefined);
+
+        const res = await postScan(cookie, image);
+
+        expect(res.status).toBe(502);
     });
 });

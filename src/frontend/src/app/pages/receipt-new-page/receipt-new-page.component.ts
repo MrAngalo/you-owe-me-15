@@ -24,7 +24,8 @@ import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom, map } from 'rxjs';
 import { IconComponent } from '../../shared/icon/icon.component';
 import { ImagePickerComponent } from '../../shared/image-picker/image-picker.component';
-import { ReceiptService } from '../../shared/receipt.service';
+import { toScanImage } from '../../shared/image-picker/scan-image';
+import { ReceiptService, ScannedReceipt } from '../../shared/receipt.service';
 import {
     DATE_PATTERN,
     MONEY_PATTERN,
@@ -124,6 +125,24 @@ export class ReceiptNewPageComponent {
     );
     protected readonly total = computed(() => receiptTotal(this.value()));
 
+    // The picked image, which the scan reads
+    protected readonly image = signal<ImageBitmap | null>(null);
+    protected readonly scanning = signal(false);
+    // What went wrong when reading the image, shown under the scan button
+    protected readonly scanProblem = signal<string | null>(null);
+    // How many items the last scan filled in
+    protected readonly scanned = signal<number | null>(null);
+
+    // The scan only fills an empty list, so nothing the user typed is lost
+    protected readonly hasItems = computed(() =>
+        this.value().items.some(
+            (row) => row.description.trim() || row.price.trim()
+        )
+    );
+    protected readonly canScan = computed(
+        () => this.image() !== null && !this.hasItems() && !this.scanning()
+    );
+
     private readonly addItemButton =
         viewChild.required<ElementRef<HTMLButtonElement>>('addItemButton');
 
@@ -192,6 +211,84 @@ export class ReceiptNewPageComponent {
         const text = (cents / 100).toFixed(2);
         if (text !== control.value) {
             control.setValue(text);
+        }
+    }
+
+    // ---------- Scan ----------
+
+    // A different image has nothing to do with what the last one gave
+    protected imageChanged(image: ImageBitmap | null): void {
+        this.image.set(image);
+        this.scanProblem.set(null);
+        this.scanned.set(null);
+    }
+
+    protected async scan(): Promise<void> {
+        const image = this.image();
+        if (!image || !this.canScan()) {
+            return;
+        }
+        this.scanning.set(true);
+        this.scanProblem.set(null);
+        this.scanned.set(null);
+        try {
+            const scanned = await firstValueFrom(
+                this.receipts.scan(await toScanImage(image))
+            );
+            // The scan takes a few seconds, and the person may have started typing in the meantime
+            if (this.hasItems()) {
+                this.scanProblem.set(
+                    'You added items while the receipt was being read, so nothing was changed.'
+                );
+                return;
+            }
+            this.fill(scanned);
+            this.scanned.set(scanned.items.length);
+        } catch (error) {
+            // A 401 never gets here, the interceptor sends the user to sign in
+            this.scanProblem.set(
+                error instanceof HttpErrorResponse &&
+                    typeof error.error?.error === 'string'
+                    ? error.error.error
+                    : 'Something went wrong reading the receipt. Please try again, or enter the items yourself.'
+            );
+        } finally {
+            this.scanning.set(false);
+        }
+    }
+
+    // Puts what was read into the form, the items replace the empty row
+    private fill(scanned: ScannedReceipt): void {
+        const { name, date, items, adjustments } = this.form.controls;
+        if (scanned.merchant && !name.value.trim()) {
+            name.setValue(scanned.merchant);
+        }
+        if (scanned.date) {
+            date.setValue(scanned.date);
+        }
+
+        items.clear();
+        for (const item of scanned.items) {
+            const row = this.newItem();
+            row.setValue({
+                description: item.description,
+                price: (item.priceCents / 100).toFixed(2)
+            });
+            items.push(row);
+        }
+
+        // Tax, tip and discount are the rows with a fixed name
+        for (const row of adjustments.controls) {
+            const found = scanned.adjustments.find(
+                (adjustment) =>
+                    row.controls.fixed.value &&
+                    adjustment.name === row.controls.name.value
+            );
+            if (found) {
+                row.controls.amount.setValue(
+                    (found.amountCents / 100).toFixed(2)
+                );
+            }
         }
     }
 

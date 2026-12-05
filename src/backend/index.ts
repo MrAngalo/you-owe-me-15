@@ -2,9 +2,11 @@ import express from "express";
 import path from "path";
 import { scheduleCleanup } from "./auth/cleanup";
 import { createAuthRouter } from "./auth/routes";
+import { apiErrorHandler, apiNotFound } from "./core/api-errors";
 import { openDatabase } from "./core/database";
 import { createMailer } from "./core/mailer";
 import { createReceiptsRouter } from "./receipts/routes";
+import { createReceiptScanner } from "./receipts/scanner";
 
 const app = express();
 
@@ -38,10 +40,14 @@ if (mailer.enabled) {
     );
 }
 
+const scanner = createReceiptScanner();
+
 app.use(express.json());
 
 app.use("/api/auth", createAuthRouter(db, mailer));
-app.use("/api/receipts", createReceiptsRouter(db));
+app.use("/api/receipts", createReceiptsRouter(db, scanner));
+app.use("/api", apiNotFound);
+app.use("/api", apiErrorHandler);
 
 // Allows static files (images, fonts, icons) to be fetched under root
 app.use(express.static(STATIC_DIR));

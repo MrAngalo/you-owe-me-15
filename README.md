@@ -30,6 +30,21 @@ A Mailgun sandbox domain only sends to recipients authorized in the dashboard. I
 
 Email clients load images from a public URL, so `MAIL_ASSETS_URL` cannot be localhost. Upload the contents of `src/backend/templates/assets/` to a public server, keeping the `img/` folder, and set `MAIL_ASSETS_URL` to the uploaded folder's URL.
 
+## Receipt scanning
+
+The new receipt form can fill itself in from a photo. The server sends the photo to a vision model running in [Ollama](https://ollama.com), so Ollama has to run on the same machine, or on one the server can reach. Pull the model once:
+
+```sh
+ollama pull qwen3-vl:2b-instruct
+```
+
+The model needs about 2 GB of GPU memory, or runs on the CPU, slowly. A scan takes a few seconds on a GPU. Both settings are optional in `.env`, and these are the defaults:
+
+- `OLLAMA_URL`: `http://localhost:11434`
+- `OLLAMA_MODEL`: `qwen3-vl:2b-instruct`
+
+If Ollama is not running, the form says scanning is unavailable, and the receipt can still be entered by hand.
+
 ## Development
 
 Run both commands in separate terminals

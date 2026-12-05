@@ -1,13 +1,18 @@
 import { count, desc, eq } from "drizzle-orm";
 import { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
-import { Router } from "express";
+import express, { Router } from "express";
 import { createRequireSession } from "../auth/middleware";
 import * as schema from "../core/models";
 import { receiptLines, receiptParticipants, receipts } from "./models";
 import { createReceiptBody } from "./schemas";
+import { ReceiptScanner, ScanError } from "./scanner";
+
+// The largest image the scan accepts. The form sends a downscaled JPEG, far below this
+const MAX_SCAN_BYTES = 10 * 1024 * 1024;
 
 export function createReceiptsRouter(
-    db: BetterSQLite3Database<typeof schema>
+    db: BetterSQLite3Database<typeof schema>,
+    scanner: ReceiptScanner
 ): Router {
     const router = Router();
     router.use(createRequireSession(db));
@@ -104,6 +109,42 @@ export function createReceiptsRouter(
 
         res.status(201).json({ id: receiptId });
     });
+
+    /*
+     * Reads the receipt in the image that is the request body. Answers what the receipt form
+     * is filled in with: merchant, date, items and adjustments. Nothing is saved
+     */
+    router.post(
+        "/scan",
+        express.raw({
+            type: ["image/jpeg", "image/png", "image/webp"],
+            limit: MAX_SCAN_BYTES
+        }),
+        async (req, res) => {
+            // The parser leaves the body alone when the type is not one of those
+            if (!Buffer.isBuffer(req.body) || req.body.length === 0) {
+                res.status(415).json({
+                    error: "Send the receipt as a JPEG, PNG or WebP image"
+                });
+                return;
+            }
+
+            try {
+                res.json(await scanner.scan(req.body));
+            } catch (error) {
+                if (error instanceof ScanError && error.kind === "unreadable") {
+                    res.status(422).json({
+                        error: "We couldn't read any items from that image"
+                    });
+                    return;
+                }
+                console.error("[receipts] Scan failed:", error);
+                res.status(502).json({
+                    error: "Receipt scanning isn't available right now"
+                });
+            }
+        }
+    );
 
     return router;
 }

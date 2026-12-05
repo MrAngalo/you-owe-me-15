@@ -7,20 +7,18 @@
     accept="image/jpeg,image/png,image/heic"
     (change)="pick()"
 />
-@if (bitmap()) {
-    <canvas
-        #canvas
+@if (previewUrl(); as url) {
+    <img
+        [src]="url"
+        alt="Reference image"
         class="mt-5 h-auto w-full rounded-[20px] border-2 border-line dark:border-frost/16"
-        [width]="size().width"
-        [height]="size().height"
-    ></canvas>
+    />
     <button type="button" class="btn-secondary mt-4 w-full" (click)="clear()">
         <app-icon name="close" class="size-5" />
         Remove image
     </button>
 } @else {
     <div
-        #dropzone
         class="mt-5 grid justify-items-center gap-3 rounded-[20px] border-2 border-dashed border-line px-5 py-9 text-center dark:border-frost/16"
     >
         <span
