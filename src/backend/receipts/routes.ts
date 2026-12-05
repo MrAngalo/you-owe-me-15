@@ -17,6 +17,12 @@ export function createReceiptsRouter(
     const router = Router();
     router.use(createRequireSession(db));
 
+    /*
+     * The model reads one receipt at a time, a second would only slow down both. The id of the
+     * user whose scan is running, null when none is
+     */
+    let scanningUserId: string | null = null;
+
     // Every receipt the signed-in user created, most recently edited first
     router.get("/", (req, res) => {
         const rows = db
@@ -129,6 +135,21 @@ export function createReceiptsRouter(
                 return;
             }
 
+            // This runs without waiting, so no other request gets in between the check and the claim
+            if (scanningUserId === req.userId) {
+                res.status(429).json({
+                    error: "A scan is already running, wait for it to finish"
+                });
+                return;
+            }
+            if (scanningUserId !== null) {
+                res.status(503).json({
+                    error: "Scanning is busy right now, try again in a minute"
+                });
+                return;
+            }
+            scanningUserId = req.userId!;
+
             try {
                 res.json(await scanner.scan(req.body));
             } catch (error) {
@@ -142,6 +163,9 @@ export function createReceiptsRouter(
                 res.status(502).json({
                     error: "Receipt scanning isn't available right now"
                 });
+            } finally {
+                // Held until the scanner is done, even if the person left
+                scanningUserId = null;
             }
         }
     );

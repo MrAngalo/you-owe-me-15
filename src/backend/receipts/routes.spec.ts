@@ -352,6 +352,57 @@ describe("POST /scan", () => {
         expect(scan).not.toHaveBeenCalled();
     });
 
+    describe("while a scan is running", () => {
+        // Starts a scan that does not finish until the returned function is called
+        async function startSlowScan(cookie: string) {
+            let finish!: () => void;
+            scan.mockReturnValueOnce(
+                new Promise((resolve) => {
+                    finish = () => resolve(scanned);
+                })
+            );
+            const first = postScan(cookie, image);
+            await vi.waitFor(() => expect(scan).toHaveBeenCalledTimes(1));
+            return { first, finish };
+        }
+
+        it("answers 429 to a second scan from the same user", async () => {
+            const { cookie } = addSignedInUser("alice");
+            const { first, finish } = await startSlowScan(cookie);
+
+            const second = await postScan(cookie, image);
+
+            expect(second.status).toBe(429);
+            expect(scan).toHaveBeenCalledTimes(1);
+            finish();
+            expect((await first).status).toBe(200);
+        });
+
+        it("answers 503 to a scan from another user", async () => {
+            const alice = addSignedInUser("alice");
+            const bob = addSignedInUser("bob");
+            const { first, finish } = await startSlowScan(alice.cookie);
+
+            const second = await postScan(bob.cookie, image);
+
+            expect(second.status).toBe(503);
+            expect(scan).toHaveBeenCalledTimes(1);
+            finish();
+            await first;
+        });
+
+        it("takes the next scan once the first is done, even when it failed", async () => {
+            const { cookie } = addSignedInUser("alice");
+            scan.mockRejectedValueOnce(new ScanError("down", "unavailable"));
+            vi.spyOn(console, "error").mockImplementation(() => undefined);
+            expect((await postScan(cookie, image)).status).toBe(502);
+
+            scan.mockResolvedValueOnce(scanned);
+
+            expect((await postScan(cookie, image)).status).toBe(200);
+        });
+    });
+
     it("answers 422 when no items could be read", async () => {
         const { cookie } = addSignedInUser("alice");
         scan.mockRejectedValue(new ScanError("no items", "unreadable"));
