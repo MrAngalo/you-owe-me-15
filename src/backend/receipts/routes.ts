@@ -153,8 +153,6 @@ export function createReceiptsRouter(
                 version: receipts.version,
                 createdAt: receipts.createdAt,
                 updatedAt: receipts.updatedAt,
-                finalizedAt: receipts.finalizedAt,
-                settledAt: receipts.settledAt,
                 others: count(receiptParticipants.id)
             })
             .from(receipts)

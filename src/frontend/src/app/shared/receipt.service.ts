@@ -26,11 +26,9 @@ export interface Receipt {
     version: number;
     // People on the receipt, the user included
     people: number;
-    // ISO dates. The last two stay null until the receipt reaches that status
+    // ISO dates
     createdAt: string;
     updatedAt: string;
-    finalizedAt: string | null;
-    settledAt: string | null;
 }
 
 // What the receipt form sends. Money is in integer cents

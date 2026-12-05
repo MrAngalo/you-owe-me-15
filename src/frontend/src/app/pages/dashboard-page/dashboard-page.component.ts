@@ -98,16 +98,11 @@ function toCard(receipt: Receipt): ReceiptCard {
             hint = `All ${total} is allocated.`;
             break;
         case 'finalized':
-            // The date stays null until the receipt reaches this status
-            details = receipt.finalizedAt
-                ? `${people} · Finalized ${shortDate(receipt.finalizedAt)}`
-                : people;
+            details = people;
             hint = `Claims are locked at version ${receipt.version}.`;
             break;
         case 'settled':
-            details = receipt.settledAt
-                ? `${people} · Settled ${shortDate(receipt.settledAt)}`
-                : people;
+            details = people;
             hint = 'Every repayment is recorded.';
             break;
     }
