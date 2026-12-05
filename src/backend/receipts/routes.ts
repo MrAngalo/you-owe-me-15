@@ -184,6 +184,10 @@ export function createReceiptsRouter(
                     left.abort();
                 }
             });
+            // The close event has already happened when the person left while the body was read
+            if (res.destroyed) {
+                left.abort();
+            }
 
             try {
                 res.json(await scanner.scan(req.body, left.signal));

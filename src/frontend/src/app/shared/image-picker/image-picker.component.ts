@@ -114,6 +114,8 @@ export class ImagePickerComponent implements OnDestroy {
     }
 
     protected clear(): void {
+        // A decode still running must not bring the removed image back
+        this.latestPick++;
         this.bitmap()?.close();
         this.bitmap.set(null);
         this.revokePreview();

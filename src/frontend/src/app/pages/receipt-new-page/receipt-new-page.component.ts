@@ -479,7 +479,7 @@ export class ReceiptNewPageComponent implements OnDestroy {
             return false;
         }
 
-        this.busy.set(false);
+        // Stays busy, so the form is locked until the page navigates away
         return true;
     }
 }

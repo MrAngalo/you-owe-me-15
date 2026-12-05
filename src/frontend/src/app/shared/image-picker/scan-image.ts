@@ -8,8 +8,9 @@ const MAX_SIDE = 1600;
 export function toScanImage(bitmap: ImageBitmap): Promise<Blob> {
     const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
     const canvas = document.createElement('canvas');
-    canvas.width = Math.round(bitmap.width * scale);
-    canvas.height = Math.round(bitmap.height * scale);
+    // A very narrow image would round to nothing, and an empty canvas cannot be encoded
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
 
     const context = canvas.getContext('2d');
     if (!context) {
