@@ -56,6 +56,13 @@ export const routes: Routes = [
                 path: 'receipts/new',
                 component: ReceiptNewPageComponent,
                 title: 'New receipt - You Owe Me 15'
+            },
+            {
+                // Same page as a new receipt for now, the id is not read yet
+                path: 'receipts/:id/edit',
+                component: ReceiptNewPageComponent,
+                title: 'Edit receipt - You Owe Me 15',
+                data: { mode: 'edit' }
             }
         ]
     }

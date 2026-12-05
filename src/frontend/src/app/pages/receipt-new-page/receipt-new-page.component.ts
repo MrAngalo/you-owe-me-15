@@ -21,7 +21,7 @@ import {
     ValidatorFn,
     Validators
 } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subject, firstValueFrom, map, takeUntil } from 'rxjs';
 import { IconComponent } from '../../shared/icon/icon.component';
 import { ImagePickerComponent } from '../../shared/image-picker/image-picker.component';
@@ -97,6 +97,9 @@ type ScanState =
 export class ReceiptNewPageComponent implements OnDestroy {
     private readonly receipts = inject(ReceiptService);
     private readonly router = inject(Router);
+    // The edit route reuses this page, only the heading differs
+    protected readonly editing =
+        inject(ActivatedRoute).snapshot.data['mode'] === 'edit';
     private readonly injector = inject(Injector);
     // Ends the requests still running when the page is left
     private readonly destroyed = new Subject<void>();
