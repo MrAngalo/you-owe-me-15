@@ -25,7 +25,12 @@ export class ImagePickerComponent implements OnDestroy {
     protected readonly previewUrl = signal<string | null>(null);
     protected readonly problem = signal<string | null>(null);
 
+    // Counts the picks, so a slow decode that finishes after a newer pick is dropped
+    private latestPick = 0;
+
     ngOnDestroy(): void {
+        // Makes a decode still running count as old
+        this.latestPick++;
         // Decoded pixels stay in memory until the bitmap is closed
         this.bitmap()?.close();
         this.revokePreview();
@@ -43,6 +48,7 @@ export class ImagePickerComponent implements OnDestroy {
         if (!file) {
             return;
         }
+        const pick = ++this.latestPick;
         this.problem.set(null);
         if (file.size > MAX_BYTES) {
             this.problem.set('That image is larger than 10 MB.');
@@ -54,11 +60,19 @@ export class ImagePickerComponent implements OnDestroy {
         try {
             bitmap = await createImageBitmap(file);
         } catch {
+            // A newer pick, or the picker is gone, has its own say
+            if (pick !== this.latestPick) {
+                return;
+            }
             // Not an image, or a format this browser cannot read
             this.problem.set(
                 "This browser can't read that image. Try a JPG or PNG."
             );
             this.input().nativeElement.value = '';
+            return;
+        }
+        if (pick !== this.latestPick) {
+            bitmap.close();
             return;
         }
 

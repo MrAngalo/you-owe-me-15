@@ -167,6 +167,52 @@ describe("normalizeScan", () => {
         expect(scan.adjustments).toEqual([{ name: "Tax", amountCents: 10 }]);
     });
 
+    it("takes the tax from the tax lines when the model gives none", () => {
+        const scan = normalizeScan({
+            items: [
+                { name: "Eggs", quantity: 1, total_price: 1.37 },
+                { name: "State Tax", quantity: 1, total_price: 0.1 },
+                { name: "City Tax", quantity: 1, total_price: 0.05 }
+            ]
+        });
+
+        expect(scan.items).toHaveLength(1);
+        expect(scan.adjustments).toEqual([{ name: "Tax", amountCents: 15 }]);
+    });
+
+    it("prefers the tax the model gives over the tax lines", () => {
+        const scan = normalizeScan({
+            items: [
+                { name: "Eggs", quantity: 1, total_price: 1.37 },
+                { name: "Sales Tax", quantity: 1, total_price: 0.1 }
+            ],
+            tax: 0.12
+        });
+
+        expect(scan.adjustments).toEqual([{ name: "Tax", amountCents: 12 }]);
+    });
+
+    it.each(["Tip", "GRATUITY", "Tip 18%"])(
+        "leaves out the tip line %j, which the tip adjustment covers",
+        (name) => {
+            const scan = normalizeScan({
+                items: [
+                    { name: "Burger", quantity: 1, total_price: 10 },
+                    { name, quantity: 1, total_price: 2 }
+                ],
+                tip: 2,
+                total: 12
+            });
+
+            expect(scan.items.map((item) => item.description)).toEqual([
+                "Burger"
+            ]);
+            expect(scan.adjustments).toEqual([
+                { name: "Tip", amountCents: 200 }
+            ]);
+        }
+    );
+
     it("keeps an item that only mentions tax", () => {
         const scan = normalizeScan({
             items: [{ name: "Tax-free snacks", quantity: 1, total_price: 4 }]
@@ -405,6 +451,23 @@ describe("createReceiptScanner", () => {
         await createReceiptScanner().scan(image);
 
         expect(fetchMock.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal);
+    });
+
+    it("stops the request when the caller aborts", async () => {
+        const fetchMock = answerWith(
+            JSON.stringify({
+                items: [{ name: "Coffee", quantity: 1, total_price: 3.25 }]
+            })
+        );
+        const caller = new AbortController();
+
+        await createReceiptScanner().scan(image, caller.signal);
+        const sent = fetchMock.mock.calls[0][1].signal as AbortSignal;
+        expect(sent.aborted).toBe(false);
+
+        caller.abort();
+
+        expect(sent.aborted).toBe(true);
     });
 
     it("fails as unavailable when Ollama answers with an error", async () => {

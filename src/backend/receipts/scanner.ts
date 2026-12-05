@@ -15,8 +15,8 @@ export interface ScannedReceipt {
 }
 
 export interface ReceiptScanner {
-    // Rejects with a ScanError when the receipt cannot be read
-    scan(image: Buffer): Promise<ScannedReceipt>;
+    // Rejects with a ScanError when the receipt cannot be read. Aborting the signal stops the read
+    scan(image: Buffer, signal?: AbortSignal): Promise<ScannedReceipt>;
 }
 
 /*
@@ -94,11 +94,12 @@ const modelAnswer = z.object({
 
 /*
  * The model sometimes lists these lines of the receipt as items. The whole name has to be one of
- * them, optionally with a rate after it: "Sales Tax 8%", "CA Tax 0.08". A tax line may have up to
- * two words before "tax", such as the state or the kind of tax. "Tax-free snacks" is an item
+ * them, optionally with a rate after it: "Tip 18%", "CA Tax 0.08". A tax line may have up to two
+ * words before "tax", such as the state or the kind of tax. "Tax-free snacks" is an item
  */
+const TAX_LINE = /^\s*([a-z]+\s+){0,2}tax(\s*\(?[\d.]+\s*%?\)?)?\s*:?\s*$/i;
 const SUMMARY_LINE =
-    /^\s*(sub[\s-]*total|total|balance due|amount due|([a-z]+\s+){0,2}tax)(\s*\(?[\d.]+\s*%?\)?)?\s*:?\s*$/i;
+    /^\s*(sub[\s-]*total|total|balance due|amount due|tip|gratuity)(\s*\(?[\d.]+\s*%?\)?)?\s*:?\s*$/i;
 
 const MONTHS = [
     "jan",
@@ -193,8 +194,16 @@ export function normalizeScan(answer: unknown): ScannedReceipt {
 
     const items: ScannedReceipt["items"] = [];
     let discountCents = 0;
+    // Tax lines the model listed as items, for when it gives no tax of its own
+    let taxFromLinesCents = 0;
     for (const line of lines) {
         const cents = toCents(line.total_price);
+        if (TAX_LINE.test(line.name)) {
+            if (cents > 0 && isUsableCents(cents)) {
+                taxFromLinesCents += cents;
+            }
+            continue;
+        }
         if (!isUsableCents(cents) || SUMMARY_LINE.test(line.name)) {
             continue;
         }
@@ -227,7 +236,10 @@ export function normalizeScan(answer: unknown): ScannedReceipt {
      * The receipt form takes a tax or a tip as a charge, never as a credit. An amount too large
      * for the form is left out everywhere, so the tip check below sees what the form will have
      */
-    const taxCents = usableOrZero(Math.max(toCents(tax ?? 0), 0));
+    const reportedTaxCents = Math.max(toCents(tax ?? 0), 0);
+    const taxCents = usableOrZero(
+        reportedTaxCents > 0 ? reportedTaxCents : taxFromLinesCents
+    );
     const discount = usableOrZero(discountCents);
 
     const adjustments: ScannedReceipt["adjustments"] = [];
@@ -271,7 +283,9 @@ export function createReceiptScanner(): ReceiptScanner {
     const model = process.env.OLLAMA_MODEL || DEFAULT_OLLAMA_MODEL;
 
     return {
-        async scan(image) {
+        async scan(image, signal) {
+            // Default is no limit, too long to wait for a model that is stuck
+            const timeout = AbortSignal.timeout(SCAN_TIMEOUT_MS);
             let response: Response;
             try {
                 response = await fetch(`${url}/api/chat`, {
@@ -298,8 +312,9 @@ export function createReceiptScanner(): ReceiptScanner {
                             }
                         ]
                     }),
-                    // Default is no limit, too long to wait for a model that is stuck
-                    signal: AbortSignal.timeout(SCAN_TIMEOUT_MS)
+                    signal: signal
+                        ? AbortSignal.any([timeout, signal])
+                        : timeout
                 });
             } catch (error) {
                 throw new ScanError(

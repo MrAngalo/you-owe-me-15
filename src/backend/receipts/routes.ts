@@ -150,9 +150,23 @@ export function createReceiptsRouter(
             }
             scanningUserId = req.userId!;
 
+            /*
+             * When the person leaves before the answer, the read is stopped. The next scan is not
+             * held up by a read nobody waits for
+             */
+            const left = new AbortController();
+            res.on("close", () => {
+                if (!res.writableFinished) {
+                    left.abort();
+                }
+            });
+
             try {
-                res.json(await scanner.scan(req.body));
+                res.json(await scanner.scan(req.body, left.signal));
             } catch (error) {
+                if (left.signal.aborted) {
+                    return;
+                }
                 if (error instanceof ScanError && error.kind === "unreadable") {
                     res.status(422).json({
                         error: "We couldn't read any items from that image"
@@ -164,7 +178,6 @@ export function createReceiptsRouter(
                     error: "Receipt scanning isn't available right now"
                 });
             } finally {
-                // Held until the scanner is done, even if the person left
                 scanningUserId = null;
             }
         }

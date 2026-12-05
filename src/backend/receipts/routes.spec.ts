@@ -18,7 +18,8 @@ import { ScanError, ScannedReceipt } from "./scanner";
 let database: AppDatabase;
 let server: Server;
 let baseUrl: string;
-const scan = vi.fn<(image: Buffer) => Promise<ScannedReceipt>>();
+const scan =
+    vi.fn<(image: Buffer, signal?: AbortSignal) => Promise<ScannedReceipt>>();
 
 beforeEach(async () => {
     database = openDatabase(":memory:");
@@ -256,7 +257,7 @@ describe("POST /", () => {
         [
             "a price that is not whole cents",
             { ...body, items: [{ description: "Soup", priceCents: 1.5 }] },
-            undefined
+            "Price must be in whole cents"
         ]
     ])("answers 400 for %s", async (_label, payload, message) => {
         const { cookie } = addSignedInUser("alice");
@@ -389,6 +390,36 @@ describe("POST /scan", () => {
             expect(scan).toHaveBeenCalledTimes(1);
             finish();
             await first;
+        });
+
+        it("stops the scan and takes the next one when the person leaves", async () => {
+            const { cookie } = addSignedInUser("alice");
+            // A scan that only ends when it is stopped
+            scan.mockImplementationOnce(
+                (_image, signal) =>
+                    new Promise((_resolve, reject) =>
+                        signal?.addEventListener("abort", () =>
+                            reject(new Error("stopped"))
+                        )
+                    )
+            );
+            const left = new AbortController();
+            const first = fetch(`${baseUrl}/scan`, {
+                method: "POST",
+                headers: { "content-type": "image/jpeg", cookie },
+                body: new Uint8Array(image),
+                signal: left.signal
+            });
+            await vi.waitFor(() => expect(scan).toHaveBeenCalledTimes(1));
+
+            left.abort();
+            await expect(first).rejects.toThrow();
+
+            await vi.waitFor(() =>
+                expect(scan.mock.calls[0][1]?.aborted).toBe(true)
+            );
+            scan.mockResolvedValueOnce(scanned);
+            expect((await postScan(cookie, image)).status).toBe(200);
         });
 
         it("takes the next scan once the first is done, even when it failed", async () => {

@@ -40,6 +40,10 @@ function matches(pattern: RegExp): ValidatorFn {
         pattern.test(String(control.value).trim()) ? null : { pattern: true };
 }
 
+function today(): string {
+    return formatDate(new Date(), 'yyyy-MM-dd', 'en-US');
+}
+
 // Plain decimal amounts in cents; blank means zero, invalid amounts return NaN
 function parseCents(text: string): number {
     const value = text.trim();
@@ -99,14 +103,14 @@ export class ReceiptNewPageComponent {
     protected readonly MAX_ITEMS = MAX_ITEMS;
     protected readonly MAX_ADJUSTMENTS = MAX_ADJUSTMENTS;
 
+    // The date the form starts with, read again when the form is cleared. Declared before the form
+    private defaultDate = today();
+
     // Presets keep their names; every amount accepts either sign
     protected readonly form = this.fb.group(
         {
             name: ['', [matches(NOT_BLANK_PATTERN), Validators.maxLength(100)]],
-            date: [
-                formatDate(new Date(), 'yyyy-MM-dd', 'en-US'),
-                matches(DATE_PATTERN)
-            ],
+            date: [this.defaultDate, matches(DATE_PATTERN)],
             items: this.fb.array([this.newItem()], Validators.required),
             adjustments: this.fb.array([
                 this.newAdjustment('Tax', { fixed: true }),
@@ -158,12 +162,13 @@ export class ReceiptNewPageComponent {
 
     /*
      * The scan only runs on a form with nothing typed in it, so it never replaces anything. The
-     * date is not looked at, it always has a value. Tax, tip and discount are looked at by amount,
-     * and a row the person added by its name
+     * date always has a value, so it counts as typed in when it is not the one the form started
+     * with. Tax, tip and discount are looked at by amount, and a row the person added by its name
      */
     protected readonly isBlank = computed(() => {
-        const { name, items, adjustments } = this.value();
+        const { name, date, items, adjustments } = this.value();
         return (
+            date === this.defaultDate &&
             !name.trim() &&
             items.every(
                 (row) => !row.description.trim() && !row.price.trim()
@@ -296,8 +301,12 @@ export class ReceiptNewPageComponent {
                 adjustments.removeAt(i);
             }
         }
-        // Back to the values the form started with, today's date included
-        this.form.reset();
+        /*
+         * Back to the values the form started with, and to today's date. The page may have been
+         * open since yesterday
+         */
+        this.defaultDate = today();
+        this.form.reset({ date: this.defaultDate });
         this.submitted.set(false);
         this.problem.set(null);
         this.scanState.set({ status: 'idle' });
@@ -398,7 +407,8 @@ export class ReceiptNewPageComponent {
             // A 401 never gets here, the interceptor sends the user to sign in
             this.problem.set(
                 error instanceof HttpErrorResponse &&
-                    error.status === HttpStatusCode.BadRequest
+                    error.status === HttpStatusCode.BadRequest &&
+                    typeof error.error?.error === 'string'
                     ? error.error.error
                     : 'Something went wrong on our end. Please try again later.'
             );
