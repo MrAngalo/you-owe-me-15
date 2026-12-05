@@ -10,6 +10,8 @@ export interface ScannedReceipt {
     items: { description: string; priceCents: number }[];
     // Tax, tip and discounts, a discount is negative
     adjustments: { name: string; amountCents: number }[];
+    // The total printed on the receipt, null when it was not read. The form compares it to its own
+    totalCents: number | null;
 }
 
 export interface ReceiptScanner {
@@ -90,9 +92,13 @@ const modelAnswer = z.object({
     total: z.number().nullish()
 });
 
-// The model sometimes lists these lines of the receipt as items. The whole name has to be one of them
+/*
+ * The model sometimes lists these lines of the receipt as items. The whole name has to be one of
+ * them, optionally with a rate after it: "Sales Tax 8%", "CA Tax 0.08". A tax line may have up to
+ * two words before "tax", such as the state or the kind of tax. "Tax-free snacks" is an item
+ */
 const SUMMARY_LINE =
-    /^\s*(sub[\s-]*total|total|balance due|amount due|(sales\s+)?tax)\s*:?\s*$/i;
+    /^\s*(sub[\s-]*total|total|balance due|amount due|([a-z]+\s+){0,2}tax)(\s*\(?[\d.]+\s*%?\)?)?\s*:?\s*$/i;
 
 const MONTHS = [
     "jan",
@@ -161,6 +167,11 @@ function isUsableCents(cents: number): boolean {
     return Number.isFinite(cents) && Math.abs(cents) <= MAX_CENTS;
 }
 
+// The amount, or zero when it is too large for the form
+function usableOrZero(cents: number): number {
+    return isUsableCents(cents) ? cents : 0;
+}
+
 // One line of text, within what an item description or a merchant allows
 function cleanText(text: string | null | undefined, max: number): string {
     return (text ?? "").replace(/\s+/g, " ").trim().slice(0, max).trim();
@@ -209,28 +220,37 @@ export function normalizeScan(answer: unknown): ScannedReceipt {
         );
     }
 
+    // What does not fit in the form is left out, and the printed total then shows the gap
+    const kept = items.slice(0, MAX_ITEMS);
+
+    /*
+     * The receipt form takes a tax or a tip as a charge, never as a credit. An amount too large
+     * for the form is left out everywhere, so the tip check below sees what the form will have
+     */
+    const taxCents = usableOrZero(Math.max(toCents(tax ?? 0), 0));
+    const discount = usableOrZero(discountCents);
+
     const adjustments: ScannedReceipt["adjustments"] = [];
-    // The receipt form takes a tax or a tip as a charge, never as a credit
-    const taxCents = Math.max(toCents(tax ?? 0), 0);
-    if (taxCents > 0 && isUsableCents(taxCents)) {
+    if (taxCents > 0) {
         adjustments.push({ name: "Tax", amountCents: taxCents });
     }
-    if (discountCents < 0 && isUsableCents(discountCents)) {
-        adjustments.push({ name: "Discount", amountCents: discountCents });
+    if (discount < 0) {
+        adjustments.push({ name: "Discount", amountCents: discount });
     }
 
     /*
      * Receipts also print tips that were only suggested, and the model reads those as the tip.
      * A tip is kept only when it brings the items to the printed total
      */
-    const tipCents = toCents(tip ?? 0);
-    if (total != null && tipCents > 0 && isUsableCents(tipCents)) {
+    const totalCents = total != null ? toCents(total) : null;
+    const tipCents = usableOrZero(toCents(tip ?? 0));
+    if (totalCents !== null && tipCents > 0) {
         const withTip =
-            items.reduce((sum, item) => sum + item.priceCents, 0) +
-            discountCents +
+            kept.reduce((sum, item) => sum + item.priceCents, 0) +
+            discount +
             taxCents +
             tipCents;
-        if (Math.abs(withTip - toCents(total)) <= 1) {
+        if (Math.abs(withTip - totalCents) <= 1) {
             adjustments.push({ name: "Tip", amountCents: tipCents });
         }
     }
@@ -238,8 +258,10 @@ export function normalizeScan(answer: unknown): ScannedReceipt {
     return {
         merchant: cleanText(merchant, 100) || null,
         date: parseReceiptDate(date),
-        items: items.slice(0, MAX_ITEMS),
-        adjustments
+        items: kept,
+        adjustments,
+        totalCents:
+            totalCents !== null && isUsableCents(totalCents) ? totalCents : null
     };
 }
 

@@ -67,6 +67,16 @@ function receiptTotal(value: {
     return items + adjustments;
 }
 
+/*
+ * Where the scan is. Done keeps how many items it filled in, and the total printed on the receipt
+ * (null when it could not be read). Failed keeps what to tell the person
+ */
+type ScanState =
+    | { status: 'idle' }
+    | { status: 'scanning' }
+    | { status: 'done'; count: number; printedCents: number | null }
+    | { status: 'failed'; message: string };
+
 @Component({
     selector: 'app-receipt-new-page',
     imports: [
@@ -127,20 +137,44 @@ export class ReceiptNewPageComponent {
 
     // The picked image, which the scan reads
     protected readonly image = signal<ImageBitmap | null>(null);
-    protected readonly scanning = signal(false);
-    // What went wrong when reading the image, shown under the scan button
-    protected readonly scanProblem = signal<string | null>(null);
-    // How many items the last scan filled in
-    protected readonly scanned = signal<number | null>(null);
-
-    // The scan only fills an empty list, so nothing the user typed is lost
-    protected readonly hasItems = computed(() =>
-        this.value().items.some(
-            (row) => row.description.trim() || row.price.trim()
-        )
+    protected readonly scanState = signal<ScanState>({ status: 'idle' });
+    protected readonly scanning = computed(
+        () => this.scanState().status === 'scanning'
     );
+    /*
+     * Set while what the scan filled in does not add up to the total printed on the receipt. It
+     * follows the form, so it goes away once the person fixes the items
+     */
+    protected readonly scanMismatch = computed(() => {
+        const state = this.scanState();
+        if (state.status !== 'done' || state.printedCents === null) {
+            return null;
+        }
+        const form = this.total();
+        return Math.abs(form - state.printedCents) > 1
+            ? { printed: state.printedCents, form }
+            : null;
+    });
+
+    /*
+     * The scan only runs on a form with nothing typed in it, so it never replaces anything. The
+     * date is not looked at, it always has a value. Tax, tip and discount are looked at by amount,
+     * and a row the person added by its name
+     */
+    protected readonly isBlank = computed(() => {
+        const { name, items, adjustments } = this.value();
+        return (
+            !name.trim() &&
+            items.every(
+                (row) => !row.description.trim() && !row.price.trim()
+            ) &&
+            adjustments.every(
+                (row) => !row.amount.trim() && (row.fixed || !row.name.trim())
+            )
+        );
+    });
     protected readonly canScan = computed(
-        () => this.image() !== null && !this.hasItems() && !this.scanning()
+        () => this.image() !== null && this.isBlank() && !this.scanning()
     );
 
     private readonly addItemButton =
@@ -219,8 +253,7 @@ export class ReceiptNewPageComponent {
     // A different image has nothing to do with what the last one gave
     protected imageChanged(image: ImageBitmap | null): void {
         this.image.set(image);
-        this.scanProblem.set(null);
-        this.scanned.set(null);
+        this.scanState.set({ status: 'idle' });
     }
 
     protected async scan(): Promise<void> {
@@ -228,39 +261,52 @@ export class ReceiptNewPageComponent {
         if (!image || !this.canScan()) {
             return;
         }
-        this.scanning.set(true);
-        this.scanProblem.set(null);
-        this.scanned.set(null);
+        this.scanState.set({ status: 'scanning' });
         try {
             const scanned = await firstValueFrom(
                 this.receipts.scan(await toScanImage(image))
             );
-            // The scan takes a few seconds, and the person may have started typing in the meantime
-            if (this.hasItems()) {
-                this.scanProblem.set(
-                    'You added items while the receipt was being read, so nothing was changed.'
-                );
-                return;
-            }
             this.fill(scanned);
-            this.scanned.set(scanned.items.length);
+            this.scanState.set({
+                status: 'done',
+                count: scanned.items.length,
+                printedCents: scanned.totalCents
+            });
         } catch (error) {
             // A 401 never gets here, the interceptor sends the user to sign in
-            this.scanProblem.set(
-                error instanceof HttpErrorResponse &&
+            this.scanState.set({
+                status: 'failed',
+                message:
+                    error instanceof HttpErrorResponse &&
                     typeof error.error?.error === 'string'
-                    ? error.error.error
-                    : 'Something went wrong reading the receipt. Please try again, or enter the items yourself.'
-            );
-        } finally {
-            this.scanning.set(false);
+                        ? error.error.error
+                        : 'Something went wrong reading the receipt. Please try again, or enter the items yourself.'
+            });
         }
     }
 
-    // Puts what was read into the form, the items replace the empty row
+    // Empties the form, so the receipt can be scanned again
+    protected clearForm(): void {
+        const { items, adjustments } = this.form.controls;
+        items.clear();
+        items.push(this.newItem());
+        // The Tax, Tip and Discount rows stay, the rows the person added go
+        for (let i = adjustments.length - 1; i >= 0; i--) {
+            if (!adjustments.at(i).controls.fixed.value) {
+                adjustments.removeAt(i);
+            }
+        }
+        // Back to the values the form started with, today's date included
+        this.form.reset();
+        this.submitted.set(false);
+        this.problem.set(null);
+        this.scanState.set({ status: 'idle' });
+    }
+
+    // Puts what was read into the form, which was empty. The items replace the empty row
     private fill(scanned: ScannedReceipt): void {
         const { name, date, items, adjustments } = this.form.controls;
-        if (scanned.merchant && !name.value.trim()) {
+        if (scanned.merchant) {
             name.setValue(scanned.merchant);
         }
         if (scanned.date) {

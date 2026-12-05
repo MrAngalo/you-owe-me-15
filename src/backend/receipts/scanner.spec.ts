@@ -12,8 +12,19 @@ describe("normalizeScan", () => {
             merchant: "In-N-Out Burger",
             date: "2026-04-12",
             items: [{ description: "Hamburger", priceCents: 210 }],
-            adjustments: []
+            adjustments: [],
+            totalCents: null
         });
+    });
+
+    it("answers the printed total, so the form can compare it to its own", () => {
+        const items = [{ name: "Soup", quantity: 1, total_price: 5 }];
+
+        expect(normalizeScan({ items, total: 5.4 }).totalCents).toBe(540);
+        expect(normalizeScan({ items }).totalCents).toBeNull();
+        expect(
+            normalizeScan({ items, total: 99_999_999 }).totalCents
+        ).toBeNull();
     });
 
     it("rounds a price to the cent without float drift", () => {
@@ -137,6 +148,60 @@ describe("normalizeScan", () => {
     });
 
     it.each([
+        "Sales Tax 8%",
+        "State Tax",
+        "CA Tax 0.08",
+        "Tax (8.25%)",
+        "Tax:"
+    ])("leaves out the tax line %j", (name) => {
+        const scan = normalizeScan({
+            items: [
+                { name: "Eggs", quantity: 1, total_price: 1.37 },
+                { name: name, quantity: 1, total_price: 0.1 }
+            ],
+            tax: 0.1
+        });
+
+        expect(scan.items.map((item) => item.description)).toEqual(["Eggs"]);
+        // The tax is added once, from the tax the model read
+        expect(scan.adjustments).toEqual([{ name: "Tax", amountCents: 10 }]);
+    });
+
+    it("keeps an item that only mentions tax", () => {
+        const scan = normalizeScan({
+            items: [{ name: "Tax-free snacks", quantity: 1, total_price: 4 }]
+        });
+
+        expect(scan.items).toHaveLength(1);
+    });
+
+    it("ignores a tax too large for the form when it checks the tip", () => {
+        const scan = normalizeScan({
+            items: [{ name: "Tacos", quantity: 1, total_price: 20 }],
+            tax: 99_999_999,
+            tip: 4,
+            total: 24
+        });
+
+        // The form gets no tax, so the items and the tip add up to the total
+        expect(scan.adjustments).toEqual([{ name: "Tip", amountCents: 400 }]);
+    });
+
+    it("ignores a discount too large for the form when it checks the tip", () => {
+        const scan = normalizeScan({
+            items: [
+                { name: "Tacos", quantity: 1, total_price: 20 },
+                { name: "Typo", quantity: 1, total_price: -9_000_000 },
+                { name: "Typo 2", quantity: 1, total_price: -9_000_000 }
+            ],
+            tip: 4,
+            total: 24
+        });
+
+        expect(scan.adjustments).toEqual([{ name: "Tip", amountCents: 400 }]);
+    });
+
+    it.each([
         ["2018-07-01", "2018-07-01"],
         ["7/1/2018", "2018-07-01"],
         ["07/01/18", "2018-07-01"],
@@ -213,6 +278,21 @@ describe("normalizeScan", () => {
         });
 
         expect(scan.items).toHaveLength(100);
+    });
+
+    it("checks the tip against the items it keeps", () => {
+        const scan = normalizeScan({
+            items: Array.from({ length: 120 }, (_, i) => ({
+                name: `Item ${i}`,
+                quantity: 1,
+                total_price: 1
+            })),
+            tip: 10,
+            // The 100 kept items and the tip add up to this
+            total: 110
+        });
+
+        expect(scan.adjustments).toEqual([{ name: "Tip", amountCents: 1000 }]);
     });
 
     it("fails as unreadable when there are no items", () => {
@@ -298,6 +378,33 @@ describe("createReceiptScanner", () => {
         await expect(createReceiptScanner().scan(image)).rejects.toMatchObject({
             kind: "unavailable"
         });
+    });
+
+    it("fails as unavailable when Ollama takes too long", async () => {
+        vi.stubGlobal(
+            "fetch",
+            vi
+                .fn()
+                .mockRejectedValue(
+                    new DOMException("The operation timed out", "TimeoutError")
+                )
+        );
+
+        await expect(createReceiptScanner().scan(image)).rejects.toMatchObject({
+            kind: "unavailable"
+        });
+    });
+
+    it("gives the request a time limit", async () => {
+        const fetchMock = answerWith(
+            JSON.stringify({
+                items: [{ name: "Coffee", quantity: 1, total_price: 3.25 }]
+            })
+        );
+
+        await createReceiptScanner().scan(image);
+
+        expect(fetchMock.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal);
     });
 
     it("fails as unavailable when Ollama answers with an error", async () => {

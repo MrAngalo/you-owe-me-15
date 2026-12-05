@@ -1,3 +1,4 @@
+import { asc, eq } from "drizzle-orm";
 import express from "express";
 import { Server } from "http";
 import { AddressInfo } from "net";
@@ -5,7 +6,12 @@ import { sessions, users } from "../auth/models";
 import { apiErrorHandler, apiNotFound } from "../core/api-errors";
 import { AppDatabase, openDatabase } from "../core/database";
 import { createToken, hashToken } from "../core/token";
-import { ReceiptStatus, receiptParticipants, receipts } from "./models";
+import {
+    ReceiptStatus,
+    receiptLines,
+    receiptParticipants,
+    receipts
+} from "./models";
 import { createReceiptsRouter } from "./routes";
 import { ScanError, ScannedReceipt } from "./scanner";
 
@@ -19,6 +25,7 @@ beforeEach(async () => {
     scan.mockReset();
 
     const app = express();
+    app.use(express.json());
     app.use("/api/receipts", createReceiptsRouter(database.db, { scan }));
     app.use("/api", apiNotFound);
     app.use("/api", apiErrorHandler);
@@ -170,12 +177,121 @@ describe("GET /", () => {
     });
 });
 
+describe("POST /", () => {
+    const body = {
+        name: "Cafe",
+        receiptDate: "2026-04-12",
+        items: [
+            { description: "Coffee", priceCents: 325 },
+            { description: "Bagel", priceCents: 275 }
+        ],
+        adjustments: [
+            { name: "Tax", amountCents: 48 },
+            { name: "Discount", amountCents: -100 }
+        ]
+    };
+
+    function create(cookie: string | undefined, payload: unknown) {
+        return fetch(baseUrl, {
+            method: "POST",
+            headers: {
+                "content-type": "application/json",
+                ...(cookie ? { cookie } : {})
+            },
+            body: JSON.stringify(payload)
+        });
+    }
+
+    it("answers 401 without a session", async () => {
+        expect((await create(undefined, body)).status).toBe(401);
+    });
+
+    it("saves a draft with the lines in order and the total of all of them", async () => {
+        const { id: userId, cookie } = addSignedInUser("alice");
+
+        const res = await create(cookie, body);
+
+        expect(res.status).toBe(201);
+        const { id } = (await res.json()) as { id: string };
+        const [receipt] = database.db
+            .select()
+            .from(receipts)
+            .where(eq(receipts.id, id))
+            .all();
+        expect(receipt).toMatchObject({
+            ownerId: userId,
+            name: "Cafe",
+            receiptDate: "2026-04-12",
+            status: "draft",
+            totalCents: 548
+        });
+        const lines = database.db
+            .select()
+            .from(receiptLines)
+            .where(eq(receiptLines.receiptId, id))
+            .orderBy(asc(receiptLines.position))
+            .all();
+        expect(
+            lines.map((line) => [
+                line.description,
+                line.totalCents,
+                line.isAdjustment
+            ])
+        ).toEqual([
+            ["Coffee", 325, false],
+            ["Bagel", 275, false],
+            ["Tax", 48, true],
+            ["Discount", -100, true]
+        ]);
+    });
+
+    it.each([
+        ["a blank name", { ...body, name: "   " }, "Merchant must be"],
+        ["no items", { ...body, items: [] }, "Add at least one item"],
+        [
+            "a date that is not real",
+            { ...body, receiptDate: "2026-02-30" },
+            "Receipt date must be a real date"
+        ],
+        [
+            "a price that is not whole cents",
+            { ...body, items: [{ description: "Soup", priceCents: 1.5 }] },
+            undefined
+        ]
+    ])("answers 400 for %s", async (_label, payload, message) => {
+        const { cookie } = addSignedInUser("alice");
+
+        const res = await create(cookie, payload);
+
+        expect(res.status).toBe(400);
+        if (message) {
+            expect(((await res.json()) as { error: string }).error).toContain(
+                message
+            );
+        }
+    });
+
+    it("answers 400 when the total would be negative, and saves nothing", async () => {
+        const { cookie } = addSignedInUser("alice");
+
+        const res = await create(cookie, {
+            ...body,
+            items: [{ description: "Soup", priceCents: 500 }],
+            adjustments: [{ name: "Discount", amountCents: -600 }]
+        });
+
+        expect(res.status).toBe(400);
+        expect(database.db.select().from(receipts).all()).toEqual([]);
+    });
+});
+
 describe("POST /scan", () => {
     const scanned: ScannedReceipt = {
         merchant: "Cafe",
         date: "2026-04-12",
         items: [{ description: "Coffee", priceCents: 325 }],
-        adjustments: [{ name: "Tax", amountCents: 27 }]
+        adjustments: [{ name: "Tax", amountCents: 27 }],
+        totalCents: 352
     };
     const image = Buffer.from([0xff, 0xd8, 0xff, 0xe0]);
 
@@ -220,7 +336,7 @@ describe("POST /scan", () => {
     it("answers 415 when the body is not an image", async () => {
         const { cookie } = addSignedInUser("alice");
 
-        const res = await postScan(cookie, image, "application/json");
+        const res = await postScan(cookie, image, "text/plain");
 
         expect(res.status).toBe(415);
         expect(scan).not.toHaveBeenCalled();

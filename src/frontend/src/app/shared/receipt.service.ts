@@ -43,6 +43,8 @@ export interface ScannedReceipt {
     items: { description: string; priceCents: number }[];
     // Tax, tip and discounts, a discount is negative
     adjustments: { name: string; amountCents: number }[];
+    // The total printed on the receipt, null when it could not be read
+    totalCents: number | null;
 }
 
 @Injectable({ providedIn: 'root' })

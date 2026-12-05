@@ -26,6 +26,8 @@ export class ImagePickerComponent implements OnDestroy {
     protected readonly problem = signal<string | null>(null);
 
     ngOnDestroy(): void {
+        // Decoded pixels stay in memory until the bitmap is closed
+        this.bitmap()?.close();
         this.revokePreview();
     }
 
@@ -60,6 +62,7 @@ export class ImagePickerComponent implements OnDestroy {
             return;
         }
 
+        this.bitmap()?.close();
         this.revokePreview();
         this.previewUrl.set(URL.createObjectURL(file));
         this.bitmap.set(bitmap);
