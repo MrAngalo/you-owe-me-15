@@ -40,6 +40,7 @@
                 <app-image-picker
                     class="card"
                     (imageChange)="imageChanged($event)"
+                    (loadingChange)="imageLoading.set($event)"
                 />
 
                 <!-- Only once an image is picked -->
@@ -413,10 +414,12 @@
                 <button
                     type="submit"
                     class="btn-primary flex-auto"
-                    [disabled]="busy()"
+                    [disabled]="busy() || imageLoading()"
                 >
                     @if (busy()) {
                         Saving…
+                    } @else if (imageLoading()) {
+                        Loading photo…
                     } @else {
                         Save receipt · {{ total() / 100 | currency }}
                     }

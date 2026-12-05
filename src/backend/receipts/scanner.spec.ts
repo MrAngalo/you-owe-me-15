@@ -285,6 +285,7 @@ describe("createReceiptScanner", () => {
 
     afterEach(() => {
         vi.restoreAllMocks();
+        vi.useRealTimers();
         vi.unstubAllEnvs();
         vi.unstubAllGlobals();
     });
@@ -351,26 +352,60 @@ describe("createReceiptScanner", () => {
         });
     });
 
-    it.each(["caller", "timeout"])(
-        "propagates %s cancellation to the request",
-        async (source) => {
-            const timeout = new AbortController();
-            const timeoutSpy = vi
-                .spyOn(AbortSignal, "timeout")
-                .mockReturnValue(timeout.signal);
-            const fetchMock = answerWith(answer);
-            const caller = new AbortController();
+    // A request that never answers, and fails the way fetch does once its signal aborts
+    function stubHangingFetch() {
+        vi.stubGlobal(
+            "fetch",
+            vi.fn(
+                (_url: string, init: RequestInit) =>
+                    new Promise((_resolve, reject) => {
+                        init.signal!.addEventListener("abort", () =>
+                            reject(init.signal!.reason)
+                        );
+                    })
+            )
+        );
+    }
 
-            await createReceiptScanner().scan(image, caller.signal);
-            const sent = fetchMock.mock.calls[0][1].signal as AbortSignal;
-            expect(timeoutSpy).toHaveBeenCalledWith(180_000);
-            expect(sent.aborted).toBe(false);
+    it("stops a request that is still waiting after 3 minutes", async () => {
+        vi.useFakeTimers();
+        // The timeout signal of Node does not follow fake timers, so this one is built on them
+        vi.spyOn(AbortSignal, "timeout").mockImplementation((ms) => {
+            const controller = new AbortController();
+            setTimeout(
+                () =>
+                    controller.abort(
+                        new DOMException("timed out", "TimeoutError")
+                    ),
+                ms
+            );
+            return controller.signal;
+        });
+        stubHangingFetch();
+        let settled = false;
+        const result = createReceiptScanner().scan(image);
+        const outcome = expect(result).rejects.toMatchObject({
+            kind: "unavailable"
+        });
+        result.catch(() => (settled = true));
 
-            (source === "caller" ? caller : timeout).abort();
+        await vi.advanceTimersByTimeAsync(179_999);
+        expect(settled).toBe(false);
+        await vi.advanceTimersByTimeAsync(1);
 
-            expect(sent.aborted).toBe(true);
-        }
-    );
+        await outcome;
+        expect(settled).toBe(true);
+    });
+
+    it("stops the request when the caller cancels", async () => {
+        stubHangingFetch();
+        const caller = new AbortController();
+
+        const result = createReceiptScanner().scan(image, caller.signal);
+        caller.abort();
+
+        await expect(result).rejects.toMatchObject({ kind: "unavailable" });
+    });
 
     it("fails as unreadable when the answer is not JSON, as when it was cut off", async () => {
         answerWith('{"items": [{"name": "Cof');

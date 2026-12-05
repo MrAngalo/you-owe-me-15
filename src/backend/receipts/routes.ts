@@ -233,7 +233,7 @@ export function createReceiptsRouter(
         }
         res.sendFile(
             receipt.imagePath,
-            { root: mediaDir, headers: { "Cache-Control": "private" } },
+            { root: mediaDir, headers: { "Cache-Control": "no-store" } },
             (error) => {
                 if (error && !res.headersSent) {
                     notFound();

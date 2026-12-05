@@ -19,9 +19,9 @@ console.log("[init] Loaded environment from .env");
 const PORT = Number(process.env.PORT);
 const STATIC_DIR = path.join(ROOT, "dist/static");
 const WEB_DIR = path.join(ROOT, "dist/frontend");
-const DB_FILE = path.join(ROOT, process.env.DB_FILE!);
+const DB_FILE = path.join(ROOT, "data/app.db");
 // Where uploaded files are kept, created when the first one is saved
-const MEDIA_DIR = path.join(ROOT, process.env.MEDIA_DIR!);
+const MEDIA_DIR = path.join(ROOT, "data/media");
 
 // If a migration fails, this throws and stops the server
 console.log(`[init] Opening database and running migrations...`);

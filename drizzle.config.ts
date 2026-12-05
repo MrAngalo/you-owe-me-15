@@ -6,6 +6,7 @@ export default defineConfig({
     schema: "./src/backend/core/models.ts",
     out: "./drizzle",
     dbCredentials: {
-        url: process.env.DB_FILE!
+        // Relative to the project root, where drizzle-kit runs. The server opens the same file
+        url: "data/app.db"
     }
 });

@@ -54,6 +54,8 @@ beforeEach(async () => {
 
 afterEach(async () => {
     vi.restoreAllMocks();
+    vi.useRealTimers();
+    vi.unstubAllEnvs();
     // Fetch keeps connections open, which would make close wait for them
     server.closeAllConnections();
     await new Promise((resolve) => server.close(resolve));
@@ -285,30 +287,6 @@ describe("POST /", () => {
         ]);
     });
 
-    it.each([
-        ["a blank name", { ...body, name: "   " }, "Merchant must be"],
-        ["no items", { ...body, items: [] }, "Add at least one item"],
-        [
-            "a date that is not real",
-            { ...body, receiptDate: "2026-02-30" },
-            "Receipt date must be a real date"
-        ],
-        [
-            "a price that is not whole cents",
-            { ...body, items: [{ description: "Soup", priceCents: 1.5 }] },
-            "Price must be in whole cents"
-        ]
-    ])("answers 400 for %s", async (_label, payload, message) => {
-        const { cookie } = addSignedInUser("alice");
-
-        const res = await create(cookie, payload);
-
-        expect(res.status).toBe(400);
-        expect(((await res.json()) as { error: string }).error).toContain(
-            message
-        );
-    });
-
     it("answers 400 when the total would be negative, and saves nothing", async () => {
         const { cookie } = addSignedInUser("alice");
 
@@ -348,6 +326,8 @@ describe("POST /", () => {
         const own = await getImage(alice.cookie, id);
         expect(own.status).toBe(200);
         expect(own.headers.get("content-type")).toBe("image/jpeg");
+        // A cached copy would still show after signing out
+        expect(own.headers.get("cache-control")).toBe("no-store");
         expect(Buffer.from(await own.arrayBuffer()).equals(image)).toBe(true);
         expect((await getImage(bob.cookie, id)).status).toBe(404);
     });

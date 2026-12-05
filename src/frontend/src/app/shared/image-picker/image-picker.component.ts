@@ -46,12 +46,27 @@ export class ImagePickerComponent implements OnDestroy {
         this.input().nativeElement.click();
     }
 
+    // True while a picked file is being read, so the page does not act before the image arrives
+    readonly loadingChange = output<boolean>();
+
     protected async pick(): Promise<void> {
         const file = this.input().nativeElement.files?.[0];
         if (!file) {
             return;
         }
         const pick = ++this.latestPick;
+        this.loadingChange.emit(true);
+        try {
+            await this.load(file, pick);
+        } finally {
+            // An older pick ends after a newer one started, or the image was removed and said so
+            if (pick === this.latestPick) {
+                this.loadingChange.emit(false);
+            }
+        }
+    }
+
+    private async load(file: File, pick: number): Promise<void> {
         this.problem.set(null);
         if (file.size > MAX_BYTES) {
             this.problem.set('That image is larger than 10 MB.');
@@ -116,6 +131,7 @@ export class ImagePickerComponent implements OnDestroy {
     protected clear(): void {
         // A decode still running must not bring the removed image back
         this.latestPick++;
+        this.loadingChange.emit(false);
         this.bitmap()?.close();
         this.bitmap.set(null);
         this.revokePreview();

@@ -47,7 +47,7 @@ If Ollama is not running, the form says scanning is unavailable, and the receipt
 
 ## Receipt photos
 
-A photo attached to a receipt is saved when the receipt is saved, and only its owner can view it. The server keeps the photos in the folder set by `MEDIA_DIR` in `.env`, relative to the project root (`data/media` in the template). The folder is created when the first photo is saved, and it is covered by the `data/` entry in `.gitignore`.
+A photo attached to a receipt is saved when the receipt is saved, and only its owner can view it. The server keeps the photos in `data/media`, relative to the project root. The folder is created when the first photo is saved, and it is covered by the `data/` entry in `.gitignore`.
 
 ## Development
 

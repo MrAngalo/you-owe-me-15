@@ -145,6 +145,8 @@ export class ReceiptNewPageComponent implements OnDestroy {
 
     // The picked image, which the scan reads
     protected readonly image = signal<ImageBitmap | null>(null);
+    // A picked photo is still being read, so saving now would leave it out
+    protected readonly imageLoading = signal(false);
     protected readonly scanState = signal<ScanState>({ status: 'idle' });
     protected readonly scanning = computed(
         () => this.scanState().status === 'scanning'
@@ -418,7 +420,7 @@ export class ReceiptNewPageComponent implements OnDestroy {
 
     // Answers true when the receipt was created
     private async save(): Promise<boolean> {
-        if (this.locked() || this.hasLeft) {
+        if (this.locked() || this.imageLoading() || this.hasLeft) {
             return false;
         }
         this.submitted.set(true);
