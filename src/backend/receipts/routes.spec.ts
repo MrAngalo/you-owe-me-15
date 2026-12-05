@@ -366,6 +366,71 @@ describe("POST /", () => {
     });
 });
 
+describe("GET /:id", () => {
+    function getReceipt(cookie: string, id: string) {
+        return fetch(`${baseUrl}/${id}`, { headers: { cookie } });
+    }
+
+    it("answers the receipt as the form holds it, items and adjustments apart in order", async () => {
+        const { id: userId, cookie } = addSignedInUser("alice");
+        const id = addReceipt(userId, "Cafe");
+        database.db
+            .insert(receiptLines)
+            .values([
+                {
+                    receiptId: id,
+                    position: 2,
+                    description: "Tax",
+                    totalCents: 48,
+                    isAdjustment: true
+                },
+                {
+                    receiptId: id,
+                    position: 0,
+                    description: "Coffee",
+                    totalCents: 325,
+                    isAdjustment: false
+                },
+                {
+                    receiptId: id,
+                    position: 1,
+                    description: "Bagel",
+                    totalCents: 275,
+                    isAdjustment: false
+                }
+            ])
+            .run();
+        database.db
+            .update(receipts)
+            .set({ imagePath: `receipts/${id}.jpg` })
+            .where(eq(receipts.id, id))
+            .run();
+
+        const res = await getReceipt(cookie, id);
+
+        expect(res.status).toBe(200);
+        expect(await res.json()).toEqual({
+            id,
+            name: "Cafe",
+            receiptDate: "2026-04-12",
+            items: [
+                { description: "Coffee", priceCents: 325 },
+                { description: "Bagel", priceCents: 275 }
+            ],
+            adjustments: [{ name: "Tax", amountCents: 48 }],
+            hasImage: true
+        });
+    });
+
+    it("answers 404 for a receipt another user created", async () => {
+        const alice = addSignedInUser("alice");
+        const bob = addSignedInUser("bob");
+        const id = addReceipt(alice.id, "Alice's own");
+
+        expect((await getReceipt(bob.cookie, id)).status).toBe(404);
+    });
+});
+
 describe("POST /scan", () => {
     const scanned: ScannedReceipt = {
         merchant: "Cafe",

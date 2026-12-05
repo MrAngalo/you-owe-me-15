@@ -1,5 +1,5 @@
 import { randomUUID } from "crypto";
-import { and, count, desc, eq } from "drizzle-orm";
+import { and, asc, count, desc, eq } from "drizzle-orm";
 import { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import express, { RequestHandler, Router } from "express";
 import fs from "fs";
@@ -207,6 +207,63 @@ export function createReceiptsRouter(
         }
 
         res.status(201).json({ id: receiptId });
+    });
+
+    /*
+     * One receipt the signed-in user created, as the receipt form holds it: the items and the
+     * adjustments apart, each in the order they were entered. The photo is read from its own route
+     */
+    router.get("/:id", (req, res) => {
+        const [receipt] = db
+            .select({
+                id: receipts.id,
+                name: receipts.name,
+                receiptDate: receipts.receiptDate,
+                imagePath: receipts.imagePath
+            })
+            .from(receipts)
+            .where(
+                and(
+                    eq(receipts.id, req.params.id),
+                    eq(receipts.ownerId, req.userId!)
+                )
+            )
+            .all();
+
+        if (!receipt) {
+            res.status(404).json({ error: "Not found" });
+            return;
+        }
+
+        const lines = db
+            .select({
+                description: receiptLines.description,
+                totalCents: receiptLines.totalCents,
+                isAdjustment: receiptLines.isAdjustment
+            })
+            .from(receiptLines)
+            .where(eq(receiptLines.receiptId, receipt.id))
+            .orderBy(asc(receiptLines.position))
+            .all();
+
+        res.json({
+            id: receipt.id,
+            name: receipt.name,
+            receiptDate: receipt.receiptDate,
+            items: lines
+                .filter((line) => !line.isAdjustment)
+                .map((line) => ({
+                    description: line.description,
+                    priceCents: line.totalCents
+                })),
+            adjustments: lines
+                .filter((line) => line.isAdjustment)
+                .map((line) => ({
+                    name: line.description,
+                    amountCents: line.totalCents
+                })),
+            hasImage: receipt.imagePath !== null
+        });
     });
 
     /*

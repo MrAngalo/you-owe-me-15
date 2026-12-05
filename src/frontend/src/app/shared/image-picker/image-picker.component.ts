@@ -2,8 +2,11 @@ import {
     Component,
     ElementRef,
     OnDestroy,
+    effect,
+    input,
     output,
     signal,
+    untracked,
     viewChild
 } from '@angular/core';
 import { imageSize } from 'image-size';
@@ -31,6 +34,18 @@ export class ImagePickerComponent implements OnDestroy {
     // Counts the picks, so a slow decode that finishes after a newer pick is dropped
     private latestPick = 0;
 
+    // An image the page already has, such as the photo kept with a receipt. It is shown like a picked file
+    readonly initial = input<Blob | null>(null);
+
+    constructor() {
+        effect(() => {
+            const blob = this.initial();
+            if (blob) {
+                untracked(() => this.use(blob));
+            }
+        });
+    }
+
     ngOnDestroy(): void {
         // Makes a decode still running count as old
         this.latestPick++;
@@ -51,9 +66,12 @@ export class ImagePickerComponent implements OnDestroy {
 
     protected async pick(): Promise<void> {
         const file = this.input().nativeElement.files?.[0];
-        if (!file) {
-            return;
+        if (file) {
+            await this.use(file);
         }
+    }
+
+    private async use(file: Blob): Promise<void> {
         const pick = ++this.latestPick;
         this.loadingChange.emit(true);
         try {
@@ -66,7 +84,7 @@ export class ImagePickerComponent implements OnDestroy {
         }
     }
 
-    private async load(file: File, pick: number): Promise<void> {
+    private async load(file: Blob, pick: number): Promise<void> {
         this.problem.set(null);
         if (file.size > MAX_BYTES) {
             this.problem.set('That image is larger than 10 MB.');

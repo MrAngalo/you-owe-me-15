@@ -41,6 +41,7 @@
             >
                 <app-image-picker
                     class="card"
+                    [initial]="savedImage()"
                     (imageChange)="imageChanged($event)"
                     (loadingChange)="imageLoading.set($event)"
                 />

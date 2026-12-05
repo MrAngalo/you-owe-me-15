@@ -34,6 +34,13 @@ export interface CreateReceiptRequest {
     adjustments: { name: string; amountCents: number }[];
 }
 
+// One receipt as the form holds it, to fill the form in again. Money is in integer cents
+export interface ReceiptDetail extends CreateReceiptRequest {
+    id: string;
+    // Whether a photo was kept with the receipt
+    hasImage: boolean;
+}
+
 // What reading a photo of a receipt gives the form to fill in. Money is in integer cents
 export interface ScannedReceipt {
     // Null when the receipt does not show one
@@ -54,6 +61,18 @@ export class ReceiptService {
     // Receipts the user created, most recently edited first. Fails with a 401 when nobody is signed in
     list(): Observable<Receipt[]> {
         return this.http.get<Receipt[]>('/api/receipts');
+    }
+
+    // A receipt the user created. Fails with a 404 when there is none with that id
+    get(id: string): Observable<ReceiptDetail> {
+        return this.http.get<ReceiptDetail>(`/api/receipts/${id}`);
+    }
+
+    // The photo kept with a receipt. Fails with a 404 when it has none
+    image(id: string): Observable<Blob> {
+        return this.http.get(`/api/receipts/${id}/image`, {
+            responseType: 'blob'
+        });
     }
 
     // Reads the receipt in the image. Fails with a 422 when no items could be read, and a 502 when scanning is down

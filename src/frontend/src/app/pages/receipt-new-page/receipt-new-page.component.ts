@@ -26,7 +26,7 @@ import { Subject, firstValueFrom, map, takeUntil } from 'rxjs';
 import { IconComponent } from '../../shared/icon/icon.component';
 import { ImagePickerComponent } from '../../shared/image-picker/image-picker.component';
 import { toScanImage } from '../../shared/image-picker/scan-image';
-import { ReceiptService, ScannedReceipt } from '../../shared/receipt.service';
+import { ReceiptService } from '../../shared/receipt.service';
 import {
     DATE_PATTERN,
     MONEY_PATTERN,
@@ -82,6 +82,15 @@ type ScanState =
     | { status: 'done'; count: number; printedCents: number | null }
     | { status: 'failed'; message: string };
 
+// What fills the form in, whether it was read from a photo or saved with the receipt. Money is in integer cents
+interface FormFill {
+    merchant: string | null;
+    // YYYY-MM-DD
+    date: string | null;
+    items: { description: string; priceCents: number }[];
+    adjustments: { name: string; amountCents: number }[];
+}
+
 @Component({
     selector: 'app-receipt-new-page',
     imports: [
@@ -97,9 +106,9 @@ type ScanState =
 export class ReceiptNewPageComponent implements OnDestroy {
     private readonly receipts = inject(ReceiptService);
     private readonly router = inject(Router);
-    // The edit route reuses this page, only the heading differs
-    protected readonly editing =
-        inject(ActivatedRoute).snapshot.data['mode'] === 'edit';
+    private readonly route = inject(ActivatedRoute);
+    // The edit route reuses this page, it fills the form in with the saved receipt
+    protected readonly editing = this.route.snapshot.data['mode'] === 'edit';
     private readonly injector = inject(Injector);
     // Ends the requests still running when the page is left
     private readonly destroyed = new Subject<void>();
@@ -187,13 +196,57 @@ export class ReceiptNewPageComponent implements OnDestroy {
             )
         );
     });
-    protected readonly locked = computed(() => this.scanning() || this.busy());
+    /*
+     * The saved receipt is still being read, on the edit page. The form stays locked until it is
+     * filled in, as saving a form that was never filled in would replace the receipt with nothing
+     */
+    protected readonly loading = signal(this.editing);
+    // The photo kept with the receipt, handed to the image picker
+    protected readonly savedImage = signal<Blob | null>(null);
+    protected readonly locked = computed(
+        () => this.scanning() || this.busy() || this.loading()
+    );
     protected readonly canScan = computed(
         () => this.image() !== null && this.isBlank() && !this.locked()
     );
 
     private readonly addItemButton =
         viewChild.required<ElementRef<HTMLButtonElement>>('addItemButton');
+
+    constructor() {
+        if (this.editing) {
+            void this.load();
+        }
+    }
+
+    // Reads the saved receipt and its photo, then fills the form in with them
+    private async load(): Promise<void> {
+        const id = this.route.snapshot.paramMap.get('id')!;
+        try {
+            const receipt = await firstValueFrom(
+                this.receipts.get(id).pipe(takeUntil(this.destroyed))
+            );
+            const photo = receipt.hasImage
+                ? await firstValueFrom(
+                      this.receipts.image(id).pipe(takeUntil(this.destroyed))
+                  )
+                : null;
+            this.fill({
+                merchant: receipt.name,
+                date: receipt.receiptDate,
+                items: receipt.items,
+                adjustments: receipt.adjustments
+            });
+            this.savedImage.set(photo);
+            this.loading.set(false);
+        } catch {
+            if (this.hasLeft) {
+                return;
+            }
+            // A receipt that is gone or cannot be read has nothing to edit. A 401 never gets here, the interceptor sends the user to sign in
+            this.router.navigateByUrl('/dashboard', { replaceUrl: true });
+        }
+    }
 
     ngOnDestroy(): void {
         this.hasLeft = true;
@@ -323,7 +376,12 @@ export class ReceiptNewPageComponent implements OnDestroy {
                 this.scanState.set({ status: 'idle' });
                 return;
             }
-            this.fill(scanned);
+            this.fill({
+                merchant: scanned.merchant,
+                date: scanned.date,
+                items: scanned.items,
+                adjustments: scanned.adjustments
+            });
             this.scanState.set({
                 status: 'done',
                 count: scanned.items.length,
@@ -375,18 +433,18 @@ export class ReceiptNewPageComponent implements OnDestroy {
         this.scanState.set({ status: 'idle' });
     }
 
-    // Puts what was read into the form, which was empty. The items replace the empty row
-    private fill(scanned: ScannedReceipt): void {
+    // Puts what was read, or what was saved, into the form, which was empty. The items replace the empty row
+    private fill(data: FormFill): void {
         const { name, date, items, adjustments } = this.form.controls;
-        if (scanned.merchant) {
-            name.setValue(scanned.merchant);
+        if (data.merchant) {
+            name.setValue(data.merchant);
         }
-        if (scanned.date) {
-            date.setValue(scanned.date);
+        if (data.date) {
+            date.setValue(data.date);
         }
 
         items.clear();
-        for (const item of scanned.items) {
+        for (const item of data.items) {
             const row = this.newItem();
             row.setValue({
                 description: item.description,
@@ -395,11 +453,12 @@ export class ReceiptNewPageComponent implements OnDestroy {
             items.push(row);
         }
 
-        // Scanning only applies to blank forms. Drop empty custom rows and restore deleted presets.
+        // The form was blank, so empty custom rows go and deleted presets come back
         adjustments.clear();
-        for (const preset of ['Tax', 'Tip', 'Discount']) {
+        const presets = ['Tax', 'Tip', 'Discount'];
+        for (const preset of presets) {
             const row = this.newAdjustment(preset, { fixed: true });
-            const found = scanned.adjustments.find(
+            const found = data.adjustments.find(
                 (adjustment) => adjustment.name === preset
             );
             if (found) {
@@ -407,6 +466,17 @@ export class ReceiptNewPageComponent implements OnDestroy {
                     (found.amountCents / 100).toFixed(2)
                 );
             }
+            adjustments.push(row);
+        }
+        // A saved receipt can hold adjustments the person named themselves
+        for (const adjustment of data.adjustments) {
+            if (presets.includes(adjustment.name)) {
+                continue;
+            }
+            const row = this.newAdjustment(adjustment.name);
+            row.controls.amount.setValue(
+                (adjustment.amountCents / 100).toFixed(2)
+            );
             adjustments.push(row);
         }
     }
