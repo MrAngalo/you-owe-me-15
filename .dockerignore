@@ -1,0 +1,14 @@
+.git
+.github
+.vscode
+.env
+.env.*
+docs
+data
+dist
+**/node_modules
+**/.angular
+**/*.md
+docker
+docker-compose*.yaml
+Dockerfile

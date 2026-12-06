@@ -1,0 +1,96 @@
+# Production: the built backend and frontend as one service, with Postgres and Ollama.
+#   docker compose -f docker-compose.prod.yaml up -d --build
+# Settings come from .env, see .env.example. POSTGRES_PASSWORD is required. Ollama runs on an
+# NVIDIA GPU, see its service below
+name: you-owe-me-15
+
+services:
+    app:
+        build:
+            context: .
+            target: prod
+        image: you-owe-me-15
+        restart: unless-stopped
+        # Mail settings and the rest. The values below win over the file
+        env_file:
+            - path: .env
+              required: false
+        environment:
+            NODE_ENV: production
+            PORT: "3000"
+            # The password is part of a URL, so use letters and numbers only, like a hex string
+            DATABASE_URL: postgres://app:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/app
+            OLLAMA_URL: http://ollama:11434
+            OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3-vl:2b-instruct}
+        depends_on:
+            postgres:
+                condition: service_healthy
+        # The port on this machine is PORT from .env. Put a server with HTTPS in front of it
+        ports:
+            - "${PORT:-3000}:3000"
+        volumes:
+            - media:/app/data/media
+        healthcheck:
+            # Any answer below 500 means the server is up, signed out is a 401
+            test:
+                - CMD
+                - node
+                - -e
+                - "fetch('http://localhost:3000/api/auth/me').then((r) => process.exit(r.status < 500 ? 0 : 1), () => process.exit(1))"
+            interval: 30s
+            timeout: 5s
+            start_period: 20s
+            retries: 3
+
+    postgres:
+        image: postgres:17
+        restart: unless-stopped
+        environment:
+            POSTGRES_USER: app
+            POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+            POSTGRES_DB: app
+        volumes:
+            - postgres_data:/var/lib/postgresql/data
+        healthcheck:
+            test: ["CMD-SHELL", "pg_isready -U app -d app"]
+            interval: 5s
+            timeout: 3s
+            retries: 10
+
+    ollama:
+        image: ollama/ollama
+        restart: unless-stopped
+        environment:
+            OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3-vl:2b-instruct}
+        # Downloads the model once (it stays in the volume) while the server runs as PID 1,
+        # so a server crash ends the container and restart applies
+        entrypoint:
+            - sh
+            - -c
+            - |
+                (
+                    until ollama list >/dev/null 2>&1; do sleep 1; done
+                    ollama pull "$$OLLAMA_MODEL"
+                ) &
+                exec ollama serve
+        volumes:
+            - ollama_models:/root/.ollama
+        # Runs the model on an NVIDIA GPU, which needs the NVIDIA Container Toolkit (or Docker
+        # Desktop with WSL 2 and a current NVIDIA driver). Remove this block on a machine without one
+        deploy:
+            resources:
+                reservations:
+                    devices:
+                        - driver: nvidia
+                          count: all
+                          capabilities: [gpu]
+        healthcheck:
+            test: ["CMD-SHELL", 'ollama list | grep -q "$$OLLAMA_MODEL"']
+            interval: 10s
+            timeout: 5s
+            retries: 60
+
+volumes:
+    media:
+    postgres_data:
+    ollama_models:
