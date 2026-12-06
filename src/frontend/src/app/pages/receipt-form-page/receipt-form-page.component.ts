@@ -510,17 +510,17 @@ export class ReceiptFormPageComponent implements OnDestroy {
     // ---------- Save ----------
 
     protected submit(): void {
-        this.save().then((saved) => {
-            if (saved && !this.hasLeft) {
-                this.router.navigateByUrl('/dashboard');
+        this.save().then((id) => {
+            if (id && !this.hasLeft) {
+                this.router.navigate(['/receipts', id, 'split']);
             }
         });
     }
 
-    // Answers true when the receipt was created, or updated on the edit page
-    private async save(): Promise<boolean> {
+    // Answers the id of the receipt once it was created, or updated on the edit page, and null when it was not saved
+    private async save(): Promise<string | null> {
         if (this.locked() || this.imageLoading() || this.hasLeft) {
-            return false;
+            return null;
         }
         this.submitted.set(true);
         this.problem.set(null);
@@ -539,7 +539,7 @@ export class ReceiptFormPageComponent implements OnDestroy {
                 },
                 { injector: this.injector }
             );
-            return false;
+            return null;
         }
 
         const { name, date, status, items, adjustments } =
@@ -563,14 +563,14 @@ export class ReceiptFormPageComponent implements OnDestroy {
         };
         try {
             if (this.editing) {
+                const id = this.route.snapshot.paramMap.get('id')!;
                 await firstValueFrom(
                     this.receipts
-                        .update(this.route.snapshot.paramMap.get('id')!, {
-                            ...receipt,
-                            status
-                        })
+                        .update(id, { ...receipt, status })
                         .pipe(takeUntil(this.destroyed))
                 );
+                // Stays busy, so the form is locked until the page navigates away
+                return id;
             } else {
                 // The required image control passed validation. Only creation encodes a photo.
                 let photo: Blob;
@@ -578,26 +578,27 @@ export class ReceiptFormPageComponent implements OnDestroy {
                     photo = await toScanImage(this.image()!);
                 } catch {
                     if (this.hasLeft) {
-                        return false;
+                        return null;
                     }
                     this.busy.set(false);
                     this.problem.set(
                         'The receipt photo could not be prepared. Please remove it and pick it again.'
                     );
-                    return false;
+                    return null;
                 }
                 if (this.hasLeft) {
-                    return false;
+                    return null;
                 }
-                await firstValueFrom(
+                const created = await firstValueFrom(
                     this.receipts
                         .create(receipt, photo)
                         .pipe(takeUntil(this.destroyed))
                 );
+                return created.id;
             }
         } catch (error) {
             if (this.hasLeft) {
-                return false;
+                return null;
             }
             if (
                 this.editing &&
@@ -605,7 +606,7 @@ export class ReceiptFormPageComponent implements OnDestroy {
                 error.status === HttpStatusCode.NotFound
             ) {
                 this.router.navigateByUrl('/dashboard', { replaceUrl: true });
-                return false;
+                return null;
             }
             this.busy.set(false);
             // A 401 never gets here, the interceptor sends the user to sign in
@@ -616,11 +617,8 @@ export class ReceiptFormPageComponent implements OnDestroy {
                     ? error.error.error
                     : 'Something went wrong on our end. Please try again later.'
             );
-            return false;
+            return null;
         }
-
-        // Stays busy, so the form is locked until the page navigates away
-        return true;
     }
 
     // ---------- Delete ----------
