@@ -30,8 +30,13 @@
             }
         </fieldset>
         <p class="page-subtitle">
-            Add the merchant and what was bought. A photo of the receipt is
-            optional.
+            @if (editing) {
+                Update the merchant and what was bought. The saved photo cannot
+                be changed.
+            } @else {
+                Add the merchant and what was bought. A photo of the receipt is
+                required.
+            }
         </p>
     </div>
 

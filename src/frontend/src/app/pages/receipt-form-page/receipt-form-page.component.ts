@@ -545,27 +545,6 @@ export class ReceiptFormPageComponent implements OnDestroy {
             this.form.getRawValue();
         this.busy.set(true);
 
-        // The photo is saved with the receipt, so a photo that cannot be prepared stops the save
-        let photo: Blob | null = null;
-        const image = this.image();
-        if (image) {
-            try {
-                photo = await toScanImage(image);
-            } catch {
-                if (this.hasLeft) {
-                    return false;
-                }
-                this.busy.set(false);
-                this.problem.set(
-                    'The receipt photo could not be prepared. Please remove it and pick it again.'
-                );
-                return false;
-            }
-            if (this.hasLeft) {
-                return false;
-            }
-        }
-
         const receipt = {
             name: name.trim(),
             receiptDate: date,
@@ -592,6 +571,23 @@ export class ReceiptFormPageComponent implements OnDestroy {
                         .pipe(takeUntil(this.destroyed))
                 );
             } else {
+                // The required image control passed validation. Only creation encodes a photo.
+                let photo: Blob;
+                try {
+                    photo = await toScanImage(this.image()!);
+                } catch {
+                    if (this.hasLeft) {
+                        return false;
+                    }
+                    this.busy.set(false);
+                    this.problem.set(
+                        'The receipt photo could not be prepared. Please remove it and pick it again.'
+                    );
+                    return false;
+                }
+                if (this.hasLeft) {
+                    return false;
+                }
                 await firstValueFrom(
                     this.receipts
                         .create(receipt, photo)
@@ -600,6 +596,14 @@ export class ReceiptFormPageComponent implements OnDestroy {
             }
         } catch (error) {
             if (this.hasLeft) {
+                return false;
+            }
+            if (
+                this.editing &&
+                error instanceof HttpErrorResponse &&
+                error.status === HttpStatusCode.NotFound
+            ) {
+                this.router.navigateByUrl('/dashboard', { replaceUrl: true });
                 return false;
             }
             this.busy.set(false);

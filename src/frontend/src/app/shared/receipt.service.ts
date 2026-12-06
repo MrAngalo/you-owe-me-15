@@ -86,19 +86,17 @@ export class ReceiptService {
     }
 
     /*
-     * Creates a draft and answers its id. The receipt goes as JSON text and the photo, when there
-     * is one, as a file, in a single multipart request. Fails with a 400 when the server does not
+     * Creates a draft and answers its id. The receipt goes as JSON text and the required photo
+     * as a file, in a single multipart request. Fails with a 400 when the server does not
      * accept the receipt or the photo
      */
     create(
         receipt: CreateReceiptRequest,
-        image: Blob | null
+        image: Blob
     ): Observable<{ id: string }> {
         const form = new FormData();
         form.append('receipt', JSON.stringify(receipt));
-        if (image) {
-            form.append('image', image, 'receipt.jpg');
-        }
+        form.append('image', image, 'receipt.jpg');
         return this.http.post<{ id: string }>('/api/receipts', form);
     }
 

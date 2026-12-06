@@ -420,38 +420,46 @@ describe("PUT /:id", () => {
         return receipt;
     }
 
-    it("replaces the lines and total, keeps the status and the photo, and counts the edit", async () => {
-        const { cookie } = addSignedInUser("alice");
-        const id = await createWithPhoto(cookie);
-        database.db
-            .update(receipts)
-            .set({ status: "ready" })
-            .where(eq(receipts.id, id))
-            .run();
+    it.each([
+        ["without an upload", undefined],
+        ["with an unreadable upload", Buffer.from("not an image")]
+    ])(
+        "replaces the lines and total %s, keeps the status and photo, and counts the edit",
+        async (_label, upload) => {
+            const { cookie } = addSignedInUser("alice");
+            const id = await createWithPhoto(cookie);
+            database.db
+                .update(receipts)
+                .set({ status: "ready" })
+                .where(eq(receipts.id, id))
+                .run();
 
-        const res = await update(cookie, id, edited);
+            const res = await update(cookie, id, edited, upload);
 
-        expect(res.status).toBe(200);
-        expect(readReceipt(id)).toMatchObject({
-            name: "Diner",
-            receiptDate: "2026-05-01",
-            totalCents: 900,
-            status: "ready",
-            version: 2,
-            imagePath: `receipts/${id}.jpg`
-        });
-        const lines = database.db
-            .select()
-            .from(receiptLines)
-            .where(eq(receiptLines.receiptId, id))
-            .all();
-        expect(
-            lines.map((line) => [line.description, line.totalCents])
-        ).toEqual([["Pie", 900]]);
-        const photo = await getImage(cookie, id);
-        expect(Buffer.from(await photo.arrayBuffer()).equals(image)).toBe(true);
-        expect(storedFiles()).toEqual([`${id}.jpg`]);
-    });
+            expect(res.status).toBe(200);
+            expect(readReceipt(id)).toMatchObject({
+                name: "Diner",
+                receiptDate: "2026-05-01",
+                totalCents: 900,
+                status: "ready",
+                version: 2,
+                imagePath: `receipts/${id}.jpg`
+            });
+            const lines = database.db
+                .select()
+                .from(receiptLines)
+                .where(eq(receiptLines.receiptId, id))
+                .all();
+            expect(
+                lines.map((line) => [line.description, line.totalCents])
+            ).toEqual([["Pie", 900]]);
+            const photo = await getImage(cookie, id);
+            expect(Buffer.from(await photo.arrayBuffer()).equals(image)).toBe(
+                true
+            );
+            expect(storedFiles()).toEqual([`${id}.jpg`]);
+        }
+    );
 
     it("lets the last save replace an earlier edit without a version check", async () => {
         const { cookie } = addSignedInUser("alice");
@@ -479,17 +487,6 @@ describe("PUT /:id", () => {
 
         await update(cookie, id, { ...edited, status: "finalized" });
         expect(readReceipt(id).status).toBe("finalized");
-    });
-
-    it("answers 404 for a receipt another user created, and changes nothing", async () => {
-        const alice = addSignedInUser("alice");
-        const bob = addSignedInUser("bob");
-        const id = await createWithPhoto(alice.cookie);
-
-        const res = await update(bob.cookie, id, edited);
-
-        expect(res.status).toBe(404);
-        expect(readReceipt(id)).toMatchObject({ name: "Cafe", version: 1 });
     });
 });
 
@@ -532,18 +529,6 @@ describe("DELETE /:id", () => {
         expect(database.db.select().from(receiptLines).all()).toHaveLength(4);
         const photo = await getImage(cookie, id);
         expect(Buffer.from(await photo.arrayBuffer()).equals(image)).toBe(true);
-    });
-
-    it("answers 404 for a receipt another user created, and keeps it", async () => {
-        const alice = addSignedInUser("alice");
-        const bob = addSignedInUser("bob");
-        const id = await createWithPhoto(alice.cookie);
-
-        const res = await remove(bob.cookie, id);
-
-        expect(res.status).toBe(404);
-        expect(database.db.select().from(receipts).all()).toHaveLength(1);
-        expect(storedFiles()).toEqual([`${id}.jpg`]);
     });
 });
 
@@ -603,14 +588,39 @@ describe("GET /:id", () => {
             hasImage: true
         });
     });
+});
 
-    it("answers 404 for a receipt another user created", async () => {
-        const alice = addSignedInUser("alice");
-        const bob = addSignedInUser("bob");
-        const id = addReceipt(alice.id, "Alice's own");
+describe("receipt ownership", () => {
+    it.each(["GET", "PUT", "DELETE"] as const)(
+        "%s answers 404 for another user's receipt, and leaves it unchanged",
+        async (method) => {
+            const alice = addSignedInUser("alice");
+            const bob = addSignedInUser("bob");
+            const created = await create(alice.cookie, body, image);
+            const { id } = (await created.json()) as { id: string };
+            const before = database.db.select().from(receipts).all();
+            const linesBefore = database.db.select().from(receiptLines).all();
 
-        expect((await getReceipt(bob.cookie, id)).status).toBe(404);
-    });
+            const res =
+                method === "PUT"
+                    ? await update(bob.cookie, id, { ...body, name: "Changed" })
+                    : await fetch(`${baseUrl}/${id}`, {
+                          method,
+                          headers: { cookie: bob.cookie }
+                      });
+
+            expect(res.status).toBe(404);
+            expect(database.db.select().from(receipts).all()).toEqual(before);
+            expect(database.db.select().from(receiptLines).all()).toEqual(
+                linesBefore
+            );
+            expect(storedFiles()).toEqual([`${id}.jpg`]);
+            const photo = await getImage(alice.cookie, id);
+            expect(Buffer.from(await photo.arrayBuffer()).equals(image)).toBe(
+                true
+            );
+        }
+    );
 });
 
 describe("POST /scan", () => {

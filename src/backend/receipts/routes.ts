@@ -75,12 +75,11 @@ interface ReceiptForm {
     totalCents: number;
     // Undefined when the form does not set it. Only an edit uses it
     status: ReceiptStatus | undefined;
-    image: Buffer | undefined;
 }
 
 /*
  * Reads the receipt form a create or an update sends. Answers 400 and returns null when the
- * receipt or its photo is not acceptable, so the caller only goes on with a form it can save
+ * receipt is not acceptable, so the caller only goes on with a form it can save
  */
 function readReceipt(req: Request, res: Response): ReceiptForm | null {
     let payload: unknown;
@@ -96,15 +95,6 @@ function readReceipt(req: Request, res: Response): ReceiptForm | null {
         return null;
     }
     const { name, receiptDate, items, adjustments, status } = body.data;
-
-    // The photo is kept as the JPEG the form made for the scan, so nothing else is accepted
-    const image = req.file?.buffer;
-    if (image && !hasSupportedHeader(image, ["jpg"])) {
-        res.status(400).json({
-            error: "That image cannot be read or is too large. Try a smaller JPEG."
-        });
-        return null;
-    }
 
     const lines = [
         ...items.map((item) => ({
@@ -125,7 +115,7 @@ function readReceipt(req: Request, res: Response): ReceiptForm | null {
         });
         return null;
     }
-    return { name, receiptDate, lines, totalCents, status, image };
+    return { name, receiptDate, lines, totalCents, status };
 }
 
 export function createReceiptsRouter(
@@ -184,9 +174,17 @@ export function createReceiptsRouter(
         if (!form) {
             return;
         }
-        const { name, receiptDate, lines, totalCents, image } = form;
+        const { name, receiptDate, lines, totalCents } = form;
+        const image = req.file?.buffer;
         if (!image) {
             res.status(400).json({ error: "A receipt photo is required" });
+            return;
+        }
+        // Only creation keeps a photo, as the JPEG the form made for the scan.
+        if (!hasSupportedHeader(image, ["jpg"])) {
+            res.status(400).json({
+                error: "That image cannot be read or is too large. Try a smaller JPEG."
+            });
             return;
         }
         const userId = req.userId!;
