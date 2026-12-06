@@ -175,9 +175,9 @@ export function createReceiptsRouter(
     });
 
     /*
-     * Creates a draft receipt with its lines, and keeps the photo of it when one is sent. The form
-     * is multipart: a receipt field holding the JSON, and an optional image file. Answers the id
-     * of the new receipt
+     * Creates a draft receipt with its lines, and keeps the photo of it. The form is multipart: a
+     * receipt field holding the JSON, and the image file, which is required. Answers the id of the
+     * new receipt
      */
     router.post("/", receiptForm, (req, res) => {
         const form = readReceipt(req, res);
@@ -185,10 +185,14 @@ export function createReceiptsRouter(
             return;
         }
         const { name, receiptDate, lines, totalCents, image } = form;
+        if (!image) {
+            res.status(400).json({ error: "A receipt photo is required" });
+            return;
+        }
         const userId = req.userId!;
 
         const receiptId = randomUUID();
-        const imagePath = image ? `receipts/${receiptId}.jpg` : null;
+        const imagePath = `receipts/${receiptId}.jpg`;
         try {
             db.transaction((tx) => {
                 tx.insert(receipts)
@@ -213,17 +217,13 @@ export function createReceiptsRouter(
                     .run();
 
                 // Last, so a failed write rolls the receipt back
-                if (image && imagePath) {
-                    const file = path.join(mediaDir, imagePath);
-                    fs.mkdirSync(path.dirname(file), { recursive: true });
-                    fs.writeFileSync(file, image);
-                }
+                const file = path.join(mediaDir, imagePath);
+                fs.mkdirSync(path.dirname(file), { recursive: true });
+                fs.writeFileSync(file, image);
             });
         } catch (error) {
             // The file may have been written before the commit failed
-            if (imagePath) {
-                fs.rmSync(path.join(mediaDir, imagePath), { force: true });
-            }
+            fs.rmSync(path.join(mediaDir, imagePath), { force: true });
             throw error;
         }
 
@@ -231,17 +231,16 @@ export function createReceiptsRouter(
     });
 
     /*
-     * Replaces what a receipt the signed-in user created holds: the name, the date, every line
-     * and the photo. The form is the same as the create form. A photo that is sent replaces the
-     * old one, and none sent removes it. The status is only changed when the form sends one, and
-     * the version counts the edit
+     * Replaces what a receipt the signed-in user created holds: the name, the date and every line.
+     * The form is the same as the create form, but its photo is ignored. The photo is set when the
+     * receipt is created and stays with it. The latest save replaces any earlier edit
      */
     router.put("/:id", receiptForm, (req: Request<{ id: string }>, res) => {
         const form = readReceipt(req, res);
         if (!form) {
             return;
         }
-        const { name, receiptDate, lines, totalCents, status, image } = form;
+        const { name, receiptDate, lines, totalCents, status } = form;
         const receiptId = req.params.id;
 
         const [existing] = db
@@ -259,63 +258,39 @@ export function createReceiptsRouter(
             return;
         }
 
-        /*
-         * The new photo is staged beside the old one, and only takes its place once the rows are
-         * saved, so a failed save leaves the old photo as it was
-         */
-        const imagePath = image ? `receipts/${receiptId}.jpg` : null;
-        const photo = path.join(mediaDir, `receipts/${receiptId}.jpg`);
-        const staged = `${photo}.tmp`;
-        try {
-            db.transaction((tx) => {
-                tx.update(receipts)
-                    .set({
-                        name,
-                        receiptDate,
-                        totalCents,
-                        status,
-                        imagePath,
-                        version: sql`${receipts.version} + 1`,
-                        updatedAt: new Date()
-                    })
-                    .where(eq(receipts.id, receiptId))
-                    .run();
+        db.transaction((tx) => {
+            tx.update(receipts)
+                .set({
+                    name,
+                    receiptDate,
+                    totalCents,
+                    status,
+                    version: sql`${receipts.version} + 1`,
+                    updatedAt: new Date()
+                })
+                .where(eq(receipts.id, receiptId))
+                .run();
 
-                tx.delete(receiptLines)
-                    .where(eq(receiptLines.receiptId, receiptId))
-                    .run();
-                tx.insert(receiptLines)
-                    .values(
-                        lines.map((line, position) => ({
-                            ...line,
-                            receiptId,
-                            position
-                        }))
-                    )
-                    .run();
-
-                // Last, so a failed write rolls the rows back
-                if (image) {
-                    fs.mkdirSync(path.dirname(staged), { recursive: true });
-                    fs.writeFileSync(staged, image);
-                }
-            });
-        } catch (error) {
-            fs.rmSync(staged, { force: true });
-            throw error;
-        }
-
-        if (image) {
-            fs.renameSync(staged, photo);
-        } else {
-            fs.rmSync(photo, { force: true });
-        }
+            tx.delete(receiptLines)
+                .where(eq(receiptLines.receiptId, receiptId))
+                .run();
+            tx.insert(receiptLines)
+                .values(
+                    lines.map((line, position) => ({
+                        ...line,
+                        receiptId,
+                        position
+                    }))
+                )
+                .run();
+        });
         res.json({ id: receiptId });
     });
 
     /*
      * Deletes a receipt the signed-in user created, with its lines and its photo. The cascade only
-     * removes the rows, so the file goes here, after the rows are gone
+     * removes the rows, so the file goes in the same transaction, last, so a file that cannot be
+     * removed keeps the receipt
      */
     router.delete("/:id", (req, res) => {
         const [receipt] = db
@@ -333,10 +308,14 @@ export function createReceiptsRouter(
             return;
         }
 
-        db.delete(receipts).where(eq(receipts.id, req.params.id)).run();
-        if (receipt.imagePath) {
-            fs.rmSync(path.join(mediaDir, receipt.imagePath), { force: true });
-        }
+        db.transaction((tx) => {
+            tx.delete(receipts).where(eq(receipts.id, req.params.id)).run();
+            if (receipt.imagePath) {
+                fs.rmSync(path.join(mediaDir, receipt.imagePath), {
+                    force: true
+                });
+            }
+        });
         res.status(204).end();
     });
 
