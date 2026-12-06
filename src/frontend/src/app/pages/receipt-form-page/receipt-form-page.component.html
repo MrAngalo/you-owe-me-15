@@ -29,8 +29,7 @@
                     Loading photo…
                 } @else {
                     <app-icon name="check" class="size-5" />
-                    {{ editing ? "Save receipt" : "New receipt" }} ·
-                    {{ total() / 100 | currency }}
+                    {{ editing ? "Save receipt" : "New receipt" }}
                 }
             </button>
             @if (editing) {
