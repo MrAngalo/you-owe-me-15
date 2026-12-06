@@ -4,6 +4,7 @@ import { DashboardPageComponent } from './pages/dashboard-page/dashboard-page.co
 import { LandingPageComponent } from './pages/landing-page/landing-page.component';
 import { ReceiptFormPageComponent } from './pages/receipt-form-page/receipt-form-page.component';
 import { SplitPageComponent } from './pages/split-page/split-page.component';
+import { SummaryPageComponent } from './pages/summary-page/summary-page.component';
 import { unsavedChangesGuard } from './shared/unsaved-changes.guard';
 import { ForgotPasswordPageComponent } from './pages/auth/forgot-password-page/forgot-password-page.component';
 import { RegisterPageComponent } from './pages/auth/register-page/register-page.component';
@@ -73,6 +74,12 @@ export const routes: Routes = [
                 component: SplitPageComponent,
                 canDeactivate: [unsavedChangesGuard],
                 title: 'Split the receipt - You Owe Me 15'
+            },
+            {
+                path: 'receipts/:id/summary',
+                component: SummaryPageComponent,
+                canDeactivate: [unsavedChangesGuard],
+                title: 'Summary - You Owe Me 15'
             }
         ]
     }

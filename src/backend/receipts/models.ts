@@ -69,7 +69,9 @@ export const receiptParticipants = pgTable(
             .references(() => receipts.id, { onDelete: "cascade" }),
         // People are shown in the order they were added
         position: integer("position").notNull().default(0),
-        name: text("name").notNull()
+        name: text("name").notNull(),
+        // Whether the owner marked this person as paid, a split save leaves it alone
+        paid: boolean("paid").notNull().default(false)
     },
     // Participants are listed and counted by receipt
     (table) => [

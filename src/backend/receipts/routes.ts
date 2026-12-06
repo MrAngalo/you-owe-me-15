@@ -15,7 +15,7 @@ import {
     receiptParticipants,
     receipts
 } from "./models";
-import { receiptBody, splitBody } from "./schemas";
+import { paidBody, receiptBody, splitBody } from "./schemas";
 import { ReceiptScanner, ScanError } from "./scanner";
 
 /*
@@ -456,8 +456,8 @@ export function createReceiptsRouter(
     });
 
     /*
-     * What the owner has split a receipt into: the other people, and what each person pays of
-     * each line. A line and a person are named by their ids, a person is null for the owner, so the
+     * What the owner has split a receipt into: the other people with whether each is paid, and
+     * what each person pays of each line. A line and a person are named by their ids, a person is null for the owner, so the
      * page can send the same shape back
      */
     router.get("/:id/split", async (req, res) => {
@@ -478,7 +478,8 @@ export function createReceiptsRouter(
         const people = await db
             .select({
                 id: receiptParticipants.id,
-                name: receiptParticipants.name
+                name: receiptParticipants.name,
+                paid: receiptParticipants.paid
             })
             .from(receiptParticipants)
             .where(eq(receiptParticipants.receiptId, receipt.id))
@@ -609,6 +610,52 @@ export function createReceiptsRouter(
             return;
         }
         res.json({ id: receiptId, people: ids });
+    });
+
+    /*
+     * Replaces who is paid on a receipt the signed-in user created, the latest save wins. The ids
+     * are the people who are paid, everyone else on the receipt is not. An id the receipt does not
+     * have is ignored. The split and the status of the receipt are left alone
+     */
+    router.put("/:id/paid", async (req: Request<{ id: string }>, res) => {
+        const body = paidBody.safeParse(req.body);
+        if (!body.success) {
+            res.status(400).json({ error: body.error.issues[0].message });
+            return;
+        }
+        const { paid } = body.data;
+        const receiptId = req.params.id;
+
+        const found = await db.transaction(async (tx) => {
+            if (!(await lockReceipt(tx, receiptId, req.userId!))) {
+                return false;
+            }
+            await tx
+                .update(receiptParticipants)
+                .set({ paid: false })
+                .where(eq(receiptParticipants.receiptId, receiptId));
+            if (paid.length > 0) {
+                await tx
+                    .update(receiptParticipants)
+                    .set({ paid: true })
+                    .where(
+                        and(
+                            eq(receiptParticipants.receiptId, receiptId),
+                            inArray(receiptParticipants.id, paid)
+                        )
+                    );
+            }
+            await tx
+                .update(receipts)
+                .set({ updatedAt: new Date() })
+                .where(eq(receipts.id, receiptId));
+            return true;
+        });
+        if (!found) {
+            res.status(404).json({ error: "Not found" });
+            return;
+        }
+        res.json({ id: receiptId });
     });
 
     /*
