@@ -14,6 +14,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom, forkJoin, timer } from 'rxjs';
+import { ConfirmService } from '../../shared/confirm.service';
 import { IconComponent } from '../../shared/icon/icon.component';
 import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
 import {
@@ -109,6 +110,7 @@ export class SplitPageComponent {
 
     private readonly receipts = inject(ReceiptService);
     private readonly router = inject(Router);
+    private readonly confirmation = inject(ConfirmService);
     private readonly destroyRef = inject(DestroyRef);
     private hasLeft = false;
 
@@ -324,12 +326,25 @@ export class SplitPageComponent {
             this.nameProblem.set('Every person needs a different name');
         }
         if (!person.name) {
-            this.removeFriend(id);
+            void this.removeFriend(id);
         }
     }
 
-    protected removeFriend(id: number): void {
-        if (id === 0) {
+    // Asks first when the person has shares, as they go with them
+    protected async removeFriend(id: number): Promise<void> {
+        const friend = this.people().find((person) => person.id === id);
+        if (!friend || id === OWNER.id) {
+            return;
+        }
+        if (
+            this.allocations().some((share) => share.personId === id) &&
+            !(await this.confirmation.confirm({
+                title: `Remove ${friend.name}?`,
+                message: 'Their shares of the items are removed too.',
+                cancel: 'Cancel',
+                confirm: 'Remove'
+            }))
+        ) {
             return;
         }
         this.people.update((people) =>

@@ -23,6 +23,7 @@ import {
 } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subject, firstValueFrom, map, takeUntil, timer } from 'rxjs';
+import { ConfirmService } from '../../shared/confirm.service';
 import { IconComponent } from '../../shared/icon/icon.component';
 import { ImagePickerComponent } from '../../shared/image-picker/image-picker.component';
 import { toScanImage } from '../../shared/image-picker/scan-image';
@@ -114,6 +115,7 @@ interface FormFill {
 export class ReceiptFormPageComponent implements OnDestroy {
     private readonly receipts = inject(ReceiptService);
     private readonly router = inject(Router);
+    private readonly confirmation = inject(ConfirmService);
     private readonly route = inject(ActivatedRoute);
     // The edit route reuses this page, it fills the form in with the saved receipt
     protected readonly editing = this.route.snapshot.data['mode'] === 'edit';
@@ -229,9 +231,6 @@ export class ReceiptFormPageComponent implements OnDestroy {
 
     private readonly addItemButton =
         viewChild.required<ElementRef<HTMLButtonElement>>('addItemButton');
-
-    private readonly deleteDialog =
-        viewChild<ElementRef<HTMLDialogElement>>('deleteDialog');
 
     constructor() {
         if (this.editing) {
@@ -659,21 +658,22 @@ export class ReceiptFormPageComponent implements OnDestroy {
 
     // ---------- Delete ----------
 
-    protected askDelete(): void {
+    protected async askDelete(): Promise<void> {
         if (this.locked() || this.hasLeft) {
             return;
         }
-        this.deleteDialog()?.nativeElement.showModal();
-    }
-
-    protected cancelDelete(): void {
-        this.deleteDialog()?.nativeElement.close();
-    }
-
-    protected async confirmDelete(): Promise<void> {
-        if (this.busy() || this.hasLeft) {
-            return;
+        const confirmed = await this.confirmation.confirm({
+            title: 'Delete this receipt?',
+            message: "This removes the receipt. It can't be undone.",
+            cancel: 'Cancel',
+            confirm: 'Delete receipt'
+        });
+        if (confirmed && !this.busy() && !this.hasLeft) {
+            await this.deleteReceipt();
         }
+    }
+
+    private async deleteReceipt(): Promise<void> {
         this.busy.set(true);
         this.problem.set(null);
         try {
@@ -687,7 +687,6 @@ export class ReceiptFormPageComponent implements OnDestroy {
                 return;
             }
             this.busy.set(false);
-            this.cancelDelete();
             // A 401 never gets here, the interceptor sends the user to sign in
             this.problem.set(
                 'The receipt could not be deleted. Please try again later.'

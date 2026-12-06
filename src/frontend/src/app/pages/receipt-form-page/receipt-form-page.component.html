@@ -489,33 +489,4 @@
             </div>
         </fieldset>
     </form>
-
-    @if (editing) {
-        <dialog
-            #deleteDialog
-            class="card m-auto w-[min(28rem,calc(100%-3rem))] text-teal backdrop:bg-midnight/60 dark:text-frost"
-        >
-            <h2 class="card-title">Delete this receipt?</h2>
-            <p class="muted mt-2">
-                This removes the receipt and its photo. It can't be undone.
-            </p>
-            <div class="mt-6 flex flex-wrap justify-end gap-3">
-                <button
-                    type="button"
-                    class="btn-secondary"
-                    (click)="cancelDelete()"
-                >
-                    Cancel
-                </button>
-                <button
-                    type="button"
-                    class="btn-danger"
-                    [disabled]="busy()"
-                    (click)="confirmDelete()"
-                >
-                    Delete receipt
-                </button>
-            </div>
-        </dialog>
-    }
 </div>
