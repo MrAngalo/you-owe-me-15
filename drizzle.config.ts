@@ -1,12 +1,14 @@
 /// <reference types="node" />
 import { defineConfig } from "drizzle-kit";
 
+const url = process.env.DATABASE_URL;
+
 export default defineConfig({
-    dialect: "sqlite",
+    dialect: "postgresql",
     schema: "./src/backend/core/models.ts",
     out: "./drizzle",
-    dbCredentials: {
-        // Relative to the project root, where drizzle-kit runs. The server opens the same file
-        url: "data/app.db"
-    }
+    // Without DATABASE_URL, db:migrate and db:studio use the local database the server opens
+    ...(url
+        ? { dbCredentials: { url } }
+        : { driver: "pglite", dbCredentials: { url: "data/pgdata" } })
 });

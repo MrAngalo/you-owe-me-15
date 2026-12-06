@@ -1,75 +1,12 @@
 {
   "version": "7",
-  "dialect": "sqlite",
+  "dialect": "postgresql",
   "entries": [
     {
       "idx": 0,
-      "version": "6",
-      "when": 1791937403193,
-      "tag": "0000_bright_robin_chapel",
-      "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "6",
-      "when": 1792092164341,
-      "tag": "0001_absurd_grey_gargoyle",
-      "breakpoints": true
-    },
-    {
-      "idx": 2,
-      "version": "6",
-      "when": 1793745665220,
-      "tag": "0002_tranquil_spiral",
-      "breakpoints": true
-    },
-    {
-      "idx": 3,
-      "version": "6",
-      "when": 1793808172360,
-      "tag": "0003_marvelous_rafael_vega",
-      "breakpoints": true
-    },
-    {
-      "idx": 4,
-      "version": "6",
-      "when": 1794340741154,
-      "tag": "0004_safe_gressill",
-      "breakpoints": true
-    },
-    {
-      "idx": 5,
-      "version": "6",
-      "when": 1796245759982,
-      "tag": "0005_optimal_shadow_king",
-      "breakpoints": true
-    },
-    {
-      "idx": 6,
-      "version": "6",
-      "when": 1796265051351,
-      "tag": "0006_busy_domino",
-      "breakpoints": true
-    },
-    {
-      "idx": 7,
-      "version": "6",
-      "when": 1796504234056,
-      "tag": "0007_romantic_dakota_north",
-      "breakpoints": true
-    },
-    {
-      "idx": 8,
-      "version": "6",
-      "when": 1796512502409,
-      "tag": "0008_drop_receipt_finalized_settled",
-      "breakpoints": true
-    },
-    {
-      "idx": 9,
-      "version": "6",
-      "when": 1796534937664,
-      "tag": "0009_split_allocations",
+      "version": "7",
+      "when": 1796545985880,
+      "tag": "0000_init",
       "breakpoints": true
     }
   ]

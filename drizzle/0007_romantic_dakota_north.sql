@@ -1,1 +1,0 @@
-ALTER TABLE `receipts` ADD `image_path` text;

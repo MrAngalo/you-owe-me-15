@@ -1,9 +1,8 @@
 import bcrypt from "bcryptjs";
-import { and, desc, eq, gt, like, ne, notInArray } from "drizzle-orm";
-import { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
+import { and, desc, eq, gt, ne, notInArray, sql } from "drizzle-orm";
 import { Router } from "express";
 import { createToken, hashToken } from "../core/token";
-import * as schema from "../core/models";
+import { Database, uniqueViolation } from "../core/database";
 import { passwordResets, sessions, users } from "./models";
 import { Mailer } from "../core/mailer";
 import { sendResetPasswordEmail } from "./emails";
@@ -28,23 +27,25 @@ import {
  */
 const DUMMY_HASH = bcrypt.hashSync("dummy-password", 10);
 
-export function createAuthRouter(
-    db: BetterSQLite3Database<typeof schema>,
-    mailer: Mailer
-): Router {
+// The unique index of usernames, which ignores case
+const USERNAME_INDEX = "users_username_lower_idx";
+
+export function createAuthRouter(db: Database, mailer: Mailer): Router {
     const router = Router();
     const requireSession = createRequireSession(db);
 
     // Does nothing when the token has no session
-    function deleteSession(token: string): void {
-        db.delete(sessions)
-            .where(eq(sessions.tokenHash, hashToken(token)))
-            .run();
+    async function deleteSession(token: string): Promise<void> {
+        await db
+            .delete(sessions)
+            .where(eq(sessions.tokenHash, hashToken(token)));
     }
 
     // Undefined when the reset link does not exist or has expired
-    function findValidReset(tokenHash: string): { userId: string } | undefined {
-        return db
+    async function findValidReset(
+        tokenHash: string
+    ): Promise<{ userId: string } | undefined> {
+        const [reset] = await db
             .select({ userId: passwordResets.userId })
             .from(passwordResets)
             .where(
@@ -52,8 +53,8 @@ export function createAuthRouter(
                     eq(passwordResets.tokenHash, tokenHash),
                     gt(passwordResets.expiresAt, new Date())
                 )
-            )
-            .get();
+            );
+        return reset;
     }
 
     router.post("/sign-in", async (req, res) => {
@@ -64,11 +65,10 @@ export function createAuthRouter(
         }
         const { email, password } = body.data;
 
-        const user = db
+        const [user] = await db
             .select({ id: users.id, password: users.password })
             .from(users)
-            .where(eq(users.email, email))
-            .get();
+            .where(eq(users.email, email));
 
         const matches = await bcrypt.compare(
             password,
@@ -84,20 +84,18 @@ export function createAuthRouter(
         // The new cookie replaces this browser's previous session, so that token is not needed anymore
         const previous = readCookie(req.headers.cookie, SESSION_COOKIE);
         if (previous) {
-            deleteSession(previous);
+            await deleteSession(previous);
         }
 
         const token = createToken();
         // Sessions last 7 days
         const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
 
-        db.insert(sessions)
-            .values({
-                tokenHash: hashToken(token),
-                userId: user.id,
-                expiresAt
-            })
-            .run();
+        await db.insert(sessions).values({
+            tokenHash: hashToken(token),
+            userId: user.id,
+            expiresAt
+        });
 
         res.cookie(SESSION_COOKIE, token, {
             ...cookieOptions(),
@@ -122,31 +120,28 @@ export function createAuthRouter(
         // Hashed before any lookup, so a taken email takes as long to answer as a new one
         const hash = await bcrypt.hash(password, 10);
 
-        // No await from here on, so no other request can insert between the checks and the insert
-        /*
-         * LIKE ignores case in SQLite, but treats "_" as a wildcard and usernames can have it,
-         * so the rows it finds are compared again
-         */
-        const usernameTaken = db
-            .select({ username: users.username })
+        const [usernameTaken] = await db
+            .select({ id: users.id })
             .from(users)
-            .where(like(users.username, username))
-            .all()
-            .some(
-                (row) => row.username.toLowerCase() === username.toLowerCase()
-            );
+            .where(eq(sql`lower(${users.username})`, username.toLowerCase()));
         if (usernameTaken) {
             res.status(409).json({ error: "Username is taken" });
             return;
         }
 
-        const emailTaken = db
-            .select({ id: users.id })
-            .from(users)
-            .where(eq(users.email, email))
-            .get();
-        if (!emailTaken) {
-            db.insert(users).values({ username, email, password: hash }).run();
+        try {
+            await db.insert(users).values({ username, email, password: hash });
+        } catch (error) {
+            const index = uniqueViolation(error);
+            // Another request took the username after the check, the unique index catches it
+            if (index === USERNAME_INDEX) {
+                res.status(409).json({ error: "Username is taken" });
+                return;
+            }
+            // A taken email gets the same answer as a new account
+            if (index === undefined) {
+                throw error;
+            }
         }
 
         res.status(204).end();
@@ -157,7 +152,7 @@ export function createAuthRouter(
      * same either way, and the email is sent in the background so the response time
      * does not reveal whether the account exists
      */
-    router.post("/forgot-password", (req, res) => {
+    router.post("/forgot-password", async (req, res) => {
         const body = forgotPasswordBody.safeParse(req.body ?? {});
         if (!body.success) {
             res.status(400).json({ error: body.error.issues[0].message });
@@ -171,27 +166,24 @@ export function createAuthRouter(
             return;
         }
 
-        const user = db
+        const [user] = await db
             .select({
                 id: users.id,
                 username: users.username,
                 email: users.email
             })
             .from(users)
-            .where(eq(users.email, email))
-            .get();
+            .where(eq(users.email, email));
 
         if (user) {
             const token = createToken();
 
-            db.insert(passwordResets)
-                .values({
-                    tokenHash: hashToken(token),
-                    userId: user.id,
-                    // Reset links last 30 minutes
-                    expiresAt: new Date(Date.now() + 30 * 60 * 1000)
-                })
-                .run();
+            await db.insert(passwordResets).values({
+                tokenHash: hashToken(token),
+                userId: user.id,
+                // Reset links last 30 minutes
+                expiresAt: new Date(Date.now() + 30 * 60 * 1000)
+            });
 
             /*
              * Keeps the new link and the 2 newest other valid links, and deletes the rest,
@@ -210,15 +202,15 @@ export function createAuthRouter(
                 )
                 .orderBy(desc(passwordResets.createdAt))
                 .limit(2);
-            db.delete(passwordResets)
+            await db
+                .delete(passwordResets)
                 .where(
                     and(
                         eq(passwordResets.userId, user.id),
                         ne(passwordResets.tokenHash, hashToken(token)),
                         notInArray(passwordResets.tokenHash, kept)
                     )
-                )
-                .run();
+                );
 
             sendResetPasswordEmail(mailer, user, token).catch((error: Error) =>
                 console.warn(
@@ -231,9 +223,12 @@ export function createAuthRouter(
     });
 
     // Lets the reset password page check its link before showing the form
-    router.post("/reset-password/verify", (req, res) => {
+    router.post("/reset-password/verify", async (req, res) => {
         const body = resetPasswordVerifyBody.safeParse(req.body ?? {});
-        if (!body.success || !findValidReset(hashToken(body.data.token))) {
+        if (
+            !body.success ||
+            !(await findValidReset(hashToken(body.data.token)))
+        ) {
             res.status(400).json({ error: RESET_ERROR });
             return;
         }
@@ -254,7 +249,7 @@ export function createAuthRouter(
          * Checked first, so a dead link is reported before any password rule,
          * and a made-up link does not cost a bcrypt hash
          */
-        if (!findValidReset(tokenHash)) {
+        if (!(await findValidReset(tokenHash))) {
             res.status(400).json({ error: RESET_ERROR });
             return;
         }
@@ -267,44 +262,54 @@ export function createAuthRouter(
         const hash = await bcrypt.hash(body.data.password, 10);
 
         /*
-         * Checked again because another request may have used the link while hashing.
-         * No await from here on, so the link cannot be used twice
+         * The link is deleted to claim it, and only one of two requests that use it at the same
+         * time deletes it, so it cannot be used twice. The other one is told the link is dead
          */
-        const reset = findValidReset(tokenHash);
-        if (!reset) {
+        const changed = await db.transaction(async (tx) => {
+            const [reset] = await tx
+                .delete(passwordResets)
+                .where(
+                    and(
+                        eq(passwordResets.tokenHash, tokenHash),
+                        gt(passwordResets.expiresAt, new Date())
+                    )
+                )
+                .returning({ userId: passwordResets.userId });
+            if (!reset) {
+                return false;
+            }
+            await tx
+                .update(users)
+                .set({ password: hash })
+                .where(eq(users.id, reset.userId));
+            await tx
+                .delete(passwordResets)
+                .where(eq(passwordResets.userId, reset.userId));
+            await tx.delete(sessions).where(eq(sessions.userId, reset.userId));
+            return true;
+        });
+        if (!changed) {
             res.status(400).json({ error: RESET_ERROR });
             return;
         }
-
-        db.transaction((tx) => {
-            tx.update(users)
-                .set({ password: hash })
-                .where(eq(users.id, reset.userId))
-                .run();
-            tx.delete(passwordResets)
-                .where(eq(passwordResets.userId, reset.userId))
-                .run();
-            tx.delete(sessions).where(eq(sessions.userId, reset.userId)).run();
-        });
 
         res.status(204).end();
     });
 
     // Returns the signed-in user, or 401 when the session is missing or expired
-    router.get("/me", requireSession, (req, res) => {
-        const user = db
+    router.get("/me", requireSession, async (req, res) => {
+        const [user] = await db
             .select({ username: users.username })
             .from(users)
-            .where(eq(users.id, req.userId!))
-            .get();
+            .where(eq(users.id, req.userId!));
         res.json(user);
     });
 
     // Signing out twice or without a session does not produce an error
-    router.post("/sign-out", (req, res) => {
+    router.post("/sign-out", async (req, res) => {
         const token = readCookie(req.headers.cookie, SESSION_COOKIE);
         if (token) {
-            deleteSession(token);
+            await deleteSession(token);
         }
 
         res.clearCookie(SESSION_COOKIE, cookieOptions());

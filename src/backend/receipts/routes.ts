@@ -1,13 +1,12 @@
 import { randomUUID } from "crypto";
 import { and, asc, count, desc, eq, inArray } from "drizzle-orm";
-import { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import express, { Request, RequestHandler, Response, Router } from "express";
 import fs from "fs";
 import { imageSize } from "image-size";
 import multer from "multer";
 import path from "path";
 import { createRequireSession } from "../auth/middleware";
-import * as schema from "../core/models";
+import { Database } from "../core/database";
 import {
     ReceiptStatus,
     receiptAllocations,
@@ -130,7 +129,7 @@ function readReceipt(req: Request, res: Response): ReceiptForm | null {
 }
 
 export function createReceiptsRouter(
-    db: BetterSQLite3Database<typeof schema>,
+    db: Database,
     scanner: ReceiptScanner,
     mediaDir: string
 ): Router {
@@ -144,8 +143,8 @@ export function createReceiptsRouter(
     let scanningUserId: string | null = null;
 
     // Every receipt the signed-in user created, most recently edited first
-    router.get("/", (req, res) => {
-        const rows = db
+    router.get("/", async (req, res) => {
+        const rows = await db
             .select({
                 id: receipts.id,
                 name: receipts.name,
@@ -162,8 +161,7 @@ export function createReceiptsRouter(
             )
             .where(eq(receipts.ownerId, req.userId!))
             .groupBy(receipts.id)
-            .orderBy(desc(receipts.updatedAt))
-            .all();
+            .orderBy(desc(receipts.updatedAt));
 
         // The owner is on every receipt, and has no participant row
         res.json(
@@ -179,7 +177,7 @@ export function createReceiptsRouter(
      * receipt field holding the JSON, and the image file, which is required. Answers the id of the
      * new receipt
      */
-    router.post("/", receiptForm, (req, res) => {
+    router.post("/", receiptForm, async (req, res) => {
         const form = readReceipt(req, res);
         if (!form) {
             return;
@@ -202,30 +200,26 @@ export function createReceiptsRouter(
         const receiptId = randomUUID();
         const imagePath = `receipts/${receiptId}.jpg`;
         try {
-            db.transaction((tx) => {
-                tx.insert(receipts)
-                    .values({
-                        id: receiptId,
-                        ownerId: userId,
-                        name,
-                        receiptDate,
-                        totalCents,
-                        imagePath
-                    })
-                    .run();
+            await db.transaction(async (tx) => {
+                await tx.insert(receipts).values({
+                    id: receiptId,
+                    ownerId: userId,
+                    name,
+                    receiptDate,
+                    totalCents,
+                    imagePath
+                });
 
-                tx.insert(receiptLines)
-                    .values(
-                        // A new receipt has no rows to keep, so any id sent is ignored
-                        lines.map((line, position) => ({
-                            description: line.description,
-                            totalCents: line.totalCents,
-                            isAdjustment: line.isAdjustment,
-                            receiptId,
-                            position
-                        }))
-                    )
-                    .run();
+                await tx.insert(receiptLines).values(
+                    // A new receipt has no rows to keep, so any id sent is ignored
+                    lines.map((line, position) => ({
+                        description: line.description,
+                        totalCents: line.totalCents,
+                        isAdjustment: line.isAdjustment,
+                        receiptId,
+                        position
+                    }))
+                );
 
                 // Last, so a failed write rolls the receipt back
                 const file = path.join(mediaDir, imagePath);
@@ -250,81 +244,83 @@ export function createReceiptsRouter(
      * its split. Answers the ids of the lines, in the order they were sent, items and adjustments
      * apart
      */
-    router.put("/:id", receiptForm, (req: Request<{ id: string }>, res) => {
-        const form = readReceipt(req, res);
-        if (!form) {
-            return;
-        }
-        const { name, receiptDate, lines, totalCents, status } = form;
-        const receiptId = req.params.id;
-
-        const [existing] = db
-            .select({ id: receipts.id })
-            .from(receipts)
-            .where(
-                and(
-                    eq(receipts.id, receiptId),
-                    eq(receipts.ownerId, req.userId!)
-                )
-            )
-            .all();
-        if (!existing) {
-            res.status(404).json({ error: "Not found" });
-            return;
-        }
-
-        const rows = db.transaction((tx) => {
-            tx.update(receipts)
-                .set({
-                    name,
-                    receiptDate,
-                    totalCents,
-                    status,
-                    updatedAt: new Date()
-                })
-                .where(eq(receipts.id, receiptId))
-                .run();
-
-            // What is left in this set when the lines are matched is what was deleted
-            const removed = new Set(
-                tx
-                    .select({ id: receiptLines.id })
-                    .from(receiptLines)
-                    .where(eq(receiptLines.receiptId, receiptId))
-                    .all()
-                    .map((line) => line.id)
-            );
-            const rows = lines.map((line, position) => {
-                // An id is kept once, a repeat of it is a new line
-                const kept = line.id !== undefined && removed.delete(line.id);
-                return {
-                    ...line,
-                    id: kept ? line.id! : randomUUID(),
-                    isNew: !kept,
-                    position
-                };
-            });
-
-            if (removed.size > 0) {
-                tx.delete(receiptLines)
-                    .where(inArray(receiptLines.id, [...removed]))
-                    .run();
+    router.put(
+        "/:id",
+        receiptForm,
+        async (req: Request<{ id: string }>, res) => {
+            const form = readReceipt(req, res);
+            if (!form) {
+                return;
             }
-            for (const row of rows.filter((row) => !row.isNew)) {
-                tx.update(receiptLines)
+            const { name, receiptDate, lines, totalCents, status } = form;
+            const receiptId = req.params.id;
+
+            const [existing] = await db
+                .select({ id: receipts.id })
+                .from(receipts)
+                .where(
+                    and(
+                        eq(receipts.id, receiptId),
+                        eq(receipts.ownerId, req.userId!)
+                    )
+                );
+            if (!existing) {
+                res.status(404).json({ error: "Not found" });
+                return;
+            }
+
+            const rows = await db.transaction(async (tx) => {
+                await tx
+                    .update(receipts)
                     .set({
-                        position: row.position,
-                        description: row.description,
-                        totalCents: row.totalCents,
-                        isAdjustment: row.isAdjustment
+                        name,
+                        receiptDate,
+                        totalCents,
+                        status,
+                        updatedAt: new Date()
                     })
-                    .where(eq(receiptLines.id, row.id))
-                    .run();
-            }
-            const added = rows.filter((row) => row.isNew);
-            if (added.length > 0) {
-                tx.insert(receiptLines)
-                    .values(
+                    .where(eq(receipts.id, receiptId));
+
+                // What is left in this set when the lines are matched is what was deleted
+                const removed = new Set(
+                    (
+                        await tx
+                            .select({ id: receiptLines.id })
+                            .from(receiptLines)
+                            .where(eq(receiptLines.receiptId, receiptId))
+                    ).map((line) => line.id)
+                );
+                const rows = lines.map((line, position) => {
+                    // An id is kept once, a repeat of it is a new line
+                    const kept =
+                        line.id !== undefined && removed.delete(line.id);
+                    return {
+                        ...line,
+                        id: kept ? line.id! : randomUUID(),
+                        isNew: !kept,
+                        position
+                    };
+                });
+
+                if (removed.size > 0) {
+                    await tx
+                        .delete(receiptLines)
+                        .where(inArray(receiptLines.id, [...removed]));
+                }
+                for (const row of rows.filter((row) => !row.isNew)) {
+                    await tx
+                        .update(receiptLines)
+                        .set({
+                            position: row.position,
+                            description: row.description,
+                            totalCents: row.totalCents,
+                            isAdjustment: row.isAdjustment
+                        })
+                        .where(eq(receiptLines.id, row.id));
+                }
+                const added = rows.filter((row) => row.isNew);
+                if (added.length > 0) {
+                    await tx.insert(receiptLines).values(
                         added.map((row) => ({
                             id: row.id,
                             receiptId,
@@ -333,27 +329,29 @@ export function createReceiptsRouter(
                             totalCents: row.totalCents,
                             isAdjustment: row.isAdjustment
                         }))
-                    )
-                    .run();
-            }
-            return rows;
-        });
-        res.json({
-            id: receiptId,
-            items: rows.filter((row) => !row.isAdjustment).map((row) => row.id),
-            adjustments: rows
-                .filter((row) => row.isAdjustment)
-                .map((row) => row.id)
-        });
-    });
+                    );
+                }
+                return rows;
+            });
+            res.json({
+                id: receiptId,
+                items: rows
+                    .filter((row) => !row.isAdjustment)
+                    .map((row) => row.id),
+                adjustments: rows
+                    .filter((row) => row.isAdjustment)
+                    .map((row) => row.id)
+            });
+        }
+    );
 
     /*
      * Deletes a receipt the signed-in user created, with its lines and its photo. The cascade only
      * removes the rows, so the file goes in the same transaction, last, so a file that cannot be
      * removed keeps the receipt
      */
-    router.delete("/:id", (req, res) => {
-        const [receipt] = db
+    router.delete("/:id", async (req, res) => {
+        const [receipt] = await db
             .select({ imagePath: receipts.imagePath })
             .from(receipts)
             .where(
@@ -361,15 +359,14 @@ export function createReceiptsRouter(
                     eq(receipts.id, req.params.id),
                     eq(receipts.ownerId, req.userId!)
                 )
-            )
-            .all();
+            );
         if (!receipt) {
             res.status(404).json({ error: "Not found" });
             return;
         }
 
-        db.transaction((tx) => {
-            tx.delete(receipts).where(eq(receipts.id, req.params.id)).run();
+        await db.transaction(async (tx) => {
+            await tx.delete(receipts).where(eq(receipts.id, req.params.id));
             if (receipt.imagePath) {
                 fs.rmSync(path.join(mediaDir, receipt.imagePath), {
                     force: true
@@ -383,8 +380,8 @@ export function createReceiptsRouter(
      * One receipt the signed-in user created, as the receipt form holds it: the items and the
      * adjustments apart, each in the order they were entered. The photo is read from its own route
      */
-    router.get("/:id", (req, res) => {
-        const [receipt] = db
+    router.get("/:id", async (req, res) => {
+        const [receipt] = await db
             .select({
                 id: receipts.id,
                 name: receipts.name,
@@ -398,15 +395,14 @@ export function createReceiptsRouter(
                     eq(receipts.id, req.params.id),
                     eq(receipts.ownerId, req.userId!)
                 )
-            )
-            .all();
+            );
 
         if (!receipt) {
             res.status(404).json({ error: "Not found" });
             return;
         }
 
-        const lines = db
+        const lines = await db
             .select({
                 id: receiptLines.id,
                 description: receiptLines.description,
@@ -415,8 +411,7 @@ export function createReceiptsRouter(
             })
             .from(receiptLines)
             .where(eq(receiptLines.receiptId, receipt.id))
-            .orderBy(asc(receiptLines.position))
-            .all();
+            .orderBy(asc(receiptLines.position));
 
         res.json({
             id: receipt.id,
@@ -446,8 +441,8 @@ export function createReceiptsRouter(
      * each line. A line and a person are named by their ids, a person is null for the owner, so the
      * page can send the same shape back
      */
-    router.get("/:id/split", (req, res) => {
-        const [receipt] = db
+    router.get("/:id/split", async (req, res) => {
+        const [receipt] = await db
             .select({ id: receipts.id })
             .from(receipts)
             .where(
@@ -455,23 +450,21 @@ export function createReceiptsRouter(
                     eq(receipts.id, req.params.id),
                     eq(receipts.ownerId, req.userId!)
                 )
-            )
-            .all();
+            );
         if (!receipt) {
             res.status(404).json({ error: "Not found" });
             return;
         }
 
-        const people = db
+        const people = await db
             .select({
                 id: receiptParticipants.id,
                 name: receiptParticipants.name
             })
             .from(receiptParticipants)
             .where(eq(receiptParticipants.receiptId, receipt.id))
-            .orderBy(asc(receiptParticipants.position))
-            .all();
-        const rows = db
+            .orderBy(asc(receiptParticipants.position));
+        const rows = await db
             .select({
                 lineId: receiptLines.id,
                 personId: receiptAllocations.participantId,
@@ -483,8 +476,7 @@ export function createReceiptsRouter(
                 eq(receiptLines.id, receiptAllocations.lineId)
             )
             .where(eq(receiptLines.receiptId, receipt.id))
-            .orderBy(asc(receiptLines.position))
-            .all();
+            .orderBy(asc(receiptLines.position));
 
         res.json({
             people,
@@ -500,7 +492,7 @@ export function createReceiptsRouter(
      * name them by. Answers the ids of the people, in the order they were sent. The status of the
      * receipt is left alone
      */
-    router.put("/:id/split", (req: Request<{ id: string }>, res) => {
+    router.put("/:id/split", async (req: Request<{ id: string }>, res) => {
         const body = splitBody.safeParse(req.body);
         if (!body.success) {
             res.status(400).json({ error: body.error.issues[0].message });
@@ -509,7 +501,7 @@ export function createReceiptsRouter(
         const { people, allocations } = body.data;
         const receiptId = req.params.id;
 
-        const [receipt] = db
+        const [receipt] = await db
             .select({ id: receipts.id })
             .from(receipts)
             .where(
@@ -517,31 +509,29 @@ export function createReceiptsRouter(
                     eq(receipts.id, receiptId),
                     eq(receipts.ownerId, req.userId!)
                 )
-            )
-            .all();
+            );
         if (!receipt) {
             res.status(404).json({ error: "Not found" });
             return;
         }
 
-        const lines = db
+        const lines = await db
             .select({ id: receiptLines.id })
             .from(receiptLines)
             .where(eq(receiptLines.receiptId, receiptId))
-            .orderBy(asc(receiptLines.position))
-            .all();
+            .orderBy(asc(receiptLines.position));
         const lineIds = new Set(lines.map((line) => line.id));
         const shares = allocations.filter(({ lineId }) => lineIds.has(lineId));
 
-        const ids = db.transaction((tx) => {
+        const ids = await db.transaction(async (tx) => {
             // What is left in this set when the people are matched is who was removed
             const removed = new Set(
-                tx
-                    .select({ id: receiptParticipants.id })
-                    .from(receiptParticipants)
-                    .where(eq(receiptParticipants.receiptId, receiptId))
-                    .all()
-                    .map((person) => person.id)
+                (
+                    await tx
+                        .select({ id: receiptParticipants.id })
+                        .from(receiptParticipants)
+                        .where(eq(receiptParticipants.receiptId, receiptId))
+                ).map((person) => person.id)
             );
             const rows = people.map(({ id, name }, position) => {
                 // An id is kept once, a repeat of it is a new person
@@ -562,51 +552,45 @@ export function createReceiptsRouter(
             );
 
             // The owner has no participant to cascade from, so every allocation of the lines goes
-            tx.delete(receiptAllocations)
-                .where(inArray(receiptAllocations.lineId, [...lineIds]))
-                .run();
+            await tx
+                .delete(receiptAllocations)
+                .where(inArray(receiptAllocations.lineId, [...lineIds]));
             if (removed.size > 0) {
-                tx.delete(receiptParticipants)
-                    .where(inArray(receiptParticipants.id, [...removed]))
-                    .run();
+                await tx
+                    .delete(receiptParticipants)
+                    .where(inArray(receiptParticipants.id, [...removed]));
             }
             for (const row of rows.filter((row) => !row.isNew)) {
-                tx.update(receiptParticipants)
+                await tx
+                    .update(receiptParticipants)
                     .set({ position: row.position, name: row.name })
-                    .where(eq(receiptParticipants.id, row.id))
-                    .run();
+                    .where(eq(receiptParticipants.id, row.id));
             }
             const added = rows.filter((row) => row.isNew);
             if (added.length > 0) {
-                tx.insert(receiptParticipants)
-                    .values(
-                        added.map((row) => ({
-                            id: row.id,
-                            receiptId,
-                            position: row.position,
-                            name: row.name
-                        }))
-                    )
-                    .run();
+                await tx.insert(receiptParticipants).values(
+                    added.map((row) => ({
+                        id: row.id,
+                        receiptId,
+                        position: row.position,
+                        name: row.name
+                    }))
+                );
             }
             if (shares.length > 0) {
-                tx.insert(receiptAllocations)
-                    .values(
-                        shares.map(({ lineId, personId, percent }) => ({
-                            lineId,
-                            participantId:
-                                personId === null
-                                    ? null
-                                    : sentIds.get(personId)!,
-                            percent
-                        }))
-                    )
-                    .run();
+                await tx.insert(receiptAllocations).values(
+                    shares.map(({ lineId, personId, percent }) => ({
+                        lineId,
+                        participantId:
+                            personId === null ? null : sentIds.get(personId)!,
+                        percent
+                    }))
+                );
             }
-            tx.update(receipts)
+            await tx
+                .update(receipts)
                 .set({ updatedAt: new Date() })
-                .where(eq(receipts.id, receiptId))
-                .run();
+                .where(eq(receipts.id, receiptId));
             return rows.map((row) => row.id);
         });
         res.json({ id: receiptId, people: ids });
@@ -617,8 +601,8 @@ export function createReceiptsRouter(
      * static files, so nobody else can read them. Deleting a receipt must also remove its file,
      * the cascade only removes the rows
      */
-    router.get("/:id/image", (req, res) => {
-        const [receipt] = db
+    router.get("/:id/image", async (req, res) => {
+        const [receipt] = await db
             .select({ imagePath: receipts.imagePath })
             .from(receipts)
             .where(
@@ -626,8 +610,7 @@ export function createReceiptsRouter(
                     eq(receipts.id, req.params.id),
                     eq(receipts.ownerId, req.userId!)
                 )
-            )
-            .all();
+            );
 
         const notFound = () => res.status(404).json({ error: "Not found" });
         if (!receipt?.imagePath) {

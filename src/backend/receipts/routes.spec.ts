@@ -32,7 +32,7 @@ const image = Buffer.from(
 );
 
 beforeEach(async () => {
-    database = openDatabase(":memory:");
+    database = await openDatabase(":memory:");
     mediaDir = fs.mkdtempSync(path.join(os.tmpdir(), "receipts-"));
     scan.mockReset();
 
@@ -60,7 +60,7 @@ afterEach(async () => {
     // Fetch keeps connections open, which would make close wait for them
     server.closeAllConnections();
     await new Promise((resolve) => server.close(resolve));
-    database.sqlite.close();
+    await database.close();
     fs.rmSync(mediaDir, { recursive: true, force: true });
 });
 
@@ -69,31 +69,29 @@ function list(cookie?: string): Promise<Response> {
 }
 
 // Adds a user with a live session, returns the user id and the Cookie header
-function addSignedInUser(username: string): { id: string; cookie: string } {
-    const [user] = database.db
+async function addSignedInUser(
+    username: string
+): Promise<{ id: string; cookie: string }> {
+    const [user] = await database.db
         .insert(users)
         .values({
             username,
             email: `${username}@test.dev`,
             password: "unused"
         })
-        .returning({ id: users.id })
-        .all();
+        .returning({ id: users.id });
 
     const token = createToken();
-    database.db
-        .insert(sessions)
-        .values({
-            tokenHash: hashToken(token),
-            userId: user.id,
-            expiresAt: new Date(Date.now() + 60_000)
-        })
-        .run();
+    await database.db.insert(sessions).values({
+        tokenHash: hashToken(token),
+        userId: user.id,
+        expiresAt: new Date(Date.now() + 60_000)
+    });
     return { id: user.id, cookie: `session=${token}` };
 }
 
 // Adds a receipt with a participant row for each person besides the owner
-function addReceipt(
+async function addReceipt(
     ownerId: string,
     name: string,
     {
@@ -105,8 +103,8 @@ function addReceipt(
         updatedAt?: Date;
         others?: number;
     } = {}
-): string {
-    const [receipt] = database.db
+): Promise<string> {
+    const [receipt] = await database.db
         .insert(receipts)
         .values({
             ownerId,
@@ -116,19 +114,15 @@ function addReceipt(
             updatedAt,
             totalCents: 1234
         })
-        .returning({ id: receipts.id })
-        .all();
+        .returning({ id: receipts.id });
 
     if (others > 0) {
-        database.db
-            .insert(receiptParticipants)
-            .values(
-                Array.from({ length: others }, (_, i) => ({
-                    receiptId: receipt.id,
-                    name: `Person ${i + 1}`
-                }))
-            )
-            .run();
+        await database.db.insert(receiptParticipants).values(
+            Array.from({ length: others }, (_, i) => ({
+                receiptId: receipt.id,
+                name: `Person ${i + 1}`
+            }))
+        );
     }
     return receipt.id;
 }
@@ -139,7 +133,7 @@ describe("GET /", () => {
     });
 
     it("answers an empty list when the user has no receipts", async () => {
-        const { cookie } = addSignedInUser("alice");
+        const { cookie } = await addSignedInUser("alice");
 
         const res = await list(cookie);
 
@@ -148,10 +142,10 @@ describe("GET /", () => {
     });
 
     it("lists only the receipts the user created", async () => {
-        const alice = addSignedInUser("alice");
-        const bob = addSignedInUser("bob");
-        addReceipt(alice.id, "Alice's own");
-        addReceipt(bob.id, "Bob's", { others: 1 });
+        const alice = await addSignedInUser("alice");
+        const bob = await addSignedInUser("bob");
+        await addReceipt(alice.id, "Alice's own");
+        await addReceipt(bob.id, "Bob's", { others: 1 });
 
         const res = await list(alice.cookie);
         const names = ((await res.json()) as { name: string }[]).map(
@@ -162,8 +156,8 @@ describe("GET /", () => {
     });
 
     it("counts only the owner on a receipt with no other people", async () => {
-        const alice = addSignedInUser("alice");
-        addReceipt(alice.id, "Solo");
+        const alice = await addSignedInUser("alice");
+        await addReceipt(alice.id, "Solo");
 
         const res = await list(alice.cookie);
 
@@ -171,8 +165,8 @@ describe("GET /", () => {
     });
 
     it("counts the people on a receipt, the owner included", async () => {
-        const alice = addSignedInUser("alice");
-        addReceipt(alice.id, "Cabin", { status: "ready", others: 3 });
+        const alice = await addSignedInUser("alice");
+        await addReceipt(alice.id, "Cabin", { status: "ready", others: 3 });
 
         const res = await list(alice.cookie);
 
@@ -182,10 +176,12 @@ describe("GET /", () => {
     });
 
     it("lists the most recently edited receipt first", async () => {
-        const alice = addSignedInUser("alice");
-        addReceipt(alice.id, "Old", { updatedAt: new Date(2026, 0, 1) });
-        addReceipt(alice.id, "New", { updatedAt: new Date(2026, 5, 1) });
-        addReceipt(alice.id, "Middle", { updatedAt: new Date(2026, 2, 1) });
+        const alice = await addSignedInUser("alice");
+        await addReceipt(alice.id, "Old", { updatedAt: new Date(2026, 0, 1) });
+        await addReceipt(alice.id, "New", { updatedAt: new Date(2026, 5, 1) });
+        await addReceipt(alice.id, "Middle", {
+            updatedAt: new Date(2026, 2, 1)
+        });
 
         const res = await list(alice.cookie);
         const names = ((await res.json()) as { name: string }[]).map(
@@ -263,17 +259,16 @@ describe("POST /", () => {
     });
 
     it("saves a draft with the lines in order and the total of all of them", async () => {
-        const { id: userId, cookie } = addSignedInUser("alice");
+        const { id: userId, cookie } = await addSignedInUser("alice");
 
         const res = await create(cookie, body, image);
 
         expect(res.status).toBe(201);
         const { id } = (await res.json()) as { id: string };
-        const [receipt] = database.db
+        const [receipt] = await database.db
             .select()
             .from(receipts)
-            .where(eq(receipts.id, id))
-            .all();
+            .where(eq(receipts.id, id));
         expect(receipt).toMatchObject({
             ownerId: userId,
             name: "Cafe",
@@ -282,12 +277,11 @@ describe("POST /", () => {
             totalCents: 548,
             imagePath: `receipts/${id}.jpg`
         });
-        const lines = database.db
+        const lines = await database.db
             .select()
             .from(receiptLines)
             .where(eq(receiptLines.receiptId, id))
-            .orderBy(asc(receiptLines.position))
-            .all();
+            .orderBy(asc(receiptLines.position));
         expect(
             lines.map((line) => [
                 line.description,
@@ -303,7 +297,7 @@ describe("POST /", () => {
     });
 
     it("answers 400 when the total would be negative, and saves nothing", async () => {
-        const { cookie } = addSignedInUser("alice");
+        const { cookie } = await addSignedInUser("alice");
 
         const res = await create(
             cookie,
@@ -316,12 +310,12 @@ describe("POST /", () => {
         );
 
         expect(res.status).toBe(400);
-        expect(database.db.select().from(receipts).all()).toEqual([]);
-        expect(database.db.select().from(receiptLines).all()).toEqual([]);
+        expect(await database.db.select().from(receipts)).toEqual([]);
+        expect(await database.db.select().from(receiptLines)).toEqual([]);
     });
 
     it("answers 400 without a photo, and saves nothing", async () => {
-        const { cookie } = addSignedInUser("alice");
+        const { cookie } = await addSignedInUser("alice");
 
         const res = await create(cookie, body);
 
@@ -329,12 +323,12 @@ describe("POST /", () => {
         expect(await res.json()).toEqual({
             error: "A receipt photo is required"
         });
-        expect(database.db.select().from(receipts).all()).toEqual([]);
-        expect(database.db.select().from(receiptLines).all()).toEqual([]);
+        expect(await database.db.select().from(receipts)).toEqual([]);
+        expect(await database.db.select().from(receiptLines)).toEqual([]);
     });
 
     it("answers 400 for a JSON body, as only the form is accepted", async () => {
-        const { cookie } = addSignedInUser("alice");
+        const { cookie } = await addSignedInUser("alice");
 
         const res = await fetch(baseUrl, {
             method: "POST",
@@ -343,12 +337,12 @@ describe("POST /", () => {
         });
 
         expect(res.status).toBe(400);
-        expect(database.db.select().from(receipts).all()).toEqual([]);
+        expect(await database.db.select().from(receipts)).toEqual([]);
     });
 
     it("keeps the photo, and only its owner can read it", async () => {
-        const alice = addSignedInUser("alice");
-        const bob = addSignedInUser("bob");
+        const alice = await addSignedInUser("alice");
+        const bob = await addSignedInUser("bob");
 
         const res = await create(alice.cookie, body, image);
 
@@ -370,18 +364,18 @@ describe("POST /", () => {
     ])(
         "answers 400 for a photo that is %s, and saves nothing",
         async (_label, photo) => {
-            const { cookie } = addSignedInUser("alice");
+            const { cookie } = await addSignedInUser("alice");
 
             const res = await create(cookie, body, photo);
 
             expect(res.status).toBe(400);
-            expect(database.db.select().from(receipts).all()).toEqual([]);
+            expect(await database.db.select().from(receipts)).toEqual([]);
             expect(storedFiles()).toEqual([]);
         }
     );
 
     it("saves nothing when the photo cannot be kept", async () => {
-        const { cookie } = addSignedInUser("alice");
+        const { cookie } = await addSignedInUser("alice");
         // The file is written, then the save fails, so the receipt rolls back and the file goes
         const write = fs.writeFileSync;
         vi.spyOn(fs, "writeFileSync").mockImplementation((...args) => {
@@ -392,8 +386,8 @@ describe("POST /", () => {
         const res = await create(cookie, body, image);
 
         expect(res.status).toBe(500);
-        expect(database.db.select().from(receipts).all()).toEqual([]);
-        expect(database.db.select().from(receiptLines).all()).toEqual([]);
+        expect(await database.db.select().from(receipts)).toEqual([]);
+        expect(await database.db.select().from(receiptLines)).toEqual([]);
         expect(storedFiles()).toEqual([]);
     });
 });
@@ -412,12 +406,11 @@ describe("PUT /:id", () => {
         return ((await res.json()) as { id: string }).id;
     }
 
-    function readReceipt(id: string) {
-        const [receipt] = database.db
+    async function readReceipt(id: string) {
+        const [receipt] = await database.db
             .select()
             .from(receipts)
-            .where(eq(receipts.id, id))
-            .all();
+            .where(eq(receipts.id, id));
         return receipt;
     }
 
@@ -427,29 +420,27 @@ describe("PUT /:id", () => {
     ])(
         "replaces the lines and total %s, and keeps the status and photo",
         async (_label, upload) => {
-            const { cookie } = addSignedInUser("alice");
+            const { cookie } = await addSignedInUser("alice");
             const id = await createWithPhoto(cookie);
-            database.db
+            await database.db
                 .update(receipts)
                 .set({ status: "ready" })
-                .where(eq(receipts.id, id))
-                .run();
+                .where(eq(receipts.id, id));
 
             const res = await update(cookie, id, edited, upload);
 
             expect(res.status).toBe(200);
-            expect(readReceipt(id)).toMatchObject({
+            expect(await readReceipt(id)).toMatchObject({
                 name: "Diner",
                 receiptDate: "2026-05-01",
                 totalCents: 900,
                 status: "ready",
                 imagePath: `receipts/${id}.jpg`
             });
-            const lines = database.db
+            const lines = await database.db
                 .select()
                 .from(receiptLines)
-                .where(eq(receiptLines.receiptId, id))
-                .all();
+                .where(eq(receiptLines.receiptId, id));
             expect(
                 lines.map((line) => [line.description, line.totalCents])
             ).toEqual([["Pie", 900]]);
@@ -462,38 +453,35 @@ describe("PUT /:id", () => {
     );
 
     it("lets the last save replace an earlier edit", async () => {
-        const { cookie } = addSignedInUser("alice");
+        const { cookie } = await addSignedInUser("alice");
         const id = await createWithPhoto(cookie);
         expect((await update(cookie, id, edited)).status).toBe(200);
 
         const res = await update(cookie, id, body);
 
         expect(res.status).toBe(200);
-        expect(readReceipt(id)).toMatchObject({ name: "Cafe" });
+        expect(await readReceipt(id)).toMatchObject({ name: "Cafe" });
         const detail = await fetch(`${baseUrl}/${id}`, { headers: { cookie } });
         expect(await detail.json()).toMatchObject({ items: body.items });
     });
 
     it("keeps the split of a line that comes back with its id, and deletes the rest with theirs", async () => {
-        const { cookie } = addSignedInUser("alice");
+        const { cookie } = await addSignedInUser("alice");
         const id = await createWithPhoto(cookie);
-        const [coffee, bagel, tax, discount] = database.db
-            .select()
-            .from(receiptLines)
-            .where(eq(receiptLines.receiptId, id))
-            .orderBy(asc(receiptLines.position))
-            .all()
-            .map((line) => line.id);
-        database.db
-            .insert(receiptAllocations)
-            .values(
-                [coffee, bagel, tax, discount].map((lineId) => ({
-                    lineId,
-                    participantId: null,
-                    percent: 100
-                }))
-            )
-            .run();
+        const [coffee, bagel, tax, discount] = (
+            await database.db
+                .select()
+                .from(receiptLines)
+                .where(eq(receiptLines.receiptId, id))
+                .orderBy(asc(receiptLines.position))
+        ).map((line) => line.id);
+        await database.db.insert(receiptAllocations).values(
+            [coffee, bagel, tax, discount].map((lineId) => ({
+                lineId,
+                participantId: null,
+                percent: 100
+            }))
+        );
 
         const res = await update(cookie, id, {
             ...body,
@@ -512,12 +500,11 @@ describe("PUT /:id", () => {
         expect(ids.items[0]).toBe(coffee);
         expect(ids.adjustments).toEqual([tax]);
         expect([coffee, bagel, tax, discount]).not.toContain(ids.items[1]);
-        const lines = database.db
+        const lines = await database.db
             .select()
             .from(receiptLines)
             .where(eq(receiptLines.receiptId, id))
-            .orderBy(asc(receiptLines.position))
-            .all();
+            .orderBy(asc(receiptLines.position));
         expect(
             lines.map((line) => [line.id, line.description, line.totalCents])
         ).toEqual([
@@ -525,30 +512,26 @@ describe("PUT /:id", () => {
             [ids.items[1], "Pie", 500],
             [tax, "Tax", 48]
         ]);
-        expect(
-            database.db
-                .select({ lineId: receiptAllocations.lineId })
-                .from(receiptAllocations)
-                .all()
-                .map((share) => share.lineId)
-                .sort()
-        ).toEqual([coffee, tax].sort());
+        const shares = await database.db
+            .select({ lineId: receiptAllocations.lineId })
+            .from(receiptAllocations);
+        expect(shares.map((share) => share.lineId).sort()).toEqual(
+            [coffee, tax].sort()
+        );
     });
 
     it("treats an id the receipt does not have, another receipt's id, or a repeated id as a new line", async () => {
-        const { cookie } = addSignedInUser("alice");
+        const { cookie } = await addSignedInUser("alice");
         const id = await createWithPhoto(cookie);
         const other = await createWithPhoto(cookie);
-        const otherLines = database.db
+        const otherLines = await database.db
             .select()
             .from(receiptLines)
-            .where(eq(receiptLines.receiptId, other))
-            .all();
-        const [kept] = database.db
+            .where(eq(receiptLines.receiptId, other));
+        const [kept] = await database.db
             .select()
             .from(receiptLines)
-            .where(eq(receiptLines.receiptId, id))
-            .all();
+            .where(eq(receiptLines.receiptId, id));
 
         const res = await update(cookie, id, {
             ...body,
@@ -566,16 +549,15 @@ describe("PUT /:id", () => {
         expect(new Set([...items, otherLines[0].id]).size).toBe(5);
         // The other receipt is not touched
         expect(
-            database.db
+            await database.db
                 .select()
                 .from(receiptLines)
                 .where(eq(receiptLines.receiptId, other))
-                .all()
         ).toEqual(otherLines);
     });
 
     it("changes the status when the form sends one, while a new receipt is always a draft", async () => {
-        const { cookie } = addSignedInUser("alice");
+        const { cookie } = await addSignedInUser("alice");
 
         const created = await create(
             cookie,
@@ -583,10 +565,10 @@ describe("PUT /:id", () => {
             image
         );
         const { id } = (await created.json()) as { id: string };
-        expect(readReceipt(id).status).toBe("draft");
+        expect((await readReceipt(id)).status).toBe("draft");
 
         await update(cookie, id, { ...edited, status: "finalized" });
-        expect(readReceipt(id).status).toBe("finalized");
+        expect((await readReceipt(id)).status).toBe("finalized");
     });
 });
 
@@ -604,19 +586,19 @@ describe("DELETE /:id", () => {
     }
 
     it("deletes the receipt, its lines and its photo", async () => {
-        const { cookie } = addSignedInUser("alice");
+        const { cookie } = await addSignedInUser("alice");
         const id = await createWithPhoto(cookie);
 
         const res = await remove(cookie, id);
 
         expect(res.status).toBe(204);
-        expect(database.db.select().from(receipts).all()).toEqual([]);
-        expect(database.db.select().from(receiptLines).all()).toEqual([]);
+        expect(await database.db.select().from(receipts)).toEqual([]);
+        expect(await database.db.select().from(receiptLines)).toEqual([]);
         expect(storedFiles()).toEqual([]);
     });
 
     it("keeps the receipt and its lines when removing its photo fails", async () => {
-        const { cookie } = addSignedInUser("alice");
+        const { cookie } = await addSignedInUser("alice");
         const id = await createWithPhoto(cookie);
         vi.spyOn(fs, "rmSync").mockImplementationOnce(() => {
             throw new Error("remove denied");
@@ -625,8 +607,8 @@ describe("DELETE /:id", () => {
         const res = await remove(cookie, id);
 
         expect(res.status).toBe(500);
-        expect(database.db.select().from(receipts).all()).toHaveLength(1);
-        expect(database.db.select().from(receiptLines).all()).toHaveLength(4);
+        expect(await database.db.select().from(receipts)).toHaveLength(1);
+        expect(await database.db.select().from(receiptLines)).toHaveLength(4);
         const photo = await getImage(cookie, id);
         expect(Buffer.from(await photo.arrayBuffer()).equals(image)).toBe(true);
     });
@@ -638,42 +620,38 @@ describe("GET /:id", () => {
     }
 
     it("answers the receipt as the form holds it, items and adjustments apart in order", async () => {
-        const { id: userId, cookie } = addSignedInUser("alice");
-        const id = addReceipt(userId, "Cafe");
-        database.db
-            .insert(receiptLines)
-            .values([
-                {
-                    id: "tax-id",
-                    receiptId: id,
-                    position: 2,
-                    description: "Tax",
-                    totalCents: 48,
-                    isAdjustment: true
-                },
-                {
-                    id: "coffee-id",
-                    receiptId: id,
-                    position: 0,
-                    description: "Coffee",
-                    totalCents: 325,
-                    isAdjustment: false
-                },
-                {
-                    id: "bagel-id",
-                    receiptId: id,
-                    position: 1,
-                    description: "Bagel",
-                    totalCents: 275,
-                    isAdjustment: false
-                }
-            ])
-            .run();
-        database.db
+        const { id: userId, cookie } = await addSignedInUser("alice");
+        const id = await addReceipt(userId, "Cafe");
+        await database.db.insert(receiptLines).values([
+            {
+                id: "tax-id",
+                receiptId: id,
+                position: 2,
+                description: "Tax",
+                totalCents: 48,
+                isAdjustment: true
+            },
+            {
+                id: "coffee-id",
+                receiptId: id,
+                position: 0,
+                description: "Coffee",
+                totalCents: 325,
+                isAdjustment: false
+            },
+            {
+                id: "bagel-id",
+                receiptId: id,
+                position: 1,
+                description: "Bagel",
+                totalCents: 275,
+                isAdjustment: false
+            }
+        ]);
+        await database.db
             .update(receipts)
             .set({ imagePath: `receipts/${id}.jpg` })
-            .where(eq(receipts.id, id))
-            .run();
+            .where(eq(receipts.id, id));
 
         const res = await getReceipt(cookie, id);
 
@@ -700,20 +678,19 @@ describe("split", () => {
     }
 
     // The ids of the lines of a receipt, in the order they were entered
-    function lineIds(receiptId: string): string[] {
-        return database.db
+    async function lineIds(receiptId: string): Promise<string[]> {
+        const lines = await database.db
             .select({ id: receiptLines.id })
             .from(receiptLines)
             .where(eq(receiptLines.receiptId, receiptId))
-            .orderBy(asc(receiptLines.position))
-            .all()
-            .map((line) => line.id);
+            .orderBy(asc(receiptLines.position));
+        return lines.map((line) => line.id);
     }
 
     // Every line is split evenly between the owner and the person sent as sam
     const sam = { id: "sam", name: "Sam" };
-    function evenly(receiptId: string) {
-        return lineIds(receiptId).flatMap((lineId) => [
+    async function evenly(receiptId: string) {
+        return (await lineIds(receiptId)).flatMap((lineId) => [
             { lineId, personId: null, percent: 50 },
             { lineId, personId: "sam", percent: 50 }
         ]);
@@ -731,18 +708,18 @@ describe("split", () => {
         return fetch(`${baseUrl}/${id}/split`, { headers: { cookie } });
     }
 
-    function readStatus(id: string) {
-        return database.db
+    async function readStatus(id: string) {
+        const [receipt] = await database.db
             .select({ status: receipts.status })
             .from(receipts)
-            .where(eq(receipts.id, id))
-            .get()?.status;
+            .where(eq(receipts.id, id));
+        return receipt?.status;
     }
 
     it("saves the people and shares and reads them back, the owner as a null person", async () => {
-        const { cookie } = addSignedInUser("alice");
+        const { cookie } = await addSignedInUser("alice");
         const id = await createWithPhoto(cookie);
-        const [first, , , last] = lineIds(id);
+        const [first, , , last] = await lineIds(id);
 
         // The new people are named by ids of the page's own
         const res = await putSplit(cookie, id, {
@@ -773,16 +750,15 @@ describe("split", () => {
     });
 
     it("keeps a person who comes back with their id, removes who is left out, and never changes the status", async () => {
-        const { cookie } = addSignedInUser("alice");
+        const { cookie } = await addSignedInUser("alice");
         const id = await createWithPhoto(cookie);
-        database.db
+        await database.db
             .update(receipts)
             .set({ status: "settled" })
-            .where(eq(receipts.id, id))
-            .run();
+            .where(eq(receipts.id, id));
         const first = await putSplit(cookie, id, {
             people: [sam, { id: "kim", name: "Kim" }],
-            allocations: evenly(id)
+            allocations: await evenly(id)
         });
         const { people: before } = (await first.json()) as { people: string[] };
 
@@ -793,8 +769,16 @@ describe("split", () => {
                 { id: "gone", name: "Lee" }
             ],
             allocations: [
-                { lineId: lineIds(id)[0], personId: null, percent: 100 },
-                { lineId: lineIds(id)[1], personId: "gone", percent: 20 },
+                {
+                    lineId: (await lineIds(id))[0],
+                    personId: null,
+                    percent: 100
+                },
+                {
+                    lineId: (await lineIds(id))[1],
+                    personId: "gone",
+                    percent: 20
+                },
                 // A line the receipt no longer has
                 { lineId: "deleted-line", personId: before[0], percent: 10 }
             ]
@@ -804,25 +788,23 @@ describe("split", () => {
         const { people: after } = (await second.json()) as { people: string[] };
         expect(after[0]).toBe(before[0]);
         expect(before).not.toContain(after[1]);
-        expect(readStatus(id)).toBe("settled");
+        expect(await readStatus(id)).toBe("settled");
         expect(
-            database.db
+            await database.db
                 .select({
                     id: receiptParticipants.id,
                     name: receiptParticipants.name
                 })
                 .from(receiptParticipants)
                 .orderBy(asc(receiptParticipants.position))
-                .all()
         ).toEqual([
             { id: after[0], name: "Samuel" },
             { id: after[1], name: "Lee" }
         ]);
         expect(
-            database.db
+            await database.db
                 .select({ personId: receiptAllocations.participantId })
                 .from(receiptAllocations)
-                .all()
         ).toEqual([{ personId: null }, { personId: after[1] }]);
     });
 
@@ -854,25 +836,25 @@ describe("split", () => {
     ])(
         "answers 400 for %s, and keeps the saved split",
         async (_label, split) => {
-            const { cookie } = addSignedInUser("alice");
+            const { cookie } = await addSignedInUser("alice");
             const id = await createWithPhoto(cookie);
             await putSplit(cookie, id, {
                 people: [sam],
-                allocations: evenly(id)
+                allocations: await evenly(id)
             });
 
             const res = await putSplit(cookie, id, split);
 
             expect(res.status).toBe(400);
             expect(
-                database.db.select().from(receiptAllocations).all()
+                await database.db.select().from(receiptAllocations)
             ).toHaveLength(8);
         }
     );
 
     it("answers 404 for another user's receipt", async () => {
-        const alice = addSignedInUser("alice");
-        const bob = addSignedInUser("bob");
+        const alice = await addSignedInUser("alice");
+        const bob = await addSignedInUser("bob");
         const id = await createWithPhoto(alice.cookie);
         const empty = { people: [], allocations: [] };
 
@@ -885,12 +867,12 @@ describe("receipt ownership", () => {
     it.each(["GET", "PUT", "DELETE"] as const)(
         "%s answers 404 for another user's receipt, and leaves it unchanged",
         async (method) => {
-            const alice = addSignedInUser("alice");
-            const bob = addSignedInUser("bob");
+            const alice = await addSignedInUser("alice");
+            const bob = await addSignedInUser("bob");
             const created = await create(alice.cookie, body, image);
             const { id } = (await created.json()) as { id: string };
-            const before = database.db.select().from(receipts).all();
-            const linesBefore = database.db.select().from(receiptLines).all();
+            const before = await database.db.select().from(receipts);
+            const linesBefore = await database.db.select().from(receiptLines);
 
             const res =
                 method === "PUT"
@@ -901,8 +883,8 @@ describe("receipt ownership", () => {
                       });
 
             expect(res.status).toBe(404);
-            expect(database.db.select().from(receipts).all()).toEqual(before);
-            expect(database.db.select().from(receiptLines).all()).toEqual(
+            expect(await database.db.select().from(receipts)).toEqual(before);
+            expect(await database.db.select().from(receiptLines)).toEqual(
                 linesBefore
             );
             expect(storedFiles()).toEqual([`${id}.jpg`]);
@@ -951,7 +933,7 @@ describe("POST /scan", () => {
     });
 
     it("hands the image to the scanner and answers what it read", async () => {
-        const { cookie } = addSignedInUser("alice");
+        const { cookie } = await addSignedInUser("alice");
         scan.mockResolvedValue(scanned);
 
         const res = await postScan(cookie, image);
@@ -983,7 +965,7 @@ describe("POST /scan", () => {
     ])(
         "rejects %s before scanning",
         async (_label, body, contentType, status) => {
-            const { cookie } = addSignedInUser("alice");
+            const { cookie } = await addSignedInUser("alice");
 
             const res = await postScan(cookie, body, contentType);
 
@@ -994,7 +976,7 @@ describe("POST /scan", () => {
     );
 
     it("rejects oversized pixel dimensions before handing the image to the scanner", async () => {
-        const { cookie } = addSignedInUser("alice");
+        const { cookie } = await addSignedInUser("alice");
         // Change the JPEG frame dimensions without allocating a huge decoded image.
         const oversized = Buffer.from(image);
         const frame = oversized.indexOf(Buffer.from([0xff, 0xc0]));
@@ -1016,9 +998,9 @@ describe("POST /scan", () => {
         ])(
             "rejects a concurrent scan from the %s",
             async (_label, otherUser, status) => {
-                const { cookie } = addSignedInUser("alice");
+                const { cookie } = await addSignedInUser("alice");
                 const secondCookie = otherUser
-                    ? addSignedInUser("bob").cookie
+                    ? (await addSignedInUser("bob")).cookie
                     : cookie;
                 let finish!: () => void;
                 scan.mockReturnValueOnce(
@@ -1044,7 +1026,7 @@ describe("POST /scan", () => {
         );
 
         it("stops the scan and takes the next one when the person leaves", async () => {
-            const { cookie } = addSignedInUser("alice");
+            const { cookie } = await addSignedInUser("alice");
             const errorLog = vi
                 .spyOn(console, "error")
                 .mockImplementation(() => undefined);
@@ -1084,7 +1066,7 @@ describe("POST /scan", () => {
         ])(
             "releases scan capacity after %s",
             async (_label, failed, status) => {
-                const { cookie } = addSignedInUser("alice");
+                const { cookie } = await addSignedInUser("alice");
                 vi.spyOn(console, "error").mockImplementation(() => undefined);
                 if (failed) {
                     scan.mockRejectedValueOnce(
@@ -1112,7 +1094,7 @@ describe("POST /scan", () => {
     });
 
     it("answers 422 when no items could be read", async () => {
-        const { cookie } = addSignedInUser("alice");
+        const { cookie } = await addSignedInUser("alice");
         scan.mockRejectedValue(new ScanError("no items", "unreadable"));
 
         const res = await postScan(cookie, image);

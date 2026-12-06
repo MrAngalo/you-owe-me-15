@@ -2,15 +2,15 @@ import bcrypt from "bcryptjs";
 import path from "path";
 import { createInterface } from "readline/promises";
 import { users } from "../auth/models";
-import { openDatabase } from "../core/database";
+import { databaseLocation, openDatabase } from "../core/database";
 
 const ROOT = path.resolve(__dirname, "../../..");
 
 process.loadEnvFile(path.join(ROOT, ".env"));
 
-const { db } = openDatabase(path.join(ROOT, "data/app.db"));
-
 async function main() {
+    // The same database as the server, so stop a server that uses the local one first
+    const { db, close } = await openDatabase(databaseLocation(ROOT));
     const rl = createInterface({
         input: process.stdin,
         output: process.stdout
@@ -22,29 +22,37 @@ async function main() {
     const confirm = await rl.question("Confirm password: ");
     rl.close();
 
-    if (!username || !email || !password) {
-        console.error("Error: all fields are required");
-        process.exit(1);
-    }
-
-    if (password !== confirm) {
-        console.error("Error: passwords do not match");
-        process.exit(1);
-    }
-
-    const hash = await bcrypt.hash(password, 10);
-
     try {
-        db.insert(users)
-            .values({ username, email, password: hash, superuser: true })
-            .run();
-    } catch (err) {
-        console.error("Error: failed to create superuser");
-        console.error(err instanceof Error ? err.message : err);
-        process.exit(1);
-    }
+        if (!username || !email || !password) {
+            console.error("Error: all fields are required");
+            process.exitCode = 1;
+            return;
+        }
 
-    console.log(`Superuser ${username} created`);
+        if (password !== confirm) {
+            console.error("Error: passwords do not match");
+            process.exitCode = 1;
+            return;
+        }
+
+        const hash = await bcrypt.hash(password, 10);
+
+        try {
+            await db
+                .insert(users)
+                .values({ username, email, password: hash, superuser: true });
+        } catch (err) {
+            console.error("Error: failed to create superuser");
+            console.error(err instanceof Error ? err.message : err);
+            process.exitCode = 1;
+            return;
+        }
+
+        console.log(`Superuser ${username} created`);
+    } finally {
+        // Lets a local database finish writing, and lets the process end
+        await close();
+    }
 }
 
 main();
