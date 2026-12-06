@@ -1,4 +1,5 @@
 import bcrypt from "bcryptjs";
+import fs from "fs";
 import path from "path";
 import { createInterface } from "readline/promises";
 import { users } from "../auth/models";
@@ -6,7 +7,11 @@ import { databaseLocation, openDatabase } from "../core/database";
 
 const ROOT = path.resolve(__dirname, "../../..");
 
-process.loadEnvFile(path.join(ROOT, ".env"));
+// A container has no .env, its settings come from the environment
+const ENV_FILE = path.join(ROOT, ".env");
+if (fs.existsSync(ENV_FILE)) {
+    process.loadEnvFile(ENV_FILE);
+}
 
 async function main() {
     // The same database as the server, so stop a server that uses the local one first

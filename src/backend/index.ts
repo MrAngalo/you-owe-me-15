@@ -1,4 +1,5 @@
 import express from "express";
+import fs from "fs";
 import path from "path";
 import { scheduleCleanup } from "./auth/cleanup";
 import { createAuthRouter } from "./auth/routes";
@@ -12,11 +13,17 @@ const app = express();
 
 const ROOT = path.resolve(__dirname, "../..");
 
-// Loads variables from .env into process.env
-process.loadEnvFile(path.join(ROOT, ".env"));
-console.log("[init] Loaded environment from .env");
+/*
+ * Loads variables from .env into process.env. Variables that are already set win, and a
+ * container has none of the file, as its settings come from the environment
+ */
+const ENV_FILE = path.join(ROOT, ".env");
+if (fs.existsSync(ENV_FILE)) {
+    process.loadEnvFile(ENV_FILE);
+    console.log("[init] Loaded environment from .env");
+}
 
-const PORT = Number(process.env.PORT);
+const PORT = Number(process.env.PORT) || 3000;
 const STATIC_DIR = path.join(ROOT, "dist/static");
 const WEB_DIR = path.join(ROOT, "dist/frontend");
 // Where uploaded files are kept, created when the first one is saved
