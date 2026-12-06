@@ -14,18 +14,24 @@
             backLink="/dashboard"
             backLabel="Back to receipts"
         >
-            <a
-                actions
-                [routerLink]="['/receipts', receiptId, 'edit']"
-                class="btn-secondary shrink-0"
-            >
-                <app-icon name="pencil" class="size-5" />
-                Edit
-            </a>
+            <div actions class="flex shrink-0 items-center gap-3">
+                <!-- Review is not built yet, so the button does nothing -->
+                <button type="button" class="btn-primary gap-2">
+                    <app-icon name="check" class="size-5" />
+                    Review split
+                </button>
+                <a
+                    [routerLink]="['/receipts', receiptId, 'edit']"
+                    class="btn-secondary"
+                >
+                    <app-icon name="pencil" class="size-5" />
+                    Edit
+                </a>
+            </div>
         </app-page-header>
 
-        <div class="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
-            <section class="card overflow-hidden p-0">
+        <div class="grid items-start gap-8 lg:grid-cols-[340px_minmax(0,1fr)]">
+            <section class="card overflow-hidden p-0 lg:order-2">
                 <div class="ledger-head">
                     <span>Qty</span><span>Item</span><span>People</span
                     ><span>Amount</span><span>Action</span>
@@ -115,7 +121,7 @@
                 }
             </section>
 
-            <aside class="grid gap-6 lg:sticky lg:top-28">
+            <aside class="grid gap-6 lg:order-1 lg:sticky lg:top-28">
                 <section class="card">
                     <h2 class="card-title">People &amp; totals</h2>
                     <p class="hint mt-2">Manage everyone on this receipt.</p>
@@ -206,20 +212,6 @@
                             total</span
                         >
                     </div>
-                </section>
-                <section class="card grid gap-4">
-                    <h2 class="card-title">Next step</h2>
-                    <p class="muted">
-                        Once everything is allocated, check everyone's share
-                        before finalizing.
-                    </p>
-                    <button type="button" class="btn-primary gap-2">
-                        Review split
-                        <app-icon name="arrow-right" class="size-5" />
-                    </button>
-                    <p class="hint text-center">
-                        Review isn't available in this preview.
-                    </p>
                 </section>
             </aside>
         </div>
