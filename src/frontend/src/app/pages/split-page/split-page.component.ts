@@ -11,6 +11,7 @@ import {
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { IconComponent } from '../../shared/icon/icon.component';
 import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
+import { ReceiptStatus, STATUS_LABELS } from '../../shared/receipt.service';
 
 interface Person {
     id: number;
@@ -47,6 +48,8 @@ export class SplitPageComponent {
     ]);
     protected readonly editingPerson = signal<number | null>(null);
     protected readonly expandedItem = signal<number | null>(null);
+    protected readonly status: ReceiptStatus = 'draft';
+    protected readonly statusLabels = STATUS_LABELS;
     protected readonly totalCents = 8990;
     protected readonly items = [
         { id: 0, quantity: 2, name: 'Burger', amountCents: 2400 },
