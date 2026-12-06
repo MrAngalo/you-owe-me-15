@@ -71,7 +71,7 @@ export class SplitPageComponent {
 
     /*
      * Items first, then the adjustments, each as one line to allocate. Lines have no quantity
-     * in the database, so every one counts as 1
+     * in the database
      */
     protected readonly items = computed(() => {
         const receipt = this.receipt();
@@ -87,7 +87,7 @@ export class SplitPageComponent {
                 name: adjustment.name,
                 amountCents: adjustment.amountCents
             }))
-        ].map((line, id) => ({ id, quantity: 1, ...line }));
+        ].map((line, id) => ({ id, ...line }));
     });
     // The receipt route does not send the total, so it is summed from the lines
     protected readonly totalCents = computed(() =>

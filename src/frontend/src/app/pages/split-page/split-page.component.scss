@@ -3,12 +3,12 @@
 @layer components {
     .ledger-head,
     .ledger-row {
-        @apply grid grid-cols-[2.25rem_minmax(0,1fr)_auto] items-center gap-x-3.5 gap-y-2.5 px-5 py-4;
-        grid-template-areas: "qty item amount" "qty people action";
+        @apply grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3.5 gap-y-2.5 px-5 py-4;
+        grid-template-areas: "item amount" "people action";
 
         @media (min-width: 768px) {
-            @apply grid-cols-[2rem_minmax(0,1fr)_minmax(0,1fr)_4.5rem_5.5rem] gap-x-3 px-6;
-            grid-template-areas: "qty item people amount action";
+            @apply grid-cols-[minmax(0,1fr)_minmax(0,1fr)_4.5rem_5.5rem] gap-x-3 px-6;
+            grid-template-areas: "item people amount action";
         }
     }
 
@@ -26,11 +26,6 @@
 
     .ledger-row.is-open {
         @apply bg-lime/10 dark:bg-leaf/7;
-    }
-
-    .l-qty {
-        @apply self-start pt-0.5 font-black md:self-center md:pt-0;
-        grid-area: qty;
     }
 
     .l-item {
@@ -54,7 +49,7 @@
     }
 
     .l-detail {
-        @apply col-span-full mt-1 grid min-w-0 gap-3 border-t border-teal/12 pt-4 md:col-start-2 dark:border-frost/10;
+        @apply col-span-full mt-1 grid min-w-0 gap-3 border-t border-teal/12 pt-4 dark:border-frost/10;
     }
 
     .avatar {

@@ -33,15 +33,14 @@
         <div class="grid items-start gap-8 lg:grid-cols-[340px_minmax(0,1fr)]">
             <section class="card overflow-hidden p-0 lg:order-2">
                 <div class="ledger-head">
-                    <span>Qty</span><span>Item</span><span>People</span
-                    ><span>Amount</span><span>Action</span>
+                    <span>Item</span><span>People</span><span>Amount</span
+                    ><span>Action</span>
                 </div>
                 @for (item of items(); track item.id) {
                     <div
                         class="ledger-row"
                         [class.is-open]="expandedItem() === item.id"
                     >
-                        <div class="l-qty">{{ item.quantity }}×</div>
                         <div class="l-item">
                             <b class="block text-[1.0625rem]">{{
                                 item.name
@@ -67,14 +66,7 @@
                         </button>
                         @if (expandedItem() === item.id) {
                             <div class="l-detail">
-                                <div
-                                    class="flex items-center justify-between gap-3"
-                                >
-                                    <b>Assign quantities</b>
-                                    <span class="hint"
-                                        >{{ item.quantity }} available</span
-                                    >
-                                </div>
+                                <b>Assign quantities</b>
                                 @for (person of people(); track person.id) {
                                     <label class="quantity-row">
                                         <span class="person-label">
@@ -98,7 +90,6 @@
                                             type="number"
                                             class="input min-h-10 w-20 px-2 py-2 text-center"
                                             min="0"
-                                            [max]="item.quantity"
                                             step="0.25"
                                             value="0"
                                             [title]="
