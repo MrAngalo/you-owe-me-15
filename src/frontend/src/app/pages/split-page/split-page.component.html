@@ -1,31 +1,25 @@
 <div class="mx-auto grid max-w-6xl gap-8 px-6 py-10 md:py-14">
-    <div>
+    <app-page-header
+        eyebrow="Receipts"
+        title="Tony's Pizza · Apr 12"
+        [subtitle]="
+            people().length +
+            (people().length === 1 ? ' person' : ' people') +
+            ' · receipt total ' +
+            (totalCents / 100 | currency)
+        "
+        backLink="/dashboard"
+        backLabel="Back to receipts"
+    >
         <a
-            routerLink="/dashboard"
-            class="textlink inline-flex items-center gap-2"
+            actions
+            [routerLink]="['/receipts', receiptId, 'edit']"
+            class="btn-secondary shrink-0"
         >
-            <app-icon name="arrow-left" class="size-5" />
-            Back to receipts
+            <app-icon name="pencil" class="size-5" />
+            Edit
         </a>
-        <div class="mt-5">
-            <p class="eyebrow">Tony's Pizza · Apr 12</p>
-            <div class="mt-1.5 flex items-center justify-between gap-4">
-                <h1 class="page-title">Split the receipt</h1>
-                <a
-                    [routerLink]="['/receipts', receiptId, 'edit']"
-                    class="btn-secondary shrink-0"
-                >
-                    <app-icon name="pencil" class="size-5" />
-                    Edit
-                </a>
-            </div>
-            <p class="page-subtitle">
-                {{ people().length }}
-                {{ people().length === 1 ? "person" : "people" }} · receipt
-                total {{ totalCents / 100 | currency }}
-            </p>
-        </div>
-    </div>
+    </app-page-header>
 
     <div class="banner bg-ocean/8 dark:bg-gold/10">
         <app-icon

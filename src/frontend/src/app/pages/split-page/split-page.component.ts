@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { IconComponent } from '../../shared/icon/icon.component';
+import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
 
 interface Person {
     id: number;
@@ -19,7 +20,7 @@ interface Person {
 
 @Component({
     selector: 'app-split-page',
-    imports: [CurrencyPipe, RouterLink, IconComponent],
+    imports: [CurrencyPipe, RouterLink, IconComponent, PageHeaderComponent],
     templateUrl: './split-page.component.html',
     styleUrl: './split-page.component.scss'
 })
