@@ -49,21 +49,46 @@ If Ollama is not running, the form says scanning is unavailable, and the receipt
 
 A new receipt needs a photo. It is saved when the receipt is saved, it cannot be changed afterwards, and only the receipt's owner can view it. The server keeps the photos in `data/media`, relative to the project root. The folder is created when the first photo is saved, and it is covered by the `data/` entry in `.gitignore`.
 
-## Development
+## Running the app
 
-Run both commands in separate terminals
+There are three ways to run it. The first needs Node.js and Ollama installed, the other two only need Docker.
+
+### 1. Development on this machine
+
+Run both commands in separate terminals, or run the `dev` task in VS Code. Leave `DATABASE_URL` empty to use the local database in `data/pgdata`, and start Ollama yourself.
 
 ```sh
 npm run dev:backend
 npm run dev:frontend
 ```
 
-## Production
+### 2. Development in Docker
+
+The backend and the frontend rebuild when the source changes, next to Postgres and Ollama. The first start installs the dependencies and downloads the model, which takes a few minutes.
 
 ```sh
-npm run build
-npm start
+docker compose -f docker-compose.dev.yaml up
 ```
+
+The app is on http://localhost:3000, and Postgres on `localhost:5432` with user, password and database `app`. Files are polled because Docker Desktop does not pass change events from the host. After changing a `package-lock.json`, restart the stack and the dependencies install again. Stop it with `docker compose -f docker-compose.dev.yaml down`, add `-v` to delete the database too.
+
+Create a superuser with `docker compose -f docker-compose.dev.yaml exec backend npm run script:createsuperuser`.
+
+### 3. Production
+
+The backend and the built frontend run as one service, next to Postgres and Ollama. Set `POSTGRES_PASSWORD`, `APP_URL` and the Mailgun settings in `.env`, then:
+
+```sh
+docker compose -f docker-compose.prod.yaml up -d --build
+```
+
+Only the app's port is published, and the app needs HTTPS in front of it, as the session cookie is `secure` in production. The database, the photos and the model live in the volumes `postgres_data`, `media` and `ollama_models`. Create a superuser with `docker compose -f docker-compose.prod.yaml exec app node dist/backend/commands/createsuperuser.js`.
+
+Without Docker, `npm run build` and `npm start` run the same server, with `NODE_ENV=production` and a `DATABASE_URL`.
+
+### Ollama on a GPU
+
+Both compose files run Ollama on an NVIDIA GPU. That needs the NVIDIA Container Toolkit, or Docker Desktop with WSL 2 and a current NVIDIA driver. On a machine without a GPU, remove the `deploy` block of the `ollama` service in the compose file, and Ollama runs on the CPU, slowly.
 
 ## Database
 
