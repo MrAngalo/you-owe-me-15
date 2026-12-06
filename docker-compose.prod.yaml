@@ -62,16 +62,17 @@ services:
         restart: unless-stopped
         environment:
             OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3-vl:2b-instruct}
-        # Serves, then downloads the model once. It stays in the volume
+        # Downloads the model once (it stays in the volume) while the server runs as PID 1,
+        # so a server crash ends the container and restart applies
         entrypoint:
             - sh
             - -c
             - |
-                ollama serve &
-                server=$$!
-                until ollama list >/dev/null 2>&1; do sleep 1; done
-                ollama pull "$$OLLAMA_MODEL"
-                wait $$server
+                (
+                    until ollama list >/dev/null 2>&1; do sleep 1; done
+                    ollama pull "$$OLLAMA_MODEL"
+                ) &
+                exec ollama serve
         volumes:
             - ollama_models:/root/.ollama
         # Runs the model on an NVIDIA GPU, which needs the NVIDIA Container Toolkit (or Docker
