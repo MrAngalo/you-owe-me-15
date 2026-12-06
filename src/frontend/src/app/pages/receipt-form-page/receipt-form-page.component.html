@@ -13,7 +13,7 @@
         <!-- Save, and on the edit page the delete button. Reading or saving locks them too -->
         <fieldset
             actions
-            class="flex min-w-0 items-center gap-3"
+            class="flex min-w-0 flex-wrap items-center gap-3"
             [disabled]="locked()"
         >
             <!-- The form is further down the page, so the button names it -->
@@ -248,6 +248,12 @@
                             Add item
                         </button>
                     </div>
+
+                    @if (editing) {
+                        <p class="hint mt-3">
+                            Removing an item also removes how it was split.
+                        </p>
+                    }
 
                     <!-- Column titles, from 768px. Below that each row shows its own labels -->
                     <div class="item-head">

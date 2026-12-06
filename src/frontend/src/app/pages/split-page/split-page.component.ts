@@ -123,6 +123,7 @@ export class SplitPageComponent {
     protected readonly allocations = signal<Allocation[]>([]);
     protected readonly editingPerson = signal<number | null>(null);
     protected readonly expandedItem = signal<string | null>(null);
+    protected readonly maxFriends = MAX_FRIENDS;
 
     /*
      * Items first, then the adjustments, each as one line to allocate. Lines have no quantity
@@ -354,19 +355,67 @@ export class SplitPageComponent {
         return share ? String(share.percent) : '';
     }
 
-    // The field holds a whole percent, a blank or invalid one is nothing
-    protected setPercent(lineId: string, personId: number, text: string): void {
-        const percent = Number.parseFloat(text);
-        const rounded = Number.isFinite(percent)
-            ? Math.min(WHOLE_LINE, Math.max(0, Math.round(percent)))
-            : 0;
+    /*
+     * The field holds a whole percent. It keeps digits only, up to 100, a blank is nothing. The
+     * field is rewritten, so what is shown is what is kept
+     */
+    protected setPercent(
+        lineId: string,
+        personId: number,
+        field: HTMLInputElement
+    ): void {
+        const percent = Math.min(
+            WHOLE_LINE,
+            Number(field.value.replace(/\D/g, ''))
+        );
+        field.value =
+            field.value.replace(/\D/g, '') === '' ? '' : String(percent);
         this.allocations.update((shares) => [
             ...shares.filter(
                 (share) =>
                     share.lineId !== lineId || share.personId !== personId
             ),
-            ...(rounded > 0 ? [{ lineId, personId, percent: rounded }] : [])
+            ...(percent > 0 ? [{ lineId, personId, percent }] : [])
         ]);
+    }
+
+    /*
+     * Shares what is left of a line out between the people who have no share of it yet, the
+     * shares already filled in are kept. The first people get the percents that do not divide
+     * evenly, as 33, 33 and 33 would leave 1% unallocated. A line that is full, or has no one left
+     * to fill in, is left as it is
+     */
+    protected splitRemaining(lineId: string): void {
+        const shares = this.allocations().filter(
+            (share) => share.lineId === lineId
+        );
+        const left =
+            WHOLE_LINE - shares.reduce((sum, share) => sum + share.percent, 0);
+        const empty = this.people().filter(
+            (person) => !shares.some((share) => share.personId === person.id)
+        );
+        if (left <= 0 || empty.length === 0) {
+            return;
+        }
+        const each = Math.floor(left / empty.length);
+        const extra = left % empty.length;
+        this.allocations.update((all) => [
+            ...all,
+            ...empty
+                .map((person, index) => ({
+                    lineId,
+                    personId: person.id,
+                    percent: each + (index < extra ? 1 : 0)
+                }))
+                .filter((share) => share.percent > 0)
+        ]);
+    }
+
+    // Takes every share off one line
+    protected clearLine(lineId: string): void {
+        this.allocations.update((shares) =>
+            shares.filter((share) => share.lineId !== lineId)
+        );
     }
 
     private toSplit(others: Person[]): Split {

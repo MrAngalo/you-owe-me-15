@@ -14,7 +14,7 @@
             backLink="/dashboard"
             backLabel="Back to dashboard"
         >
-            <div actions class="flex shrink-0 items-center gap-3">
+            <div actions class="flex flex-wrap items-center gap-3">
                 <button
                     type="button"
                     class="btn-primary gap-2"
@@ -102,7 +102,27 @@
                         </button>
                         @if (expandedItem() === item.id) {
                             <div class="l-detail">
-                                <b>Assign shares</b>
+                                <div
+                                    class="flex items-center justify-between gap-3"
+                                >
+                                    <b>Assign shares</b>
+                                    <div class="flex items-center gap-2">
+                                        <button
+                                            type="button"
+                                            class="btn-secondary min-h-9 px-4 text-sm"
+                                            (click)="clearLine(item.id)"
+                                        >
+                                            Clear
+                                        </button>
+                                        <button
+                                            type="button"
+                                            class="btn-secondary min-h-9 px-4 text-sm"
+                                            (click)="splitRemaining(item.id)"
+                                        >
+                                            Split remaining
+                                        </button>
+                                    </div>
+                                </div>
                                 @for (person of people(); track person.id) {
                                     <label class="quantity-row">
                                         <span class="person-label">
@@ -127,11 +147,10 @@
                                         >
                                             <input
                                                 #percent
-                                                type="number"
+                                                type="text"
+                                                inputmode="numeric"
+                                                maxlength="3"
                                                 class="input min-h-10 w-24 px-2 py-2 text-center"
-                                                min="0"
-                                                max="100"
-                                                step="1"
                                                 placeholder="0"
                                                 [value]="
                                                     percentOf(
@@ -147,7 +166,7 @@
                                                     setPercent(
                                                         item.id,
                                                         person.id,
-                                                        percent.value
+                                                        percent
                                                     )
                                                 "
                                             />
@@ -246,6 +265,11 @@
                         <app-icon name="plus" class="size-5" />
                         Add friend
                     </button>
+                    @if (!canAddFriend()) {
+                        <p class="hint mt-2">
+                            A receipt can have up to {{ maxFriends }} friends.
+                        </p>
+                    }
                     @if (nameProblem(); as message) {
                         <p class="mt-3 font-bold text-red dark:text-coral">
                             {{ message }}
