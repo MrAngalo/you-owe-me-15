@@ -24,7 +24,12 @@
         @apply border-t border-[#e6ede8] dark:border-frost/10;
     }
 
-    .ledger-row.is-open {
+    .ledger-row {
+        @apply cursor-pointer transition-colors duration-200 ease-in-out;
+    }
+
+    .ledger-row.is-open,
+    .ledger-row:hover {
         @apply bg-lime/10 dark:bg-leaf/7;
     }
 
@@ -49,7 +54,7 @@
     }
 
     .l-detail {
-        @apply col-span-full mt-1 grid min-w-0 gap-3 border-t border-teal/12 pt-4 dark:border-frost/10;
+        @apply col-span-full mt-1 grid min-w-0 cursor-auto gap-3 border-t border-teal/12 pt-4 dark:border-frost/10;
     }
 
     .avatar {

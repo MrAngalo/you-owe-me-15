@@ -67,6 +67,7 @@
                     <div
                         class="ledger-row"
                         [class.is-open]="expandedItem() === item.id"
+                        (click)="toggleItem(item.id)"
                     >
                         <div class="l-item">
                             <b class="block text-[1.0625rem]">{{
@@ -92,7 +93,6 @@
                         <button
                             type="button"
                             class="btn-secondary l-action min-h-9 px-4 text-sm"
-                            (click)="toggleItem(item.id)"
                         >
                             {{
                                 expandedItem() === item.id
@@ -101,7 +101,10 @@
                             }}
                         </button>
                         @if (expandedItem() === item.id) {
-                            <div class="l-detail">
+                            <div
+                                class="l-detail"
+                                (click)="$event.stopPropagation()"
+                            >
                                 <div
                                     class="flex items-center justify-between gap-3"
                                 >
