@@ -1,0 +1,79 @@
+@reference "#styles";
+
+@layer components {
+    .ledger-head,
+    .ledger-row {
+        @apply grid grid-cols-[2.25rem_minmax(0,1fr)_auto] items-center gap-x-3.5 gap-y-2.5 px-5 py-4;
+        grid-template-areas: "qty item amount" "qty people action";
+
+        @media (min-width: 768px) {
+            @apply grid-cols-[2rem_minmax(0,1fr)_minmax(0,1fr)_4.5rem_5.5rem] gap-x-3 px-6;
+            grid-template-areas: "qty item people amount action";
+        }
+    }
+
+    .ledger-head {
+        @apply hidden bg-[#f3f7f1] py-3.5 text-xs font-black tracking-[.1em] text-muted uppercase md:grid dark:bg-frost/5 dark:text-frost/60;
+
+        > :nth-last-child(-n + 2) {
+            @apply text-right;
+        }
+    }
+
+    .ledger-row + .ledger-row {
+        @apply border-t border-[#e6ede8] dark:border-frost/10;
+    }
+
+    .ledger-row.is-open {
+        @apply bg-lime/10 dark:bg-leaf/7;
+    }
+
+    .l-qty {
+        @apply self-start pt-0.5 font-black md:self-center md:pt-0;
+        grid-area: qty;
+    }
+
+    .l-item {
+        @apply min-w-0;
+        grid-area: item;
+    }
+
+    .l-people {
+        @apply min-w-0;
+        grid-area: people;
+    }
+
+    .l-amount {
+        @apply text-right font-heading text-lg font-semibold;
+        grid-area: amount;
+    }
+
+    .l-action {
+        @apply justify-self-end;
+        grid-area: action;
+    }
+
+    .l-detail {
+        @apply col-span-full mt-1 grid min-w-0 gap-3 border-t border-teal/12 pt-4 md:col-start-2 dark:border-frost/10;
+    }
+
+    .avatar {
+        @apply inline-flex size-9 shrink-0 items-center justify-center rounded-full text-sm font-black;
+    }
+
+    .person-label {
+        @apply flex min-w-0 items-center gap-2.5 font-extrabold;
+    }
+
+    .quantity-row {
+        @apply flex min-w-0 items-center justify-between gap-3;
+    }
+
+    .friend-row {
+        @apply grid grid-cols-[2.25rem_minmax(0,1fr)_2rem_3.75rem] items-center gap-2 py-3;
+    }
+
+    .remove-friend {
+        @apply grid size-8 place-items-center rounded-xl text-red transition-colors hover:bg-red/10 dark:text-coral dark:hover:bg-coral/10;
+    }
+}

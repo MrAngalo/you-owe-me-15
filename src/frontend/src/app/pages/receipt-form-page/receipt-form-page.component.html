@@ -7,8 +7,8 @@
                 ? 'Update the merchant and what was bought. The saved photo cannot be changed.'
                 : 'Add the merchant and what was bought. A photo of the receipt is required.'
         "
-        backLink="/dashboard"
-        backLabel="Back to dashboard"
+        [backLink]="editing ? '../split' : '/dashboard'"
+        [backLabel]="editing ? 'Back to split' : 'Back to dashboard'"
     >
         <!-- Save, and on the edit page the delete button. Reading or saving locks them too -->
         <fieldset

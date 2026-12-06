@@ -3,6 +3,7 @@ import { BaseLayoutComponent } from './layout/base-layout/base-layout.component'
 import { DashboardPageComponent } from './pages/dashboard-page/dashboard-page.component';
 import { LandingPageComponent } from './pages/landing-page/landing-page.component';
 import { ReceiptFormPageComponent } from './pages/receipt-form-page/receipt-form-page.component';
+import { SplitPageComponent } from './pages/split-page/split-page.component';
 import { ForgotPasswordPageComponent } from './pages/auth/forgot-password-page/forgot-password-page.component';
 import { RegisterPageComponent } from './pages/auth/register-page/register-page.component';
 import { ResetPasswordPageComponent } from './pages/auth/reset-password-page/reset-password-page.component';
@@ -63,6 +64,11 @@ export const routes: Routes = [
                 component: ReceiptFormPageComponent,
                 title: 'Edit receipt - You Owe Me 15',
                 data: { mode: 'edit' }
+            },
+            {
+                path: 'receipts/:id/split',
+                component: SplitPageComponent,
+                title: 'Split the receipt - You Owe Me 15'
             }
         ]
     }
