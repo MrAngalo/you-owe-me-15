@@ -124,7 +124,15 @@
                                     </div>
                                 </div>
                                 @for (person of people(); track person.id) {
-                                    <label class="quantity-row">
+                                    <label
+                                        class="quantity-row"
+                                        [for]="
+                                            'percent-' +
+                                            item.id +
+                                            '-' +
+                                            person.id
+                                        "
+                                    >
                                         <span class="person-label">
                                             <span
                                                 [class]="
@@ -145,8 +153,40 @@
                                         <span
                                             class="flex shrink-0 items-center gap-1.5"
                                         >
+                                            <span class="presets">
+                                                @for (
+                                                    preset of presets;
+                                                    track preset
+                                                ) {
+                                                    <button
+                                                        type="button"
+                                                        class="preset"
+                                                        [title]="
+                                                            'Set to ' +
+                                                            preset +
+                                                            '%'
+                                                        "
+                                                        (click)="
+                                                            applyPreset(
+                                                                item.id,
+                                                                person.id,
+                                                                preset,
+                                                                percent
+                                                            )
+                                                        "
+                                                    >
+                                                        {{ preset }}
+                                                    </button>
+                                                }
+                                            </span>
                                             <input
                                                 #percent
+                                                [id]="
+                                                    'percent-' +
+                                                    item.id +
+                                                    '-' +
+                                                    person.id
+                                                "
                                                 type="text"
                                                 inputmode="numeric"
                                                 maxlength="3"

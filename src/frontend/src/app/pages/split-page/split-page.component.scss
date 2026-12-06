@@ -64,6 +64,19 @@
         @apply flex min-w-0 items-center justify-between gap-3;
     }
 
+    .presets {
+        @apply flex items-center gap-1 opacity-0 transition-opacity duration-120;
+    }
+
+    .quantity-row:hover .presets,
+    .quantity-row:focus-within .presets {
+        @apply opacity-100;
+    }
+
+    .preset {
+        @apply grid h-7 min-w-8 place-items-center rounded-full bg-[#eef5eb] px-2 text-xs font-black text-teal transition-colors duration-120 hover:bg-[#e1eedb] dark:bg-frost/8 dark:text-frost dark:hover:bg-frost/16;
+    }
+
     .friend-row {
         @apply grid grid-cols-[2.25rem_minmax(0,1fr)_2rem_3.75rem] items-center gap-2 py-3;
     }

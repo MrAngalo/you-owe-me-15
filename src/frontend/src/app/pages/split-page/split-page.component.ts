@@ -129,6 +129,7 @@ export class SplitPageComponent {
     protected readonly editingPerson = signal<number | null>(null);
     protected readonly expandedItem = signal<string | null>(null);
     protected readonly maxFriends = MAX_FRIENDS;
+    protected readonly presets = [0, 25, 33, 50, 100];
 
     // What the page held when it was loaded or last saved, to tell if anything changed since
     private readonly savedState = signal('');
@@ -431,6 +432,17 @@ export class SplitPageComponent {
             ),
             ...(percent > 0 ? [{ lineId, personId, percent }] : [])
         ]);
+    }
+
+    // Fills the field with a preset percent. 0 empties it, which removes the share
+    protected applyPreset(
+        lineId: string,
+        personId: number,
+        preset: number,
+        field: HTMLInputElement
+    ): void {
+        field.value = preset > 0 ? String(preset) : '';
+        this.setPercent(lineId, personId, field);
     }
 
     /*
