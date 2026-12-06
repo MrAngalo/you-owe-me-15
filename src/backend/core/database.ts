@@ -82,6 +82,12 @@ function createMemoryTemplate(): Promise<Blob> {
 export async function openDatabase(location: string): Promise<AppDatabase> {
     if (/^postgres(ql)?:\/\//.test(location)) {
         const pool = new Pool({ connectionString: location });
+        // An idle connection that drops emits this, and without a listener it would crash the process
+        pool.on("error", (error) => {
+            console.warn(
+                `[database] WARNING: Lost an idle connection: ${error.message}`
+            );
+        });
         const db = drizzlePg(pool, { schema });
         try {
             await migratePg(db, { migrationsFolder: MIGRATIONS_DIR });

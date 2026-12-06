@@ -1,6 +1,7 @@
 import bcrypt from "bcryptjs";
 import { and, desc, eq, gt, ne, notInArray, sql } from "drizzle-orm";
 import { Router } from "express";
+import { removeNulFromBody } from "../core/text";
 import { createToken, hashToken } from "../core/token";
 import { Database, uniqueViolation } from "../core/database";
 import { passwordResets, sessions, users } from "./models";
@@ -32,6 +33,7 @@ const USERNAME_INDEX = "users_username_lower_idx";
 
 export function createAuthRouter(db: Database, mailer: Mailer): Router {
     const router = Router();
+    router.use(removeNulFromBody);
     const requireSession = createRequireSession(db);
 
     // Does nothing when the token has no session

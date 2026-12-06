@@ -314,6 +314,28 @@ describe("POST /", () => {
         expect(await database.db.select().from(receiptLines)).toEqual([]);
     });
 
+    it("drops a NUL character, which Postgres cannot store, from the form and from the id of the path", async () => {
+        const { cookie } = await addSignedInUser("alice");
+
+        const res = await create(
+            cookie,
+            { ...body, name: "Ca\u0000fe" },
+            image
+        );
+
+        expect(res.status).toBe(201);
+        const { id } = (await res.json()) as { id: string };
+        const [receipt] = await database.db
+            .select()
+            .from(receipts)
+            .where(eq(receipts.id, id));
+        expect(receipt.name).toBe("Cafe");
+        const detail = await fetch(`${baseUrl}/${id}%00`, {
+            headers: { cookie }
+        });
+        expect(detail.status).toBe(200);
+    });
+
     it("answers 400 without a photo, and saves nothing", async () => {
         const { cookie } = await addSignedInUser("alice");
 

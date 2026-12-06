@@ -7,6 +7,7 @@ import multer from "multer";
 import path from "path";
 import { createRequireSession } from "../auth/middleware";
 import { Database } from "../core/database";
+import { removeNul, removeNulFromBody } from "../core/text";
 import {
     ReceiptStatus,
     receiptAllocations,
@@ -97,7 +98,7 @@ function readReceipt(req: Request, res: Response): ReceiptForm | null {
         res.status(400).json({ error: "The receipt could not be read" });
         return null;
     }
-    const body = receiptBody.safeParse(payload);
+    const body = receiptBody.safeParse(removeNul(payload));
     if (!body.success) {
         res.status(400).json({ error: body.error.issues[0].message });
         return null;
@@ -128,6 +129,25 @@ function readReceipt(req: Request, res: Response): ReceiptForm | null {
     return { name, receiptDate, lines, totalCents, status };
 }
 
+/*
+ * Locks the receipt of the owner until the transaction ends, so saves of one receipt run one after
+ * the other. Postgres runs transactions side by side, and a save that reads what the receipt holds
+ * to diff against it would otherwise miss what a save in between wrote. Answers false when the
+ * owner has no such receipt
+ */
+async function lockReceipt(
+    tx: Database,
+    receiptId: string,
+    ownerId: string
+): Promise<boolean> {
+    const locked = await tx
+        .select({ id: receipts.id })
+        .from(receipts)
+        .where(and(eq(receipts.id, receiptId), eq(receipts.ownerId, ownerId)))
+        .for("update");
+    return locked.length > 0;
+}
+
 export function createReceiptsRouter(
     db: Database,
     scanner: ReceiptScanner,
@@ -135,6 +155,12 @@ export function createReceiptsRouter(
 ): Router {
     const router = Router();
     router.use(createRequireSession(db));
+    router.use(removeNulFromBody);
+    // Postgres rejects a NUL in the id of the path, which a request can send as %00
+    router.param("id", (req, _res, next, id: string) => {
+        req.params.id = removeNul(id);
+        next();
+    });
 
     /*
      * The model reads one receipt at a time, a second would only slow down both. The id of the
@@ -255,21 +281,10 @@ export function createReceiptsRouter(
             const { name, receiptDate, lines, totalCents, status } = form;
             const receiptId = req.params.id;
 
-            const [existing] = await db
-                .select({ id: receipts.id })
-                .from(receipts)
-                .where(
-                    and(
-                        eq(receipts.id, receiptId),
-                        eq(receipts.ownerId, req.userId!)
-                    )
-                );
-            if (!existing) {
-                res.status(404).json({ error: "Not found" });
-                return;
-            }
-
             const rows = await db.transaction(async (tx) => {
+                if (!(await lockReceipt(tx, receiptId, req.userId!))) {
+                    return null;
+                }
                 await tx
                     .update(receipts)
                     .set({
@@ -333,6 +348,10 @@ export function createReceiptsRouter(
                 }
                 return rows;
             });
+            if (!rows) {
+                res.status(404).json({ error: "Not found" });
+                return;
+            }
             res.json({
                 id: receiptId,
                 items: rows
@@ -501,29 +520,21 @@ export function createReceiptsRouter(
         const { people, allocations } = body.data;
         const receiptId = req.params.id;
 
-        const [receipt] = await db
-            .select({ id: receipts.id })
-            .from(receipts)
-            .where(
-                and(
-                    eq(receipts.id, receiptId),
-                    eq(receipts.ownerId, req.userId!)
-                )
-            );
-        if (!receipt) {
-            res.status(404).json({ error: "Not found" });
-            return;
-        }
-
-        const lines = await db
-            .select({ id: receiptLines.id })
-            .from(receiptLines)
-            .where(eq(receiptLines.receiptId, receiptId))
-            .orderBy(asc(receiptLines.position));
-        const lineIds = new Set(lines.map((line) => line.id));
-        const shares = allocations.filter(({ lineId }) => lineIds.has(lineId));
-
         const ids = await db.transaction(async (tx) => {
+            if (!(await lockReceipt(tx, receiptId, req.userId!))) {
+                return null;
+            }
+
+            // Read once the receipt is locked, so a line deleted by a save in between is not named
+            const lines = await tx
+                .select({ id: receiptLines.id })
+                .from(receiptLines)
+                .where(eq(receiptLines.receiptId, receiptId));
+            const lineIds = new Set(lines.map((line) => line.id));
+            const shares = allocations.filter(({ lineId }) =>
+                lineIds.has(lineId)
+            );
+
             // What is left in this set when the people are matched is who was removed
             const removed = new Set(
                 (
@@ -593,6 +604,10 @@ export function createReceiptsRouter(
                 .where(eq(receipts.id, receiptId));
             return rows.map((row) => row.id);
         });
+        if (!ids) {
+            res.status(404).json({ error: "Not found" });
+            return;
+        }
         res.json({ id: receiptId, people: ids });
     });
 
