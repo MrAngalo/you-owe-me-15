@@ -37,8 +37,9 @@ export function linesOf(receipt: ReceiptDetail): Line[] {
 }
 
 /*
- * What each person pays of a line, in cents. A fully allocated line is shared out to the cent,
- * the people with the largest remainders pay the extra cents. A discount is shared the same way
+ * What each person pays of a line, in cents. The shares add up to the part of the line that is
+ * allocated, rounded to the cent, and the people with the largest remainders pay the extra cents,
+ * so a line is never charged more than it costs. A discount is shared the same way
  */
 export function payments<Person>(
     cents: number,
@@ -51,20 +52,13 @@ export function payments<Person>(
         cents: Math.floor((amount * share.percent) / WHOLE_LINE),
         remainder: (amount * share.percent) % WHOLE_LINE
     }));
-    const full =
-        shares.reduce((sum, share) => sum + share.percent, 0) === WHOLE_LINE;
-    if (full) {
-        let extra = amount - parts.reduce((sum, part) => sum + part.cents, 0);
-        for (const part of [...parts].sort(
-            (a, b) => b.remainder - a.remainder
-        )) {
-            if (extra-- > 0) {
-                part.cents++;
-            }
-        }
-    } else {
-        for (const part of parts) {
-            part.cents += part.remainder * 2 >= WHOLE_LINE ? 1 : 0;
+    const allocated = shares.reduce((sum, share) => sum + share.percent, 0);
+    let extra =
+        Math.floor((amount * allocated + WHOLE_LINE / 2) / WHOLE_LINE) -
+        parts.reduce((sum, part) => sum + part.cents, 0);
+    for (const part of [...parts].sort((a, b) => b.remainder - a.remainder)) {
+        if (extra-- > 0) {
+            part.cents++;
         }
     }
     return new Map(parts.map((part) => [part.personId, part.cents * sign]));

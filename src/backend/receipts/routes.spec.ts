@@ -759,7 +759,7 @@ describe("split", () => {
     it("saves the people and shares and reads them back, the owner as a null person", async () => {
         const { cookie } = await addSignedInUser("alice");
         const id = await createWithPhoto(cookie);
-        const [first, , , last] = await lineIds(id);
+        const [first, second, third, last] = await lineIds(id);
 
         // The new people are named by ids of the page's own
         const res = await putSplit(cookie, id, {
@@ -785,6 +785,13 @@ describe("split", () => {
                 { lineId: first, personId: null, percent: 33 },
                 { lineId: first, personId: people[1], percent: 67 },
                 { lineId: last, personId: people[0], percent: 1 }
+            ],
+            // Items first, then the adjustments
+            lines: [
+                { id: first, name: "Coffee", amountCents: 325 },
+                { id: second, name: "Bagel", amountCents: 275 },
+                { id: third, name: "Tax", amountCents: 48 },
+                { id: last, name: "Discount", amountCents: -100 }
             ]
         });
     });

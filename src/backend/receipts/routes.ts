@@ -457,51 +457,58 @@ export function createReceiptsRouter(
 
     /*
      * What the owner has split a receipt into: the other people with whether each is paid, and
-     * what each person pays of each line. A line and a person are named by their ids, a person is null for the owner, so the
-     * page can send the same shape back
+     * what each person pays of each line. A line and a person are named by their ids, a person is
+     * null for the owner, so the page can send the same shape back. The lines come with it, items
+     * first and then the adjustments, so a page that sums the split up has the lines the shares
+     * were read against. A save of the receipt is held off while this reads, so all of it is
+     * from the same moment
      */
     router.get("/:id/split", async (req, res) => {
-        const [receipt] = await db
-            .select({ id: receipts.id })
-            .from(receipts)
-            .where(
-                and(
-                    eq(receipts.id, req.params.id),
-                    eq(receipts.ownerId, req.userId!)
+        const split = await db.transaction(async (tx) => {
+            if (!(await lockReceipt(tx, req.params.id, req.userId!))) {
+                return null;
+            }
+            const lines = await tx
+                .select({
+                    id: receiptLines.id,
+                    name: receiptLines.description,
+                    amountCents: receiptLines.totalCents
+                })
+                .from(receiptLines)
+                .where(eq(receiptLines.receiptId, req.params.id))
+                .orderBy(
+                    asc(receiptLines.isAdjustment),
+                    asc(receiptLines.position)
+                );
+            const people = await tx
+                .select({
+                    id: receiptParticipants.id,
+                    name: receiptParticipants.name,
+                    paid: receiptParticipants.paid
+                })
+                .from(receiptParticipants)
+                .where(eq(receiptParticipants.receiptId, req.params.id))
+                .orderBy(asc(receiptParticipants.position));
+            const allocations = await tx
+                .select({
+                    lineId: receiptLines.id,
+                    personId: receiptAllocations.participantId,
+                    percent: receiptAllocations.percent
+                })
+                .from(receiptAllocations)
+                .innerJoin(
+                    receiptLines,
+                    eq(receiptLines.id, receiptAllocations.lineId)
                 )
-            );
-        if (!receipt) {
+                .where(eq(receiptLines.receiptId, req.params.id))
+                .orderBy(asc(receiptLines.position));
+            return { people, allocations, lines };
+        });
+        if (!split) {
             res.status(404).json({ error: "Not found" });
             return;
         }
-
-        const people = await db
-            .select({
-                id: receiptParticipants.id,
-                name: receiptParticipants.name,
-                paid: receiptParticipants.paid
-            })
-            .from(receiptParticipants)
-            .where(eq(receiptParticipants.receiptId, receipt.id))
-            .orderBy(asc(receiptParticipants.position));
-        const rows = await db
-            .select({
-                lineId: receiptLines.id,
-                personId: receiptAllocations.participantId,
-                percent: receiptAllocations.percent
-            })
-            .from(receiptAllocations)
-            .innerJoin(
-                receiptLines,
-                eq(receiptLines.id, receiptAllocations.lineId)
-            )
-            .where(eq(receiptLines.receiptId, receipt.id))
-            .orderBy(asc(receiptLines.position));
-
-        res.json({
-            people,
-            allocations: rows
-        });
+        res.json(split);
     });
 
     /*

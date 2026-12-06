@@ -81,6 +81,18 @@ export interface Split {
     }[];
 }
 
+// One line of a receipt as it was when its split was read, an item or an adjustment
+export interface SplitLine {
+    id: string;
+    name: string;
+    amountCents: number;
+}
+
+// A split with the lines of the receipt it was read against, items first and then adjustments
+export interface SplitDetail extends Split {
+    lines: SplitLine[];
+}
+
 // What reading a photo of a receipt gives the form to fill in. Money is in integer cents
 export interface ScannedReceipt {
     // Null when the receipt does not show one
@@ -147,8 +159,8 @@ export class ReceiptService {
     }
 
     // The split of a receipt the user created. Fails with a 404 when there is none with that id
-    getSplit(id: string): Observable<Split> {
-        return this.http.get<Split>(`/api/receipts/${id}/split`);
+    getSplit(id: string): Observable<SplitDetail> {
+        return this.http.get<SplitDetail>(`/api/receipts/${id}/split`);
     }
 
     /*

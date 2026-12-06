@@ -7,7 +7,7 @@
     }
 
     .owe-row {
-        @apply grid cursor-pointer grid-cols-[3rem_2.25rem_minmax(0,1fr)_auto] items-center gap-x-3.5 gap-y-2.5 px-6 py-4 transition-colors duration-200 ease-in-out;
+        @apply relative grid grid-cols-[3rem_2.25rem_minmax(0,1fr)_auto] items-center gap-x-3.5 gap-y-2.5 px-6 py-4 transition-colors duration-200 ease-in-out;
     }
 
     .owe-row + .owe-row {
@@ -21,7 +21,17 @@
 
     /* A friend who pays nothing has nothing to open, and is shown quietly */
     .owe-row.is-zero {
-        @apply cursor-auto opacity-60 hover:bg-transparent dark:hover:bg-transparent;
+        @apply opacity-60 hover:bg-transparent dark:hover:bg-transparent;
+    }
+
+    /* The button is the name, its corner-to-corner cover makes the whole row the button */
+    .owe-toggle {
+        @apply min-w-0 cursor-pointer text-left after:absolute after:inset-0 disabled:cursor-auto;
+    }
+
+    /* The switch stays above the cover of the row, so it takes its own clicks */
+    .owe-switch {
+        @apply relative z-10 flex;
     }
 
     .owe-amount {
@@ -39,7 +49,7 @@
 
     /* The lines of a friend's amount, with the name, percent and amount each in a column */
     .owe-detail {
-        @apply col-span-full mt-1 grid min-w-0 cursor-auto grid-cols-[minmax(0,1fr)_auto_auto] gap-x-4 gap-y-2 border-t border-teal/12 pt-4 tabular-nums dark:border-frost/10;
+        @apply relative z-10 col-span-full mt-1 grid min-w-0 cursor-auto grid-cols-[minmax(0,1fr)_auto_auto] gap-x-4 gap-y-2 border-t border-teal/12 pt-4 tabular-nums dark:border-frost/10;
     }
 
     /* A line shares the columns of the list, so the numbers line up from one line to the next */

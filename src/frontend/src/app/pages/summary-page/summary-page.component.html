@@ -46,8 +46,8 @@
         }
 
         <div class="grid items-stretch gap-6 md:grid-cols-2">
-            @if (debtors().length > 0) {
-                <section class="card grid content-center gap-1">
+            <section class="card grid content-center gap-1">
+                @if (hasDebtors()) {
                     <span class="tag">{{
                         collected() ? "Collected" : "Still owed to you"
                     }}</span>
@@ -60,23 +60,31 @@
                         >of {{ friendsCents() / 100 | currency }} from
                         friends</span
                     >
-                </section>
-            } @else {
-                <section class="card grid content-center gap-1">
+                } @else {
                     <span class="tag">Owed to you</span>
                     <strong class="score text-muted dark:text-frost/65"
                         >Nobody yet</strong
                     >
+                    <span class="muted">
+                        @if (charged().length === 0) {
+                            Allocate items to friends on the
+                            <a
+                                class="textlink"
+                                [routerLink]="['/receipts', receiptId, 'split']"
+                                >split page</a
+                            >.
+                        } @else {
+                            Nobody owes you anything.
+                        }
+                    </span>
+                }
+                @if (refundCents() > 0) {
                     <span class="muted"
-                        >Allocate items to friends on the
-                        <a
-                            class="textlink"
-                            [routerLink]="['/receipts', receiptId, 'split']"
-                            >split page</a
-                        >.</span
+                        >You still owe friends
+                        {{ refundCents() / 100 | currency }} in refunds.</span
                     >
-                </section>
-            }
+                }
+            </section>
             <section class="card grid content-center gap-1">
                 <span class="tag">Your share</span>
                 <strong class="score text-red dark:text-coral">{{
@@ -88,7 +96,7 @@
             </section>
         </div>
 
-        @if (debtors().length > 0) {
+        @if (charged().length > 0) {
             <section class="card overflow-hidden p-0">
                 <ul>
                     @for (friend of friends(); track friend.id) {
@@ -97,20 +105,27 @@
                             [class.is-paid]="isPaid(friend.id)"
                             [class.is-zero]="friend.cents === 0"
                             [class.is-open]="expandedFriend() === friend.id"
-                            (click)="toggleFriend(friend.id)"
                         >
                             @if (friend.cents !== 0) {
-                                <input
-                                    #paid
-                                    type="checkbox"
-                                    class="switch"
-                                    [checked]="isPaid(friend.id)"
-                                    [title]="
-                                        isPaid(friend.id) ? 'Paid' : 'Not paid'
-                                    "
-                                    (click)="$event.stopPropagation()"
-                                    (change)="setPaid(friend.id, paid.checked)"
-                                />
+                                <label class="owe-switch">
+                                    <input
+                                        #paid
+                                        type="checkbox"
+                                        class="switch"
+                                        [checked]="isPaid(friend.id)"
+                                        (change)="
+                                            setPaid(friend.id, paid.checked)
+                                        "
+                                    />
+                                    <span class="sr-only"
+                                        >{{ friend.name }}
+                                        {{
+                                            friend.cents > 0
+                                                ? "paid"
+                                                : "was refunded"
+                                        }}</span
+                                    >
+                                </label>
                             } @else {
                                 <span></span>
                             }
@@ -119,26 +134,33 @@
                                     friend.name.trim().charAt(0) || "?"
                                 ).toUpperCase()
                             }}</span>
-                            <div class="min-w-0">
+                            <!-- Covers the whole row, so the row opens by click and by keyboard -->
+                            <button
+                                type="button"
+                                class="owe-toggle"
+                                [disabled]="friend.cents === 0"
+                                (click)="toggleFriend(friend.id)"
+                            >
                                 <b class="block truncate text-[1.0625rem]">{{
                                     friend.name
                                 }}</b>
                                 <small class="hint block">{{
                                     friend.cents === 0
                                         ? "Owes nothing"
-                                        : isPaid(friend.id)
-                                          ? "Paid"
-                                          : "Not paid"
+                                        : friend.cents > 0
+                                          ? isPaid(friend.id)
+                                              ? "Paid"
+                                              : "Not paid"
+                                          : isPaid(friend.id)
+                                            ? "Refunded"
+                                            : "Not refunded"
                                 }}</small>
-                            </div>
+                            </button>
                             <strong class="owe-amount">{{
                                 friend.cents / 100 | currency
                             }}</strong>
                             @if (expandedFriend() === friend.id) {
-                                <ul
-                                    class="owe-detail"
-                                    (click)="$event.stopPropagation()"
-                                >
+                                <ul class="owe-detail">
                                     @for (
                                         charge of chargesOf(friend.id);
                                         track $index
@@ -163,7 +185,7 @@
             </section>
         }
 
-        @if (unaccountedCents() === 0) {
+        @if (unallocatedLines() === 0) {
             <div class="banner bg-green/10 dark:bg-leaf/12">
                 <app-icon
                     name="check"
@@ -181,11 +203,15 @@
                     class="mt-px size-[22px] text-amber dark:text-gold"
                 />
                 <p>
-                    <b class="block"
-                        >{{ unaccountedCents() / 100 | currency }} is
-                        unaccounted for.</b
-                    >
-                    Some items are not fully allocated.
+                    <b class="block">
+                        {{ unallocatedLines() }}
+                        {{ unallocatedLines() === 1 ? "item is" : "items are" }}
+                        not fully allocated.
+                    </b>
+                    @if (unaccountedCents() !== 0) {
+                        {{ unaccountedCents() / 100 | currency }} is unaccounted
+                        for.
+                    }
                     <a
                         class="textlink"
                         [routerLink]="['/receipts', receiptId, 'split']"

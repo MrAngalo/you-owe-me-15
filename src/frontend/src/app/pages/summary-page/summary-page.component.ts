@@ -18,15 +18,15 @@ import {
     ReceiptDetail,
     ReceiptService,
     STATUS_LABELS,
-    Split
+    SplitDetail
 } from '../../shared/receipt.service';
-import { FRIEND_COLORS, linesOf, payments } from '../../shared/split-math';
+import { FRIEND_COLORS, WHOLE_LINE, payments } from '../../shared/split-math';
 
 interface Friend {
     id: string;
     name: string;
     color: string;
-    // What the friend pays in all, in cents
+    // What the friend pays in all, in cents. Below zero when the owner owes the friend
     cents: number;
 }
 
@@ -89,7 +89,12 @@ export class SummaryPageComponent {
         inject(ActivatedRoute).snapshot.paramMap.get('id')!;
     // Stays null until the server answers
     protected readonly receipt = signal<ReceiptDetail | null>(null);
-    private readonly split = signal<Split>({ people: [], allocations: [] });
+    // The lines are the ones the shares were read against, so the two always match
+    private readonly split = signal<SplitDetail>({
+        people: [],
+        allocations: [],
+        lines: []
+    });
     protected readonly statusLabels = STATUS_LABELS;
 
     // The ids of the friends marked as paid
@@ -105,14 +110,13 @@ export class SummaryPageComponent {
 
     // What the page held when it was loaded or last saved, to tell if anything changed since
     private readonly savedState = signal('');
+    // What a save in flight is writing, null when none is. The server may already hold it
+    private pendingState: string | null = null;
     // The paid friends as one text, in a fixed order, so two equal pages give equal texts
     private readonly state = computed(() => [...this.paidIds()].sort().join());
 
-    private readonly lines = computed(() => {
-        const receipt = this.receipt();
-        return receipt ? linesOf(receipt) : [];
-    });
-    // The receipt route does not send the total, so it is summed from the lines
+    private readonly lines = computed(() => this.split().lines);
+    // The receipt routes do not send the total, so it is summed from the lines
     protected readonly totalCents = computed(() =>
         this.lines().reduce((sum, line) => sum + line.amountCents, 0)
     );
@@ -124,10 +128,19 @@ export class SummaryPageComponent {
     private readonly shares = computed(() => {
         const totals = new Map<string | null, number>();
         const charges = new Map<string | null, Charge[]>();
+        let unallocated = 0;
         for (const line of this.lines()) {
             const shares = this.split().allocations.filter(
                 (share) => share.lineId === line.id
             );
+            const allocated = shares.reduce(
+                (sum, share) => sum + share.percent,
+                0
+            );
+            // A line that costs nothing has nothing left to allocate
+            if (allocated !== WHOLE_LINE && line.amountCents !== 0) {
+                unallocated++;
+            }
             for (const [personId, cents] of payments(
                 line.amountCents,
                 shares
@@ -148,7 +161,7 @@ export class SummaryPageComponent {
                 }
             }
         }
-        return { totals, charges };
+        return { totals, charges, unallocated };
     });
 
     // The friends, who pays the most first. Friends who pay the same stay in the split's order
@@ -163,12 +176,20 @@ export class SummaryPageComponent {
             .sort((a, b) => b.cents - a.cents)
     );
     // A friend who pays nothing has nothing to mark as paid
-    protected readonly debtors = computed(() =>
+    protected readonly charged = computed(() =>
         this.friends().filter((friend) => friend.cents !== 0)
+    );
+    // Friends who owe the owner, and friends the owner owes, for a discount that is theirs
+    private readonly debtors = computed(() =>
+        this.friends().filter((friend) => friend.cents > 0)
+    );
+    private readonly creditors = computed(() =>
+        this.friends().filter((friend) => friend.cents < 0)
     );
     protected readonly ownerCents = computed(
         () => this.shares().totals.get(null) ?? 0
     );
+    // What the friends owe the owner in all, and what of it is not paid yet
     protected readonly friendsCents = computed(() =>
         this.debtors().reduce((sum, friend) => sum + friend.cents, 0)
     );
@@ -177,14 +198,34 @@ export class SummaryPageComponent {
             .filter((friend) => !this.paidIds().has(friend.id))
             .reduce((sum, friend) => sum + friend.cents, 0)
     );
+    // What the owner still has to pay back to friends
+    protected readonly refundCents = computed(() =>
+        this.creditors()
+            .filter((friend) => !this.paidIds().has(friend.id))
+            .reduce((sum, friend) => sum - friend.cents, 0)
+    );
+    protected readonly hasDebtors = computed(() => this.debtors().length > 0);
     protected readonly collected = computed(
         () =>
-            this.debtors().length > 0 &&
+            this.hasDebtors() &&
             this.debtors().every((friend) => this.paidIds().has(friend.id))
     );
-    // What nobody pays. The server does not accept a line over 100%, so this is never negative
+    // Every friend with something to pay or get back is marked, which is when the page celebrates
+    private readonly settled = computed(
+        () =>
+            this.charged().length > 0 &&
+            this.charged().every((friend) => this.paidIds().has(friend.id))
+    );
+    // The lines that are not fully allocated. The money of one can hide the money of another
+    protected readonly unallocatedLines = computed(
+        () => this.shares().unallocated
+    );
+    // What nobody pays. The server does not accept a line over 100%
     protected readonly unaccountedCents = computed(
-        () => this.totalCents() - this.ownerCents() - this.friendsCents()
+        () =>
+            this.totalCents() -
+            this.ownerCents() -
+            this.friends().reduce((sum, friend) => sum + friend.cents, 0)
     );
     protected readonly date = computed(() => {
         const receipt = this.receipt();
@@ -229,7 +270,10 @@ export class SummaryPageComponent {
         return (
             !this.discarding &&
             this.receipt() !== null &&
-            this.state() !== this.savedState()
+            (this.state() !== this.savedState() ||
+                // A save in flight may land after the page is left, whatever it was meant to keep
+                (this.pendingState !== null &&
+                    this.state() !== this.pendingState))
         );
     }
 
@@ -247,7 +291,7 @@ export class SummaryPageComponent {
 
     // Celebrates when this makes everyone paid, not when the page is opened already collected
     protected setPaid(id: string, paid: boolean): void {
-        const wasCollected = this.collected();
+        const wasSettled = this.settled();
         this.paidIds.update((ids) => {
             const next = new Set(ids);
             if (paid) {
@@ -257,7 +301,7 @@ export class SummaryPageComponent {
             }
             return next;
         });
-        if (!wasCollected && this.collected()) {
+        if (!wasSettled && this.settled()) {
             this.celebrate();
         }
     }
@@ -311,16 +355,17 @@ export class SummaryPageComponent {
         // The page stays editable while it saves, so these are what was sent
         const sentState = this.state();
         const sent = [...this.paidIds()];
+        this.pendingState = sentState;
         try {
             await Promise.all([
+                // What the server holds changes when it answers, not when the timer is up
                 firstValueFrom(
                     this.receipts
                         .savePaid(this.receiptId, sent)
                         .pipe(takeUntilDestroyed(this.destroyRef))
-                ),
+                ).then(() => this.savedState.set(sentState)),
                 firstValueFrom(timer(MIN_SAVE_MS))
             ]);
-            this.savedState.set(sentState);
         } catch (error) {
             if (this.hasLeft) {
                 return;
@@ -340,6 +385,8 @@ export class SummaryPageComponent {
                     ? error.error.error
                     : 'Something went wrong on our end. Please try again later.'
             );
+        } finally {
+            this.pendingState = null;
         }
         this.busy.set(false);
     }
