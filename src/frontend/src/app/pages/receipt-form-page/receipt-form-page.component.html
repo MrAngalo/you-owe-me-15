@@ -463,10 +463,9 @@
 
             <!-- Below 1024px the bar sticks to the bottom of the screen -->
             <div class="save-bar lg:col-start-2">
-                <a routerLink="/dashboard" class="btn-secondary">Cancel</a>
                 <button
                     type="submit"
-                    class="btn-primary flex-auto"
+                    class="btn-primary"
                     [disabled]="busy() || imageLoading()"
                 >
                     @if (busy()) {
