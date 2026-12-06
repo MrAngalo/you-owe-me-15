@@ -64,8 +64,6 @@ interface ReceiptCard {
     style: StatusStyle;
     // Shown under the name
     details: string;
-    // Shown under the status
-    hint: string;
 }
 
 function shortDate(date: string): string {
@@ -78,34 +76,10 @@ function pluralize(count: number, noun: string): string {
 
 function toCard(receipt: Receipt): ReceiptCard {
     const total = formatCurrency(receipt.totalCents / 100, LOCALE, '$', 'USD');
-    const people =
-        receipt.people === 1 ? 'Only you' : `${receipt.people} people`;
-
-    let details: string;
-    let hint: string;
-    switch (receipt.status) {
-        case 'draft':
-            // Today's edits show "today", older ones show the date
-            details = `${people} · Updated ${
-                new Date(receipt.updatedAt).toDateString() ===
-                new Date().toDateString()
-                    ? 'today'
-                    : shortDate(receipt.updatedAt)
-            }`;
-            hint = 'Editable and not ready to split.';
-            break;
-        case 'ready':
-            details = `${people} · ${shortDate(receipt.createdAt)}`;
-            hint = `All ${total} is allocated.`;
-            break;
-        case 'finalized':
-            details = people;
-            hint = `Claims are locked at version ${receipt.version}.`;
-            break;
-        case 'settled':
-            details = people;
-            hint = 'Every repayment is recorded.';
-            break;
+    const details = [shortDate(receipt.createdAt)];
+    // Only worth saying when others are on the receipt
+    if (receipt.people > 1) {
+        details.unshift(`${receipt.people} people`);
     }
 
     return {
@@ -113,8 +87,7 @@ function toCard(receipt: Receipt): ReceiptCard {
         name: receipt.name,
         total,
         style: STATUS_STYLES[receipt.status],
-        details,
-        hint
+        details: details.join(' · ')
     };
 }
 
@@ -154,18 +127,9 @@ export class DashboardPageComponent {
         }))
     );
 
-    protected readonly summary = computed(() => {
-        const cards = this.cards() ?? [];
-        // Finalized and settled receipts have nothing left to do
-        const open = cards.filter(
-            (card) => card.style.filter !== 'done'
-        ).length;
-        return `${pluralize(cards.length, 'receipt')} · ${
-            open === 0
-                ? 'nothing needs your attention'
-                : `${open} ${open === 1 ? 'needs' : 'need'} your attention`
-        }`;
-    });
+    protected readonly summary = computed(() =>
+        pluralize(this.cards()?.length ?? 0, 'receipt')
+    );
 
     constructor() {
         this.load();
