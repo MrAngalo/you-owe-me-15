@@ -22,7 +22,7 @@ import {
     Validators
 } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Subject, firstValueFrom, map, takeUntil } from 'rxjs';
+import { Subject, firstValueFrom, map, takeUntil, timer } from 'rxjs';
 import { IconComponent } from '../../shared/icon/icon.component';
 import { ImagePickerComponent } from '../../shared/image-picker/image-picker.component';
 import { toScanImage } from '../../shared/image-picker/scan-image';
@@ -39,6 +39,8 @@ import {
     NOT_BLANK_PATTERN
 } from '../../shared/validation';
 
+// An edit stays on the page, so saving takes at least this long to show that it happened
+const MIN_SAVE_MS = 1000;
 const MAX_ITEMS = 100;
 const MAX_ADJUSTMENTS = 20;
 // A validator that passes when the trimmed text matches, so an empty value fails the patterns that need a character
@@ -511,7 +513,8 @@ export class ReceiptFormPageComponent implements OnDestroy {
 
     protected submit(): void {
         this.save().then((id) => {
-            if (id && !this.hasLeft) {
+            // An edit stays on the page, so it can be saved again
+            if (id && !this.editing && !this.hasLeft) {
                 this.router.navigate(['/receipts', id, 'split']);
             }
         });
@@ -564,12 +567,15 @@ export class ReceiptFormPageComponent implements OnDestroy {
         try {
             if (this.editing) {
                 const id = this.route.snapshot.paramMap.get('id')!;
-                await firstValueFrom(
-                    this.receipts
-                        .update(id, { ...receipt, status })
-                        .pipe(takeUntil(this.destroyed))
-                );
-                // Stays busy, so the form is locked until the page navigates away
+                await Promise.all([
+                    firstValueFrom(
+                        this.receipts
+                            .update(id, { ...receipt, status })
+                            .pipe(takeUntil(this.destroyed))
+                    ),
+                    firstValueFrom(timer(MIN_SAVE_MS))
+                ]);
+                this.busy.set(false);
                 return id;
             } else {
                 // The required image control passed validation. Only creation encodes a photo.
@@ -594,6 +600,7 @@ export class ReceiptFormPageComponent implements OnDestroy {
                         .create(receipt, photo)
                         .pipe(takeUntil(this.destroyed))
                 );
+                // Stays busy, so the form is locked until the page navigates away
                 return created.id;
             }
         } catch (error) {
