@@ -1,4 +1,4 @@
-<div class="mx-auto max-w-6xl px-6 pt-10 md:pt-14 lg:pb-14">
+<div class="mx-auto max-w-6xl px-6 py-10 md:py-14">
     <app-page-header
         eyebrow="Receipts"
         [title]="editing ? 'Edit receipt' : 'New receipt'"
@@ -8,19 +8,31 @@
                 : 'Add the merchant and what was bought. A photo of the receipt is required.'
         "
         backLink="/dashboard"
-        backLabel="Back to receipts"
+        backLabel="Back to dashboard"
     >
-        <!-- The status, and on the edit page the delete button. Reading or saving locks them too -->
+        <!-- Save, and on the edit page the delete button. Reading or saving locks them too -->
         <fieldset
             actions
             class="flex min-w-0 items-center gap-3"
             [disabled]="locked()"
         >
-            <select class="input w-auto" [formControl]="form.controls.status">
-                @for (status of statuses; track status) {
-                    <option [value]="status">{{ statusLabels[status] }}</option>
+            <!-- The form is further down the page, so the button names it -->
+            <button
+                type="submit"
+                form="receipt-form"
+                class="btn-primary gap-2"
+                [disabled]="busy() || imageLoading()"
+            >
+                @if (busy()) {
+                    Saving…
+                } @else if (imageLoading()) {
+                    Loading photo…
+                } @else {
+                    <app-icon name="check" class="size-5" />
+                    {{ editing ? "Save receipt" : "New receipt" }} ·
+                    {{ total() / 100 | currency }}
                 }
-            </select>
+            </button>
             @if (editing) {
                 <button
                     type="button"
@@ -48,7 +60,7 @@
         </div>
     }
 
-    <form novalidate [formGroup]="form" (ngSubmit)="submit()">
+    <form id="receipt-form" novalidate [formGroup]="form" (ngSubmit)="submit()">
         <!-- Reading or saving locks all form edits. Navigation still allows leaving the page. -->
         <fieldset
             class="mt-8 grid min-w-0 gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start lg:gap-x-8"
@@ -198,6 +210,22 @@
                                     Choose the receipt date.
                                 </p>
                             }
+                        </div>
+                        <div class="grid gap-1.5">
+                            <label for="status" class="font-extrabold"
+                                >Status</label
+                            >
+                            <select
+                                id="status"
+                                class="input"
+                                [formControl]="form.controls.status"
+                            >
+                                @for (status of statuses; track status) {
+                                    <option [value]="status">
+                                        {{ statusLabels[status] }}
+                                    </option>
+                                }
+                            </select>
                         </div>
                     </div>
                 </section>
@@ -453,24 +481,6 @@
                         </p>
                     }
                 </section>
-            </div>
-
-            <!-- Below 1024px the bar sticks to the bottom of the screen -->
-            <div class="save-bar lg:col-start-2">
-                <button
-                    type="submit"
-                    class="btn-primary"
-                    [disabled]="busy() || imageLoading()"
-                >
-                    @if (busy()) {
-                        Saving…
-                    } @else if (imageLoading()) {
-                        Loading photo…
-                    } @else {
-                        {{ editing ? "Save receipt" : "New receipt" }} ·
-                        {{ total() / 100 | currency }}
-                    }
-                </button>
             </div>
         </fieldset>
     </form>

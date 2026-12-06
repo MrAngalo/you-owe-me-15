@@ -60,16 +60,4 @@
     .adj-row {
         @apply grid grid-cols-[minmax(0,1fr)_9rem_2.5rem] items-center gap-3 py-3.5;
     }
-
-    /*
-     * Below 1024px the bar sticks to the bottom of the screen. The right padding keeps the
-     * save button clear of the floating theme toggle
-     */
-    .save-bar {
-        @apply sticky bottom-0 z-20 -mx-6 flex items-center justify-center gap-3 bg-cream/94 py-3.5 pr-23 pl-6
-            shadow-[0_-10px_24px_-16px_rgb(39_71_78/.45)] backdrop-blur-sm
-            dark:bg-midnight/94 dark:shadow-[0_-10px_24px_-16px_rgb(0_0_0/.8)]
-            lg:static lg:mx-0 lg:bg-transparent lg:p-0 lg:shadow-none lg:backdrop-blur-none
-            dark:lg:bg-transparent dark:lg:shadow-none;
-    }
 }
