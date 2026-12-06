@@ -195,53 +195,68 @@ describe("GET /", () => {
     });
 });
 
+const body = {
+    name: "Cafe",
+    receiptDate: "2026-04-12",
+    items: [
+        { description: "Coffee", priceCents: 325 },
+        { description: "Bagel", priceCents: 275 }
+    ],
+    adjustments: [
+        { name: "Tax", amountCents: 48 },
+        { name: "Discount", amountCents: -100 }
+    ]
+};
+
+// The form the page sends: the receipt as JSON text, and the photo as an optional file
+function sendForm(
+    method: "POST" | "PUT",
+    url: string,
+    cookie: string | undefined,
+    payload: unknown,
+    photo?: Buffer
+) {
+    const form = new FormData();
+    form.append("receipt", JSON.stringify(payload));
+    if (photo) {
+        form.append(
+            "image",
+            new Blob([new Uint8Array(photo)], { type: "image/jpeg" }),
+            "receipt.jpg"
+        );
+    }
+    return fetch(url, {
+        method,
+        headers: cookie ? { cookie } : {},
+        body: form
+    });
+}
+
+function create(cookie: string | undefined, payload: unknown, photo?: Buffer) {
+    return sendForm("POST", baseUrl, cookie, payload, photo);
+}
+
+function update(
+    cookie: string | undefined,
+    id: string,
+    payload: unknown,
+    photo?: Buffer
+) {
+    return sendForm("PUT", `${baseUrl}/${id}`, cookie, payload, photo);
+}
+
+function getImage(cookie: string, id: string) {
+    return fetch(`${baseUrl}/${id}/image`, { headers: { cookie } });
+}
+
+// Every file under the media folder
+function storedFiles(): string[] {
+    return fs.existsSync(path.join(mediaDir, "receipts"))
+        ? fs.readdirSync(path.join(mediaDir, "receipts"))
+        : [];
+}
+
 describe("POST /", () => {
-    const body = {
-        name: "Cafe",
-        receiptDate: "2026-04-12",
-        items: [
-            { description: "Coffee", priceCents: 325 },
-            { description: "Bagel", priceCents: 275 }
-        ],
-        adjustments: [
-            { name: "Tax", amountCents: 48 },
-            { name: "Discount", amountCents: -100 }
-        ]
-    };
-
-    // The form the page sends: the receipt as JSON text, and the photo as an optional file
-    function create(
-        cookie: string | undefined,
-        payload: unknown,
-        photo?: Buffer
-    ) {
-        const form = new FormData();
-        form.append("receipt", JSON.stringify(payload));
-        if (photo) {
-            form.append(
-                "image",
-                new Blob([new Uint8Array(photo)], { type: "image/jpeg" }),
-                "receipt.jpg"
-            );
-        }
-        return fetch(baseUrl, {
-            method: "POST",
-            headers: cookie ? { cookie } : {},
-            body: form
-        });
-    }
-
-    function getImage(cookie: string, id: string) {
-        return fetch(`${baseUrl}/${id}/image`, { headers: { cookie } });
-    }
-
-    // Every file under the media folder
-    function storedFiles(): string[] {
-        return fs.existsSync(path.join(mediaDir, "receipts"))
-            ? fs.readdirSync(path.join(mediaDir, "receipts"))
-            : [];
-    }
-
     it("answers 401 without a session", async () => {
         expect((await create(undefined, body)).status).toBe(401);
     });
@@ -249,7 +264,7 @@ describe("POST /", () => {
     it("saves a draft with the lines in order and the total of all of them", async () => {
         const { id: userId, cookie } = addSignedInUser("alice");
 
-        const res = await create(cookie, body);
+        const res = await create(cookie, body, image);
 
         expect(res.status).toBe(201);
         const { id } = (await res.json()) as { id: string };
@@ -264,9 +279,8 @@ describe("POST /", () => {
             receiptDate: "2026-04-12",
             status: "draft",
             totalCents: 548,
-            imagePath: null
+            imagePath: `receipts/${id}.jpg`
         });
-        expect((await getImage(cookie, id)).status).toBe(404);
         const lines = database.db
             .select()
             .from(receiptLines)
@@ -290,13 +304,30 @@ describe("POST /", () => {
     it("answers 400 when the total would be negative, and saves nothing", async () => {
         const { cookie } = addSignedInUser("alice");
 
-        const res = await create(cookie, {
-            ...body,
-            items: [{ description: "Soup", priceCents: 500 }],
-            adjustments: [{ name: "Discount", amountCents: -600 }]
-        });
+        const res = await create(
+            cookie,
+            {
+                ...body,
+                items: [{ description: "Soup", priceCents: 500 }],
+                adjustments: [{ name: "Discount", amountCents: -600 }]
+            },
+            image
+        );
 
         expect(res.status).toBe(400);
+        expect(database.db.select().from(receipts).all()).toEqual([]);
+        expect(database.db.select().from(receiptLines).all()).toEqual([]);
+    });
+
+    it("answers 400 without a photo, and saves nothing", async () => {
+        const { cookie } = addSignedInUser("alice");
+
+        const res = await create(cookie, body);
+
+        expect(res.status).toBe(400);
+        expect(await res.json()).toEqual({
+            error: "A receipt photo is required"
+        });
         expect(database.db.select().from(receipts).all()).toEqual([]);
         expect(database.db.select().from(receiptLines).all()).toEqual([]);
     });
@@ -364,6 +395,232 @@ describe("POST /", () => {
         expect(database.db.select().from(receiptLines).all()).toEqual([]);
         expect(storedFiles()).toEqual([]);
     });
+});
+
+describe("PUT /:id", () => {
+    const edited = {
+        name: "Diner",
+        receiptDate: "2026-05-01",
+        items: [{ description: "Pie", priceCents: 900 }],
+        adjustments: []
+    };
+
+    // Saves a receipt with a photo, as the page would, and answers its id
+    async function createWithPhoto(cookie: string): Promise<string> {
+        const res = await create(cookie, body, image);
+        return ((await res.json()) as { id: string }).id;
+    }
+
+    function readReceipt(id: string) {
+        const [receipt] = database.db
+            .select()
+            .from(receipts)
+            .where(eq(receipts.id, id))
+            .all();
+        return receipt;
+    }
+
+    it.each([
+        ["without an upload", undefined],
+        ["with an unreadable upload", Buffer.from("not an image")]
+    ])(
+        "replaces the lines and total %s, keeps the status and photo, and counts the edit",
+        async (_label, upload) => {
+            const { cookie } = addSignedInUser("alice");
+            const id = await createWithPhoto(cookie);
+            database.db
+                .update(receipts)
+                .set({ status: "ready" })
+                .where(eq(receipts.id, id))
+                .run();
+
+            const res = await update(cookie, id, edited, upload);
+
+            expect(res.status).toBe(200);
+            expect(readReceipt(id)).toMatchObject({
+                name: "Diner",
+                receiptDate: "2026-05-01",
+                totalCents: 900,
+                status: "ready",
+                version: 2,
+                imagePath: `receipts/${id}.jpg`
+            });
+            const lines = database.db
+                .select()
+                .from(receiptLines)
+                .where(eq(receiptLines.receiptId, id))
+                .all();
+            expect(
+                lines.map((line) => [line.description, line.totalCents])
+            ).toEqual([["Pie", 900]]);
+            const photo = await getImage(cookie, id);
+            expect(Buffer.from(await photo.arrayBuffer()).equals(image)).toBe(
+                true
+            );
+            expect(storedFiles()).toEqual([`${id}.jpg`]);
+        }
+    );
+
+    it("lets the last save replace an earlier edit without a version check", async () => {
+        const { cookie } = addSignedInUser("alice");
+        const id = await createWithPhoto(cookie);
+        expect((await update(cookie, id, edited)).status).toBe(200);
+
+        const res = await update(cookie, id, body);
+
+        expect(res.status).toBe(200);
+        expect(readReceipt(id)).toMatchObject({ name: "Cafe", version: 3 });
+        const detail = await fetch(`${baseUrl}/${id}`, { headers: { cookie } });
+        expect(await detail.json()).toMatchObject({ items: body.items });
+    });
+
+    it("changes the status when the form sends one, while a new receipt is always a draft", async () => {
+        const { cookie } = addSignedInUser("alice");
+
+        const created = await create(
+            cookie,
+            { ...body, status: "settled" },
+            image
+        );
+        const { id } = (await created.json()) as { id: string };
+        expect(readReceipt(id).status).toBe("draft");
+
+        await update(cookie, id, { ...edited, status: "finalized" });
+        expect(readReceipt(id).status).toBe("finalized");
+    });
+});
+
+describe("DELETE /:id", () => {
+    function remove(cookie: string, id: string) {
+        return fetch(`${baseUrl}/${id}`, {
+            method: "DELETE",
+            headers: { cookie }
+        });
+    }
+
+    async function createWithPhoto(cookie: string): Promise<string> {
+        const res = await create(cookie, body, image);
+        return ((await res.json()) as { id: string }).id;
+    }
+
+    it("deletes the receipt, its lines and its photo", async () => {
+        const { cookie } = addSignedInUser("alice");
+        const id = await createWithPhoto(cookie);
+
+        const res = await remove(cookie, id);
+
+        expect(res.status).toBe(204);
+        expect(database.db.select().from(receipts).all()).toEqual([]);
+        expect(database.db.select().from(receiptLines).all()).toEqual([]);
+        expect(storedFiles()).toEqual([]);
+    });
+
+    it("keeps the receipt and its lines when removing its photo fails", async () => {
+        const { cookie } = addSignedInUser("alice");
+        const id = await createWithPhoto(cookie);
+        vi.spyOn(fs, "rmSync").mockImplementationOnce(() => {
+            throw new Error("remove denied");
+        });
+
+        const res = await remove(cookie, id);
+
+        expect(res.status).toBe(500);
+        expect(database.db.select().from(receipts).all()).toHaveLength(1);
+        expect(database.db.select().from(receiptLines).all()).toHaveLength(4);
+        const photo = await getImage(cookie, id);
+        expect(Buffer.from(await photo.arrayBuffer()).equals(image)).toBe(true);
+    });
+});
+
+describe("GET /:id", () => {
+    function getReceipt(cookie: string, id: string) {
+        return fetch(`${baseUrl}/${id}`, { headers: { cookie } });
+    }
+
+    it("answers the receipt as the form holds it, items and adjustments apart in order", async () => {
+        const { id: userId, cookie } = addSignedInUser("alice");
+        const id = addReceipt(userId, "Cafe");
+        database.db
+            .insert(receiptLines)
+            .values([
+                {
+                    receiptId: id,
+                    position: 2,
+                    description: "Tax",
+                    totalCents: 48,
+                    isAdjustment: true
+                },
+                {
+                    receiptId: id,
+                    position: 0,
+                    description: "Coffee",
+                    totalCents: 325,
+                    isAdjustment: false
+                },
+                {
+                    receiptId: id,
+                    position: 1,
+                    description: "Bagel",
+                    totalCents: 275,
+                    isAdjustment: false
+                }
+            ])
+            .run();
+        database.db
+            .update(receipts)
+            .set({ imagePath: `receipts/${id}.jpg` })
+            .where(eq(receipts.id, id))
+            .run();
+
+        const res = await getReceipt(cookie, id);
+
+        expect(res.status).toBe(200);
+        expect(await res.json()).toEqual({
+            id,
+            name: "Cafe",
+            receiptDate: "2026-04-12",
+            status: "draft",
+            items: [
+                { description: "Coffee", priceCents: 325 },
+                { description: "Bagel", priceCents: 275 }
+            ],
+            adjustments: [{ name: "Tax", amountCents: 48 }],
+            hasImage: true
+        });
+    });
+});
+
+describe("receipt ownership", () => {
+    it.each(["GET", "PUT", "DELETE"] as const)(
+        "%s answers 404 for another user's receipt, and leaves it unchanged",
+        async (method) => {
+            const alice = addSignedInUser("alice");
+            const bob = addSignedInUser("bob");
+            const created = await create(alice.cookie, body, image);
+            const { id } = (await created.json()) as { id: string };
+            const before = database.db.select().from(receipts).all();
+            const linesBefore = database.db.select().from(receiptLines).all();
+
+            const res =
+                method === "PUT"
+                    ? await update(bob.cookie, id, { ...body, name: "Changed" })
+                    : await fetch(`${baseUrl}/${id}`, {
+                          method,
+                          headers: { cookie: bob.cookie }
+                      });
+
+            expect(res.status).toBe(404);
+            expect(database.db.select().from(receipts).all()).toEqual(before);
+            expect(database.db.select().from(receiptLines).all()).toEqual(
+                linesBefore
+            );
+            expect(storedFiles()).toEqual([`${id}.jpg`]);
+            const photo = await getImage(alice.cookie, id);
+            expect(Buffer.from(await photo.arrayBuffer()).equals(image)).toBe(
+                true
+            );
+        }
+    );
 });
 
 describe("POST /scan", () => {

@@ -26,6 +26,7 @@ export type IconName =
     | 'sun'
     | 'tag'
     | 'tiktok'
+    | 'trash'
     | 'wallet'
     | 'x';
 

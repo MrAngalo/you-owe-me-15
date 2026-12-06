@@ -1,15 +1,20 @@
 import { randomUUID } from "crypto";
-import { and, count, desc, eq } from "drizzle-orm";
+import { and, asc, count, desc, eq, sql } from "drizzle-orm";
 import { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
-import express, { RequestHandler, Router } from "express";
+import express, { Request, RequestHandler, Response, Router } from "express";
 import fs from "fs";
 import { imageSize } from "image-size";
 import multer from "multer";
 import path from "path";
 import { createRequireSession } from "../auth/middleware";
 import * as schema from "../core/models";
-import { receiptLines, receiptParticipants, receipts } from "./models";
-import { createReceiptBody } from "./schemas";
+import {
+    ReceiptStatus,
+    receiptLines,
+    receiptParticipants,
+    receipts
+} from "./models";
+import { receiptBody } from "./schemas";
 import { ReceiptScanner, ScanError } from "./scanner";
 
 /*
@@ -62,6 +67,57 @@ const receiptForm: RequestHandler = (req, res, next) => {
     });
 };
 
+interface ReceiptForm {
+    name: string;
+    receiptDate: string;
+    // Items first, then adjustments, in the order they were entered
+    lines: { description: string; totalCents: number; isAdjustment: boolean }[];
+    totalCents: number;
+    // Undefined when the form does not set it. Only an edit uses it
+    status: ReceiptStatus | undefined;
+}
+
+/*
+ * Reads the receipt form a create or an update sends. Answers 400 and returns null when the
+ * receipt is not acceptable, so the caller only goes on with a form it can save
+ */
+function readReceipt(req: Request, res: Response): ReceiptForm | null {
+    let payload: unknown;
+    try {
+        payload = JSON.parse(req.body?.receipt);
+    } catch {
+        res.status(400).json({ error: "The receipt could not be read" });
+        return null;
+    }
+    const body = receiptBody.safeParse(payload);
+    if (!body.success) {
+        res.status(400).json({ error: body.error.issues[0].message });
+        return null;
+    }
+    const { name, receiptDate, items, adjustments, status } = body.data;
+
+    const lines = [
+        ...items.map((item) => ({
+            description: item.description,
+            totalCents: item.priceCents,
+            isAdjustment: false
+        })),
+        ...adjustments.map((adjustment) => ({
+            description: adjustment.name,
+            totalCents: adjustment.amountCents,
+            isAdjustment: true
+        }))
+    ];
+    const totalCents = lines.reduce((sum, line) => sum + line.totalCents, 0);
+    if (totalCents < 0) {
+        res.status(400).json({
+            error: "The receipt total cannot be negative"
+        });
+        return null;
+    }
+    return { name, receiptDate, lines, totalCents, status };
+}
+
 export function createReceiptsRouter(
     db: BetterSQLite3Database<typeof schema>,
     scanner: ReceiptScanner,
@@ -87,8 +143,6 @@ export function createReceiptsRouter(
                 version: receipts.version,
                 createdAt: receipts.createdAt,
                 updatedAt: receipts.updatedAt,
-                finalizedAt: receipts.finalizedAt,
-                settledAt: receipts.settledAt,
                 others: count(receiptParticipants.id)
             })
             .from(receipts)
@@ -111,63 +165,32 @@ export function createReceiptsRouter(
     });
 
     /*
-     * Creates a draft receipt with its lines, and keeps the photo of it when one is sent. The form
-     * is multipart: a receipt field holding the JSON, and an optional image file. Answers the id
-     * of the new receipt
+     * Creates a draft receipt with its lines, and keeps the photo of it. The form is multipart: a
+     * receipt field holding the JSON, and the image file, which is required. Answers the id of the
+     * new receipt
      */
     router.post("/", receiptForm, (req, res) => {
-        let payload: unknown;
-        try {
-            payload = JSON.parse(req.body?.receipt);
-        } catch {
-            res.status(400).json({
-                error: "The receipt could not be read"
-            });
+        const form = readReceipt(req, res);
+        if (!form) {
             return;
         }
-        const body = createReceiptBody.safeParse(payload);
-        if (!body.success) {
-            res.status(400).json({ error: body.error.issues[0].message });
-            return;
-        }
-        const { name, receiptDate, items, adjustments } = body.data;
-        const userId = req.userId!;
-
-        // The photo is kept as the JPEG the form made for the scan, so nothing else is accepted
+        const { name, receiptDate, lines, totalCents } = form;
         const image = req.file?.buffer;
-        if (image && !hasSupportedHeader(image, ["jpg"])) {
+        if (!image) {
+            res.status(400).json({ error: "A receipt photo is required" });
+            return;
+        }
+        // Only creation keeps a photo, as the JPEG the form made for the scan.
+        if (!hasSupportedHeader(image, ["jpg"])) {
             res.status(400).json({
                 error: "That image cannot be read or is too large. Try a smaller JPEG."
             });
             return;
         }
-
-        const lines = [
-            ...items.map((item) => ({
-                description: item.description,
-                totalCents: item.priceCents,
-                isAdjustment: false
-            })),
-            ...adjustments.map((adjustment) => ({
-                description: adjustment.name,
-                totalCents: adjustment.amountCents,
-                isAdjustment: true
-            }))
-        ];
-        const totalCents = lines.reduce(
-            (sum, line) => sum + line.totalCents,
-            0
-        );
-
-        if (totalCents < 0) {
-            res.status(400).json({
-                error: "The receipt total cannot be negative"
-            });
-            return;
-        }
+        const userId = req.userId!;
 
         const receiptId = randomUUID();
-        const imagePath = image ? `receipts/${receiptId}.jpg` : null;
+        const imagePath = `receipts/${receiptId}.jpg`;
         try {
             db.transaction((tx) => {
                 tx.insert(receipts)
@@ -192,21 +215,165 @@ export function createReceiptsRouter(
                     .run();
 
                 // Last, so a failed write rolls the receipt back
-                if (image && imagePath) {
-                    const file = path.join(mediaDir, imagePath);
-                    fs.mkdirSync(path.dirname(file), { recursive: true });
-                    fs.writeFileSync(file, image);
-                }
+                const file = path.join(mediaDir, imagePath);
+                fs.mkdirSync(path.dirname(file), { recursive: true });
+                fs.writeFileSync(file, image);
             });
         } catch (error) {
             // The file may have been written before the commit failed
-            if (imagePath) {
-                fs.rmSync(path.join(mediaDir, imagePath), { force: true });
-            }
+            fs.rmSync(path.join(mediaDir, imagePath), { force: true });
             throw error;
         }
 
         res.status(201).json({ id: receiptId });
+    });
+
+    /*
+     * Replaces what a receipt the signed-in user created holds: the name, the date and every line.
+     * The form is the same as the create form, but its photo is ignored. The photo is set when the
+     * receipt is created and stays with it. The latest save replaces any earlier edit
+     */
+    router.put("/:id", receiptForm, (req: Request<{ id: string }>, res) => {
+        const form = readReceipt(req, res);
+        if (!form) {
+            return;
+        }
+        const { name, receiptDate, lines, totalCents, status } = form;
+        const receiptId = req.params.id;
+
+        const [existing] = db
+            .select({ id: receipts.id })
+            .from(receipts)
+            .where(
+                and(
+                    eq(receipts.id, receiptId),
+                    eq(receipts.ownerId, req.userId!)
+                )
+            )
+            .all();
+        if (!existing) {
+            res.status(404).json({ error: "Not found" });
+            return;
+        }
+
+        db.transaction((tx) => {
+            tx.update(receipts)
+                .set({
+                    name,
+                    receiptDate,
+                    totalCents,
+                    status,
+                    version: sql`${receipts.version} + 1`,
+                    updatedAt: new Date()
+                })
+                .where(eq(receipts.id, receiptId))
+                .run();
+
+            tx.delete(receiptLines)
+                .where(eq(receiptLines.receiptId, receiptId))
+                .run();
+            tx.insert(receiptLines)
+                .values(
+                    lines.map((line, position) => ({
+                        ...line,
+                        receiptId,
+                        position
+                    }))
+                )
+                .run();
+        });
+        res.json({ id: receiptId });
+    });
+
+    /*
+     * Deletes a receipt the signed-in user created, with its lines and its photo. The cascade only
+     * removes the rows, so the file goes in the same transaction, last, so a file that cannot be
+     * removed keeps the receipt
+     */
+    router.delete("/:id", (req, res) => {
+        const [receipt] = db
+            .select({ imagePath: receipts.imagePath })
+            .from(receipts)
+            .where(
+                and(
+                    eq(receipts.id, req.params.id),
+                    eq(receipts.ownerId, req.userId!)
+                )
+            )
+            .all();
+        if (!receipt) {
+            res.status(404).json({ error: "Not found" });
+            return;
+        }
+
+        db.transaction((tx) => {
+            tx.delete(receipts).where(eq(receipts.id, req.params.id)).run();
+            if (receipt.imagePath) {
+                fs.rmSync(path.join(mediaDir, receipt.imagePath), {
+                    force: true
+                });
+            }
+        });
+        res.status(204).end();
+    });
+
+    /*
+     * One receipt the signed-in user created, as the receipt form holds it: the items and the
+     * adjustments apart, each in the order they were entered. The photo is read from its own route
+     */
+    router.get("/:id", (req, res) => {
+        const [receipt] = db
+            .select({
+                id: receipts.id,
+                name: receipts.name,
+                receiptDate: receipts.receiptDate,
+                status: receipts.status,
+                imagePath: receipts.imagePath
+            })
+            .from(receipts)
+            .where(
+                and(
+                    eq(receipts.id, req.params.id),
+                    eq(receipts.ownerId, req.userId!)
+                )
+            )
+            .all();
+
+        if (!receipt) {
+            res.status(404).json({ error: "Not found" });
+            return;
+        }
+
+        const lines = db
+            .select({
+                description: receiptLines.description,
+                totalCents: receiptLines.totalCents,
+                isAdjustment: receiptLines.isAdjustment
+            })
+            .from(receiptLines)
+            .where(eq(receiptLines.receiptId, receipt.id))
+            .orderBy(asc(receiptLines.position))
+            .all();
+
+        res.json({
+            id: receipt.id,
+            name: receipt.name,
+            receiptDate: receipt.receiptDate,
+            status: receipt.status,
+            items: lines
+                .filter((line) => !line.isAdjustment)
+                .map((line) => ({
+                    description: line.description,
+                    priceCents: line.totalCents
+                })),
+            adjustments: lines
+                .filter((line) => line.isAdjustment)
+                .map((line) => ({
+                    name: line.description,
+                    amountCents: line.totalCents
+                })),
+            hasImage: receipt.imagePath !== null
+        });
     });
 
     /*

@@ -44,9 +44,7 @@ export const receipts = sqliteTable(
             .$defaultFn(() => new Date()),
         updatedAt: integer("updated_at", { mode: "timestamp" })
             .notNull()
-            .$defaultFn(() => new Date()),
-        finalizedAt: integer("finalized_at", { mode: "timestamp" }),
-        settledAt: integer("settled_at", { mode: "timestamp" })
+            .$defaultFn(() => new Date())
     },
     (table) => [index("receipts_owner_id_idx").on(table.ownerId)]
 );

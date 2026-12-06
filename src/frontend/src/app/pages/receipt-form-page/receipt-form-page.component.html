@@ -5,14 +5,42 @@
     </a>
     <div class="mt-5">
         <p class="eyebrow">Receipt</p>
-        <h1 class="page-title mt-1.5">New receipt</h1>
+        <!-- The status, and on the edit page the delete button. Reading or saving locks them too -->
+        <fieldset
+            class="mt-1.5 flex min-w-0 flex-wrap items-center gap-x-5 gap-y-3"
+            [disabled]="locked()"
+        >
+            <h1 class="page-title">
+                {{ editing ? "Edit receipt" : "New receipt" }}
+            </h1>
+            <select class="input w-auto" [formControl]="form.controls.status">
+                @for (status of statuses; track status) {
+                    <option [value]="status">{{ statusLabels[status] }}</option>
+                }
+            </select>
+            @if (editing) {
+                <button
+                    type="button"
+                    class="btn-danger ml-auto size-12 rounded-[14px] px-0"
+                    title="Delete receipt"
+                    (click)="askDelete()"
+                >
+                    <app-icon name="trash" class="size-6" />
+                </button>
+            }
+        </fieldset>
         <p class="page-subtitle">
-            Add the merchant and what was bought. A photo of the receipt is
-            optional.
+            @if (editing) {
+                Update the merchant and what was bought. The saved photo cannot
+                be changed.
+            } @else {
+                Add the merchant and what was bought. A photo of the receipt is
+                required.
+            }
         </p>
     </div>
 
-    <!-- The server did not save the receipt -->
+    <!-- The server did not save or delete the receipt -->
     @if (problem(); as message) {
         <div class="banner mt-8 bg-[#b7791f]/13 dark:bg-gold/12">
             <app-icon
@@ -20,7 +48,7 @@
                 class="mt-px size-[22px] text-amber dark:text-gold"
             />
             <p>
-                <b class="block">We couldn't save your receipt.</b>
+                <b class="block">Something went wrong.</b>
                 {{ message }}
             </p>
         </div>
@@ -37,11 +65,36 @@
             <div
                 class="grid gap-6 lg:sticky lg:top-26 lg:col-start-1 lg:row-span-2 lg:row-start-1"
             >
-                <app-image-picker
-                    class="card"
-                    (imageChange)="imageChanged($event)"
-                    (loadingChange)="imageLoading.set($event)"
-                />
+                @if (editing) {
+                    <!-- The photo is set when the receipt is created, here it is only shown -->
+                    @if (savedImageUrl(); as url) {
+                        <section class="card">
+                            <h2 class="card-title">Reference image</h2>
+                            <img
+                                [src]="url"
+                                alt="Reference image"
+                                class="mt-5 h-auto w-full rounded-[20px] border-2 border-line dark:border-frost/16"
+                            />
+                        </section>
+                    }
+                } @else {
+                    <!-- tabindex lets the page focus it, and scroll to it, when the photo is missing -->
+                    <app-image-picker
+                        class="card outline-none"
+                        tabindex="-1"
+                        formControlName="image"
+                        [class.invalid]="
+                            submitted() && form.controls.image.invalid
+                        "
+                        (loadingChange)="imageLoading.set($event)"
+                    >
+                        @if (submitted() && form.controls.image.invalid) {
+                            <p class="field-error mt-3">
+                                Add a photo of the receipt to save it.
+                            </p>
+                        }
+                    </app-image-picker>
+                }
 
                 <!-- Only once an image is picked -->
                 @if (image()) {
@@ -421,10 +474,40 @@
                     } @else if (imageLoading()) {
                         Loading photo…
                     } @else {
-                        Save receipt · {{ total() / 100 | currency }}
+                        {{ editing ? "Save receipt" : "New receipt" }} ·
+                        {{ total() / 100 | currency }}
                     }
                 </button>
             </div>
         </fieldset>
     </form>
+
+    @if (editing) {
+        <dialog
+            #deleteDialog
+            class="card m-auto w-[min(28rem,calc(100%-3rem))] text-teal backdrop:bg-midnight/60 dark:text-frost"
+        >
+            <h2 class="card-title">Delete this receipt?</h2>
+            <p class="muted mt-2">
+                This removes the receipt and its photo. It can't be undone.
+            </p>
+            <div class="mt-6 flex flex-wrap justify-end gap-3">
+                <button
+                    type="button"
+                    class="btn-secondary"
+                    (click)="cancelDelete()"
+                >
+                    Cancel
+                </button>
+                <button
+                    type="button"
+                    class="btn-danger"
+                    [disabled]="busy()"
+                    (click)="confirmDelete()"
+                >
+                    Delete receipt
+                </button>
+            </div>
+        </dialog>
+    }
 </div>

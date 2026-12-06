@@ -21,12 +21,17 @@ import {
     ValidatorFn,
     Validators
 } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subject, firstValueFrom, map, takeUntil } from 'rxjs';
 import { IconComponent } from '../../shared/icon/icon.component';
 import { ImagePickerComponent } from '../../shared/image-picker/image-picker.component';
 import { toScanImage } from '../../shared/image-picker/scan-image';
-import { ReceiptService, ScannedReceipt } from '../../shared/receipt.service';
+import {
+    RECEIPT_STATUSES,
+    ReceiptService,
+    ReceiptStatus,
+    STATUS_LABELS
+} from '../../shared/receipt.service';
 import {
     DATE_PATTERN,
     MONEY_PATTERN,
@@ -82,8 +87,17 @@ type ScanState =
     | { status: 'done'; count: number; printedCents: number | null }
     | { status: 'failed'; message: string };
 
+// What fills the form in, whether it was read from a photo or saved with the receipt. Money is in integer cents
+interface FormFill {
+    merchant: string | null;
+    // YYYY-MM-DD
+    date: string | null;
+    items: { description: string; priceCents: number }[];
+    adjustments: { name: string; amountCents: number }[];
+}
+
 @Component({
-    selector: 'app-receipt-new-page',
+    selector: 'app-receipt-form-page',
     imports: [
         ReactiveFormsModule,
         RouterLink,
@@ -91,12 +105,15 @@ type ScanState =
         IconComponent,
         ImagePickerComponent
     ],
-    templateUrl: './receipt-new-page.component.html',
-    styleUrl: './receipt-new-page.component.scss'
+    templateUrl: './receipt-form-page.component.html',
+    styleUrl: './receipt-form-page.component.scss'
 })
-export class ReceiptNewPageComponent implements OnDestroy {
+export class ReceiptFormPageComponent implements OnDestroy {
     private readonly receipts = inject(ReceiptService);
     private readonly router = inject(Router);
+    private readonly route = inject(ActivatedRoute);
+    // The edit route reuses this page, it fills the form in with the saved receipt
+    protected readonly editing = this.route.snapshot.data['mode'] === 'edit';
     private readonly injector = inject(Injector);
     // Ends the requests still running when the page is left
     private readonly destroyed = new Subject<void>();
@@ -106,6 +123,8 @@ export class ReceiptNewPageComponent implements OnDestroy {
 
     protected readonly MAX_ITEMS = MAX_ITEMS;
     protected readonly MAX_ADJUSTMENTS = MAX_ADJUSTMENTS;
+    protected readonly statuses = RECEIPT_STATUSES;
+    protected readonly statusLabels = STATUS_LABELS;
 
     // The date the form starts with, read again when the form is cleared. Declared before the form
     private defaultDate = today();
@@ -113,8 +132,15 @@ export class ReceiptNewPageComponent implements OnDestroy {
     // Presets keep their names; every amount accepts either sign
     protected readonly form = this.fb.group(
         {
+            // The photo of a new receipt, kept for good. An edit leaves it alone, so it is locked there
+            image: this.fb.control<ImageBitmap | null>(
+                null,
+                Validators.required
+            ),
             name: ['', [matches(NOT_BLANK_PATTERN), Validators.maxLength(100)]],
             date: [this.defaultDate, matches(DATE_PATTERN)],
+            // A new receipt is a draft and the control stays locked, only an edit can change it
+            status: this.fb.control<ReceiptStatus>('draft'),
             items: this.fb.array([this.newItem()], Validators.required),
             adjustments: this.fb.array([
                 this.newAdjustment('Tax', { fixed: true }),
@@ -133,7 +159,7 @@ export class ReceiptNewPageComponent implements OnDestroy {
     // Errors stay hidden until the first save
     protected readonly submitted = signal(false);
     protected readonly busy = signal(false);
-    // What went wrong when saving, shown above the form
+    // What went wrong when saving or deleting, shown above the form
     protected readonly problem = signal<string | null>(null);
 
     // Money is kept in cents, so the totals never drift
@@ -144,7 +170,7 @@ export class ReceiptNewPageComponent implements OnDestroy {
     protected readonly total = computed(() => receiptTotal(this.value()));
 
     // The picked image, which the scan reads
-    protected readonly image = signal<ImageBitmap | null>(null);
+    protected readonly image = computed(() => this.value().image);
     // A picked photo is still being read, so saving now would leave it out
     protected readonly imageLoading = signal(false);
     protected readonly scanState = signal<ScanState>({ status: 'idle' });
@@ -184,13 +210,76 @@ export class ReceiptNewPageComponent implements OnDestroy {
             )
         );
     });
-    protected readonly locked = computed(() => this.scanning() || this.busy());
+    /*
+     * The saved receipt is still being read, on the edit page. The form stays locked until it is
+     * filled in, as saving a form that was never filled in would replace the receipt with nothing
+     */
+    protected readonly loading = signal(this.editing);
+    // Where the photo kept with the receipt is served. Only shown, a saved photo is never changed
+    protected readonly savedImageUrl = signal<string | null>(null);
+    protected readonly locked = computed(
+        () => this.scanning() || this.busy() || this.loading()
+    );
     protected readonly canScan = computed(
         () => this.image() !== null && this.isBlank() && !this.locked()
     );
 
     private readonly addItemButton =
         viewChild.required<ElementRef<HTMLButtonElement>>('addItemButton');
+
+    private readonly deleteDialog =
+        viewChild<ElementRef<HTMLDialogElement>>('deleteDialog');
+
+    constructor() {
+        if (this.editing) {
+            this.form.controls.image.disable();
+            void this.load();
+        } else {
+            this.form.controls.status.disable();
+        }
+
+        // A different image has nothing to do with what the last one gave
+        this.form.controls.image.valueChanges
+            .pipe(takeUntil(this.destroyed))
+            .subscribe(() => {
+                // A scan that is still running keeps the form locked until it ends, then drops its result
+                if (!this.scanning()) {
+                    this.scanState.set({ status: 'idle' });
+                }
+            });
+    }
+
+    // Reads the saved receipt and its photo, then fills the form in with them
+    private async load(): Promise<void> {
+        const id = this.route.snapshot.paramMap.get('id')!;
+        try {
+            const receipt = await firstValueFrom(
+                this.receipts.get(id).pipe(takeUntil(this.destroyed)),
+                { defaultValue: undefined }
+            );
+            // The interceptor completes without a value on 401. Leave its sign-in navigation alone.
+            if (!receipt || this.hasLeft) {
+                return;
+            }
+            this.fill({
+                merchant: receipt.name,
+                date: receipt.receiptDate,
+                items: receipt.items,
+                adjustments: receipt.adjustments
+            });
+            this.form.controls.status.setValue(receipt.status);
+            if (receipt.hasImage) {
+                this.savedImageUrl.set(`/api/receipts/${id}/image`);
+            }
+            this.loading.set(false);
+        } catch {
+            if (this.hasLeft) {
+                return;
+            }
+            // A receipt that is gone or cannot be read has nothing to edit.
+            this.router.navigateByUrl('/dashboard', { replaceUrl: true });
+        }
+    }
 
     ngOnDestroy(): void {
         this.hasLeft = true;
@@ -281,18 +370,6 @@ export class ReceiptNewPageComponent implements OnDestroy {
 
     // ---------- Scan ----------
 
-    // A different image has nothing to do with what the last one gave
-    protected imageChanged(image: ImageBitmap | null): void {
-        if (this.busy() || this.hasLeft) {
-            return;
-        }
-        this.image.set(image);
-        // A scan that is still running keeps the form locked until it ends, then drops its result
-        if (!this.scanning()) {
-            this.scanState.set({ status: 'idle' });
-        }
-    }
-
     protected async scan(): Promise<void> {
         const image = this.image();
         if (this.hasLeft || !image || !this.canScan()) {
@@ -320,7 +397,12 @@ export class ReceiptNewPageComponent implements OnDestroy {
                 this.scanState.set({ status: 'idle' });
                 return;
             }
-            this.fill(scanned);
+            this.fill({
+                merchant: scanned.merchant,
+                date: scanned.date,
+                items: scanned.items,
+                adjustments: scanned.adjustments
+            });
             this.scanState.set({
                 status: 'done',
                 count: scanned.items.length,
@@ -366,24 +448,29 @@ export class ReceiptNewPageComponent implements OnDestroy {
          * open since yesterday
          */
         this.defaultDate = today();
-        this.form.reset({ date: this.defaultDate });
+        // The status and the photo are not typed in, so they stay. The photo is what gets scanned again
+        this.form.reset({
+            date: this.defaultDate,
+            status: this.form.controls.status.value,
+            image: this.form.controls.image.value
+        });
         this.submitted.set(false);
         this.problem.set(null);
         this.scanState.set({ status: 'idle' });
     }
 
-    // Puts what was read into the form, which was empty. The items replace the empty row
-    private fill(scanned: ScannedReceipt): void {
+    // Puts what was read, or what was saved, into the form, which was empty. The items replace the empty row
+    private fill(data: FormFill): void {
         const { name, date, items, adjustments } = this.form.controls;
-        if (scanned.merchant) {
-            name.setValue(scanned.merchant);
+        if (data.merchant) {
+            name.setValue(data.merchant);
         }
-        if (scanned.date) {
-            date.setValue(scanned.date);
+        if (data.date) {
+            date.setValue(data.date);
         }
 
         items.clear();
-        for (const item of scanned.items) {
+        for (const item of data.items) {
             const row = this.newItem();
             row.setValue({
                 description: item.description,
@@ -392,18 +479,29 @@ export class ReceiptNewPageComponent implements OnDestroy {
             items.push(row);
         }
 
-        // Scanning only applies to blank forms. Drop empty custom rows and restore deleted presets.
+        // The form was blank, so empty custom rows go and deleted presets come back
         adjustments.clear();
-        for (const preset of ['Tax', 'Tip', 'Discount']) {
+        const presets = ['Tax', 'Tip', 'Discount'];
+        const remaining = [...data.adjustments];
+        for (const preset of presets) {
             const row = this.newAdjustment(preset, { fixed: true });
-            const found = scanned.adjustments.find(
+            const index = remaining.findIndex(
                 (adjustment) => adjustment.name === preset
             );
+            const found = index < 0 ? undefined : remaining.splice(index, 1)[0];
             if (found) {
                 row.controls.amount.setValue(
                     (found.amountCents / 100).toFixed(2)
                 );
             }
+            adjustments.push(row);
+        }
+        // A saved receipt can hold adjustments the person named themselves
+        for (const adjustment of remaining) {
+            const row = this.newAdjustment(adjustment.name);
+            row.controls.amount.setValue(
+                (adjustment.amountCents / 100).toFixed(2)
+            );
             adjustments.push(row);
         }
     }
@@ -418,7 +516,7 @@ export class ReceiptNewPageComponent implements OnDestroy {
         });
     }
 
-    // Answers true when the receipt was created
+    // Answers true when the receipt was created, or updated on the edit page
     private async save(): Promise<boolean> {
         if (this.locked() || this.imageLoading() || this.hasLeft) {
             return false;
@@ -443,55 +541,69 @@ export class ReceiptNewPageComponent implements OnDestroy {
             return false;
         }
 
-        const { name, date, items, adjustments } = this.form.getRawValue();
+        const { name, date, status, items, adjustments } =
+            this.form.getRawValue();
         this.busy.set(true);
 
-        // The photo is saved with the receipt, so a photo that cannot be prepared stops the save
-        let photo: Blob | null = null;
-        const image = this.image();
-        if (image) {
-            try {
-                photo = await toScanImage(image);
-            } catch {
+        const receipt = {
+            name: name.trim(),
+            receiptDate: date,
+            items: items.map((item) => ({
+                description: item.description.trim(),
+                priceCents: parseCents(item.price)
+            })),
+            // The amounts that were left at nothing are not worth keeping
+            adjustments: adjustments
+                .map((row) => ({
+                    name: row.name.trim(),
+                    amountCents: parseCents(row.amount)
+                }))
+                .filter((row) => row.amountCents !== 0)
+        };
+        try {
+            if (this.editing) {
+                await firstValueFrom(
+                    this.receipts
+                        .update(this.route.snapshot.paramMap.get('id')!, {
+                            ...receipt,
+                            status
+                        })
+                        .pipe(takeUntil(this.destroyed))
+                );
+            } else {
+                // The required image control passed validation. Only creation encodes a photo.
+                let photo: Blob;
+                try {
+                    photo = await toScanImage(this.image()!);
+                } catch {
+                    if (this.hasLeft) {
+                        return false;
+                    }
+                    this.busy.set(false);
+                    this.problem.set(
+                        'The receipt photo could not be prepared. Please remove it and pick it again.'
+                    );
+                    return false;
+                }
                 if (this.hasLeft) {
                     return false;
                 }
-                this.busy.set(false);
-                this.problem.set(
-                    'The receipt photo could not be prepared. Please remove it and pick it again.'
+                await firstValueFrom(
+                    this.receipts
+                        .create(receipt, photo)
+                        .pipe(takeUntil(this.destroyed))
                 );
-                return false;
             }
-            if (this.hasLeft) {
-                return false;
-            }
-        }
-
-        try {
-            await firstValueFrom(
-                this.receipts
-                    .create(
-                        {
-                            name: name.trim(),
-                            receiptDate: date,
-                            items: items.map((item) => ({
-                                description: item.description.trim(),
-                                priceCents: parseCents(item.price)
-                            })),
-                            // The amounts that were left at nothing are not worth keeping
-                            adjustments: adjustments
-                                .map((row) => ({
-                                    name: row.name.trim(),
-                                    amountCents: parseCents(row.amount)
-                                }))
-                                .filter((row) => row.amountCents !== 0)
-                        },
-                        photo
-                    )
-                    .pipe(takeUntil(this.destroyed))
-            );
         } catch (error) {
             if (this.hasLeft) {
+                return false;
+            }
+            if (
+                this.editing &&
+                error instanceof HttpErrorResponse &&
+                error.status === HttpStatusCode.NotFound
+            ) {
+                this.router.navigateByUrl('/dashboard', { replaceUrl: true });
                 return false;
             }
             this.busy.set(false);
@@ -508,5 +620,48 @@ export class ReceiptNewPageComponent implements OnDestroy {
 
         // Stays busy, so the form is locked until the page navigates away
         return true;
+    }
+
+    // ---------- Delete ----------
+
+    protected askDelete(): void {
+        if (this.locked() || this.hasLeft) {
+            return;
+        }
+        this.deleteDialog()?.nativeElement.showModal();
+    }
+
+    protected cancelDelete(): void {
+        this.deleteDialog()?.nativeElement.close();
+    }
+
+    protected async confirmDelete(): Promise<void> {
+        if (this.busy() || this.hasLeft) {
+            return;
+        }
+        this.busy.set(true);
+        this.problem.set(null);
+        try {
+            await firstValueFrom(
+                this.receipts
+                    .delete(this.route.snapshot.paramMap.get('id')!)
+                    .pipe(takeUntil(this.destroyed))
+            );
+        } catch {
+            if (this.hasLeft) {
+                return;
+            }
+            this.busy.set(false);
+            this.cancelDelete();
+            // A 401 never gets here, the interceptor sends the user to sign in
+            this.problem.set(
+                'The receipt could not be deleted. Please try again later.'
+            );
+            return;
+        }
+        if (!this.hasLeft) {
+            // Stays busy, so the page is locked until it navigates away
+            this.router.navigateByUrl('/dashboard', { replaceUrl: true });
+        }
     }
 }

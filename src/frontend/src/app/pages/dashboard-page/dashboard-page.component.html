@@ -61,10 +61,23 @@
 
             <ul class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                 @for (card of visible; track card.id) {
-                    <li class="card flex flex-col gap-5">
+                    <li
+                        class="card relative flex flex-col gap-5 transition-transform duration-200 ease-in-out hover:-translate-y-1.5"
+                    >
                         <div class="flex items-start justify-between gap-4">
                             <div>
-                                <h2 class="card-title">{{ card.name }}</h2>
+                                <h2 class="card-title">
+                                    <!-- The link stretches over the whole card -->
+                                    <a
+                                        [routerLink]="[
+                                            '/receipts',
+                                            card.id,
+                                            'edit'
+                                        ]"
+                                        class="after:absolute after:inset-0 after:rounded-3xl"
+                                        >{{ card.name }}</a
+                                    >
+                                </h2>
                                 <p class="muted mt-1">{{ card.details }}</p>
                             </div>
                             <strong

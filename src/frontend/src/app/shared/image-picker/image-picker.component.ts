@@ -2,10 +2,12 @@ import {
     Component,
     ElementRef,
     OnDestroy,
+    forwardRef,
     output,
     signal,
     viewChild
 } from '@angular/core';
+import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { imageSize } from 'image-size';
 import { IconComponent } from '../icon/icon.component';
 
@@ -16,9 +18,16 @@ const MAX_PIXELS = 50_000_000;
 @Component({
     selector: 'app-image-picker',
     imports: [IconComponent],
-    templateUrl: './image-picker.component.html'
+    templateUrl: './image-picker.component.html',
+    providers: [
+        {
+            provide: NG_VALUE_ACCESSOR,
+            useExisting: forwardRef(() => ImagePickerComponent),
+            multi: true
+        }
+    ]
 })
-export class ImagePickerComponent implements OnDestroy {
+export class ImagePickerComponent implements OnDestroy, ControlValueAccessor {
     private readonly input =
         viewChild.required<ElementRef<HTMLInputElement>>('input');
 
@@ -31,6 +40,30 @@ export class ImagePickerComponent implements OnDestroy {
     // Counts the picks, so a slow decode that finishes after a newer pick is dropped
     private latestPick = 0;
 
+    /*
+     * The form control holds the picked image, or null once it is removed. The picker owns the
+     * bitmap and closes it when it is removed, replaced or the picker goes away
+     */
+    private onChange: (image: ImageBitmap | null) => void = () => undefined;
+
+    registerOnChange(fn: (image: ImageBitmap | null) => void): void {
+        this.onChange = fn;
+    }
+
+    registerOnTouched(): void {
+        // Errors only show after the first save, so nothing reads when it was touched
+    }
+
+    /*
+     * Only the picker sets an image. A reset that keeps the image it holds changes nothing, and one
+     * that drops it empties the picker
+     */
+    writeValue(image: ImageBitmap | null): void {
+        if (!image && this.bitmap()) {
+            this.reset();
+        }
+    }
+
     ngOnDestroy(): void {
         // Makes a decode still running count as old
         this.latestPick++;
@@ -38,9 +71,6 @@ export class ImagePickerComponent implements OnDestroy {
         this.bitmap()?.close();
         this.revokePreview();
     }
-
-    // The picked image, or null once it is removed. The picker closes the bitmap when it is removed
-    readonly imageChange = output<ImageBitmap | null>();
 
     protected browse(): void {
         this.input().nativeElement.click();
@@ -51,9 +81,12 @@ export class ImagePickerComponent implements OnDestroy {
 
     protected async pick(): Promise<void> {
         const file = this.input().nativeElement.files?.[0];
-        if (!file) {
-            return;
+        if (file) {
+            await this.use(file);
         }
+    }
+
+    private async use(file: Blob): Promise<void> {
         const pick = ++this.latestPick;
         this.loadingChange.emit(true);
         try {
@@ -66,7 +99,7 @@ export class ImagePickerComponent implements OnDestroy {
         }
     }
 
-    private async load(file: File, pick: number): Promise<void> {
+    private async load(file: Blob, pick: number): Promise<void> {
         this.problem.set(null);
         if (file.size > MAX_BYTES) {
             this.problem.set('That image is larger than 10 MB.');
@@ -125,10 +158,15 @@ export class ImagePickerComponent implements OnDestroy {
         this.revokePreview();
         this.previewUrl.set(URL.createObjectURL(file));
         this.bitmap.set(bitmap);
-        this.imageChange.emit(bitmap);
+        this.onChange(bitmap);
     }
 
     protected clear(): void {
+        this.reset();
+        this.onChange(null);
+    }
+
+    private reset(): void {
         // A decode still running must not bring the removed image back
         this.latestPick++;
         this.loadingChange.emit(false);
@@ -136,7 +174,6 @@ export class ImagePickerComponent implements OnDestroy {
         this.bitmap.set(null);
         this.revokePreview();
         this.previewUrl.set(null);
-        this.imageChange.emit(null);
         this.problem.set(null);
         // Lets the same file be picked again
         this.input().nativeElement.value = '';
