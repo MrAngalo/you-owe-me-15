@@ -133,18 +133,20 @@ function readReceipt(req: Request, res: Response): ReceiptForm | null {
  * Locks the receipt of the owner until the transaction ends, so saves of one receipt run one after
  * the other. Postgres runs transactions side by side, and a save that reads what the receipt holds
  * to diff against it would otherwise miss what a save in between wrote. Answers false when the
- * owner has no such receipt
+ * owner has no such receipt. A read takes the "share" lock, which holds off saves but not other
+ * reads, so reads of one receipt do not queue behind each other
  */
 async function lockReceipt(
     tx: Database,
     receiptId: string,
-    ownerId: string
+    ownerId: string,
+    mode: "update" | "share" = "update"
 ): Promise<boolean> {
     const locked = await tx
         .select({ id: receipts.id })
         .from(receipts)
         .where(and(eq(receipts.id, receiptId), eq(receipts.ownerId, ownerId)))
-        .for("update");
+        .for(mode);
     return locked.length > 0;
 }
 
@@ -465,7 +467,7 @@ export function createReceiptsRouter(
      */
     router.get("/:id/split", async (req, res) => {
         const split = await db.transaction(async (tx) => {
-            if (!(await lockReceipt(tx, req.params.id, req.userId!))) {
+            if (!(await lockReceipt(tx, req.params.id, req.userId!, "share"))) {
                 return null;
             }
             const lines = await tx

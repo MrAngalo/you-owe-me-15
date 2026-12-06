@@ -190,7 +190,7 @@ export class SplitPageComponent {
                         ...split.people.map((person, index) => ({
                             id: index + 1,
                             name: person.name,
-                            color: this.colors[index % this.colors.length],
+                            color: this.friendColor(index),
                             savedId: person.id ?? null
                         }))
                     ]);
@@ -256,11 +256,16 @@ export class SplitPageComponent {
             {
                 id,
                 name: '',
-                color: this.colors[(id - 1) % this.colors.length],
+                color: this.friendColor(people.length - 1),
                 savedId: null
             }
         ]);
         this.editName(id);
+    }
+
+    // A friend's color comes from their place among the friends, as it does on the Summary page
+    private friendColor(index: number): string {
+        return this.colors[index % this.colors.length];
     }
 
     protected editName(id: number): void {
@@ -326,8 +331,15 @@ export class SplitPageComponent {
         ) {
             return;
         }
+        // The friends after the one removed move up, and take the colors they will have on reload
         this.people.update((people) =>
-            people.filter((person) => person.id !== id)
+            people
+                .filter((person) => person.id !== id)
+                .map((person, index) =>
+                    person.id === OWNER.id
+                        ? person
+                        : { ...person, color: this.friendColor(index - 1) }
+                )
         );
         this.allocations.update((shares) =>
             shares.filter((share) => share.personId !== id)
