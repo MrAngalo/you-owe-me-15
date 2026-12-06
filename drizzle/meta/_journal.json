@@ -64,6 +64,13 @@
       "when": 1796512502409,
       "tag": "0008_drop_receipt_finalized_settled",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1796534937664,
+      "tag": "0009_split_allocations",
+      "breakpoints": true
     }
   ]
 }

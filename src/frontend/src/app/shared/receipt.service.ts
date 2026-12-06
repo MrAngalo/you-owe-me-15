@@ -17,13 +17,14 @@ export const STATUS_LABELS: Record<ReceiptStatus, string> = {
 };
 export const RECEIPT_STATUSES = Object.keys(STATUS_LABELS) as ReceiptStatus[];
 
+// An edit stays on the page, so saving takes at least this long to show that it happened
+export const MIN_SAVE_MS = 1000;
+
 export interface Receipt {
     id: string;
     name: string;
     totalCents: number;
     status: ReceiptStatus;
-    // The version the claims were locked at, once the receipt is finalized
-    version: number;
     // People on the receipt, the user included
     people: number;
     // ISO dates
@@ -49,6 +50,22 @@ export interface ReceiptDetail extends CreateReceiptRequest {
     status: ReceiptStatus;
     // Whether a photo was kept with the receipt
     hasImage: boolean;
+}
+
+// What the owner has split a receipt into, as the split page holds it
+export interface Split {
+    // The other people, the owner is not listed
+    people: { name: string }[];
+    /*
+     * What one person pays of one line. Lines are numbered by position, items first and then the
+     * adjustments, a person by their place in people, or null for the owner. 100 is the
+     * whole percent line, a line with no rows is not allocated
+     */
+    allocations: {
+        line: number;
+        person: number | null;
+        percent: number;
+    }[];
 }
 
 // What reading a photo of a receipt gives the form to fill in. Money is in integer cents
@@ -112,6 +129,22 @@ export class ReceiptService {
         const form = new FormData();
         form.append('receipt', JSON.stringify(receipt));
         return this.http.put<{ id: string }>(`/api/receipts/${id}`, form);
+    }
+
+    // The split of a receipt the user created. Fails with a 404 when there is none with that id
+    getSplit(id: string): Observable<Split> {
+        return this.http.get<Split>(`/api/receipts/${id}/split`);
+    }
+
+    /*
+     * Replaces the split of a receipt, its status stays as it is. Fails with a 404 when there is
+     * no receipt with that id, and a 400 when the server does not accept the split
+     */
+    saveSplit(id: string, split: Split): Observable<{ id: string }> {
+        return this.http.put<{ id: string }>(
+            `/api/receipts/${id}/split`,
+            split
+        );
     }
 
     // Deletes a receipt with its photo. Fails with a 404 when there is no receipt with that id

@@ -15,11 +15,20 @@
             backLabel="Back to dashboard"
         >
             <div actions class="flex shrink-0 items-center gap-3">
-                <!-- Saving and reviewing a split are not built yet, so these buttons do nothing -->
-                <button type="button" class="btn-primary gap-2">
-                    <app-icon name="check" class="size-5" />
-                    Save split
+                <button
+                    type="button"
+                    class="btn-primary gap-2"
+                    [disabled]="busy() || overAllocated()"
+                    (click)="save()"
+                >
+                    @if (busy()) {
+                        Saving…
+                    } @else {
+                        <app-icon name="check" class="size-5" />
+                        Save split
+                    }
                 </button>
+                <!-- Reviewing a split is not built yet, so this button does nothing -->
                 <button type="button" class="btn-secondary">
                     <app-icon name="receipt" class="size-5" />
                     Review split
@@ -27,6 +36,7 @@
                 <a
                     [routerLink]="['/receipts', receiptId, 'edit']"
                     class="btn-secondary"
+                    title="Editing the receipt clears its split"
                 >
                     <app-icon name="pencil" class="size-5" />
                     Edit
@@ -34,13 +44,27 @@
             </div>
         </app-page-header>
 
+        <!-- The server did not save the split -->
+        @if (problem(); as message) {
+            <div class="banner bg-[#b7791f]/13 dark:bg-gold/12">
+                <app-icon
+                    name="alert"
+                    class="mt-px size-[22px] text-amber dark:text-gold"
+                />
+                <p>
+                    <b class="block">Something went wrong.</b>
+                    {{ message }}
+                </p>
+            </div>
+        }
+
         <div class="grid items-start gap-8 lg:grid-cols-[340px_minmax(0,1fr)]">
             <section class="card overflow-hidden p-0 lg:order-2">
                 <div class="ledger-head">
                     <span>Item</span><span>People</span><span>Amount</span
                     ><span>Action</span>
                 </div>
-                @for (item of items(); track item.id) {
+                @for (item of lines(); track item.id) {
                     <div
                         class="ledger-row"
                         [class.is-open]="expandedItem() === item.id"
@@ -49,10 +73,19 @@
                             <b class="block text-[1.0625rem]">{{
                                 item.name
                             }}</b>
-                            <small class="hint block">Not allocated yet</small>
+                            <small
+                                [class]="
+                                    item.over
+                                        ? 'hint block text-red dark:text-coral'
+                                        : 'hint block'
+                                "
+                                >{{ item.note }}</small
+                            >
                         </div>
                         <div class="l-people">
-                            <span class="hint">No quantities assigned</span>
+                            <span class="hint">{{
+                                item.assigned || "No one assigned"
+                            }}</span>
                         </div>
                         <div class="l-amount">
                             {{ item.amountCents / 100 | currency }}
@@ -70,7 +103,7 @@
                         </button>
                         @if (expandedItem() === item.id) {
                             <div class="l-detail">
-                                <b>Assign quantities</b>
+                                <b>Assign shares</b>
                                 @for (person of people(); track person.id) {
                                     <label class="quantity-row">
                                         <span class="person-label">
@@ -90,25 +123,45 @@
                                                 person.name || "Friend"
                                             }}</span>
                                         </span>
-                                        <input
-                                            type="number"
-                                            class="input min-h-10 w-20 px-2 py-2 text-center"
-                                            min="0"
-                                            step="0.25"
-                                            value="0"
-                                            [title]="
-                                                'Quantity for ' +
-                                                (person.name || 'Friend')
-                                            "
-                                        />
+                                        <span
+                                            class="flex shrink-0 items-center gap-1.5"
+                                        >
+                                            <input
+                                                #percent
+                                                type="number"
+                                                class="input min-h-10 w-24 px-2 py-2 text-center"
+                                                min="0"
+                                                max="100"
+                                                step="1"
+                                                placeholder="0"
+                                                [value]="
+                                                    percentOf(
+                                                        item.id,
+                                                        person.id
+                                                    )
+                                                "
+                                                [title]="
+                                                    'Percent for ' +
+                                                    (person.name || 'Friend')
+                                                "
+                                                (input)="
+                                                    setPercent(
+                                                        item.id,
+                                                        person.id,
+                                                        percent.value
+                                                    )
+                                                "
+                                            />
+                                            <b>%</b>
+                                        </span>
                                     </label>
                                 }
                                 <p
                                     class="hint rounded-[14px] bg-teal/5 px-4 py-3 dark:bg-frost/5"
                                 >
-                                    You can divide an item into smaller
-                                    quantities, such as 0.5 for half. Quantity
-                                    controls are a preview only.
+                                    Enter the percent of this item each person
+                                    pays, in whole percents. It is fully
+                                    allocated when it adds up to 100%.
                                 </p>
                             </div>
                         }
@@ -177,7 +230,10 @@
                                 }
                                 <strong
                                     class="text-right font-heading text-lg font-semibold"
-                                    >{{ 0 | currency }}</strong
+                                    >{{
+                                        (personTotals().get(person.id) ?? 0) /
+                                            100 | currency
+                                    }}</strong
                                 >
                             </li>
                         }
@@ -185,22 +241,28 @@
                     <button
                         type="button"
                         class="btn-secondary mt-3 w-full"
+                        [disabled]="!canAddFriend()"
                         (click)="addFriend()"
                     >
                         <app-icon name="plus" class="size-5" />
                         Add friend
                     </button>
+                    @if (nameProblem(); as message) {
+                        <p class="mt-3 font-bold text-red dark:text-coral">
+                            {{ message }}
+                        </p>
+                    }
                     <p class="hint mt-3">
-                        Names stay on this page. No invitations or accounts
-                        needed.
+                        Names are saved with the split. No invitations or
+                        accounts needed.
                     </p>
                     <div
                         class="mt-5 grid gap-0.5 rounded-[18px] bg-teal px-[18px] py-4 font-extrabold text-cream dark:bg-gold/12 dark:text-frost"
                     >
-                        <span>Allocated · preview</span>
+                        <span>Allocated</span>
                         <strong
                             class="font-heading text-3xl leading-tight font-semibold dark:text-gold"
-                            >{{ 0 | currency }}</strong
+                            >{{ allocatedCents() / 100 | currency }}</strong
                         >
                         <span class="text-[.9375rem] opacity-80"
                             >of {{ totalCents() / 100 | currency }} receipt

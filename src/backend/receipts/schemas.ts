@@ -61,3 +61,90 @@ export const receiptBody = z.object({
             `A receipt can have at most ${MAX_ADJUSTMENTS} adjustments`
         )
 });
+
+// A line is fully allocated when what people pay adds up to this many percent
+export const WHOLE_LINE = 100;
+
+// The people besides the owner
+export const MAX_PEOPLE = 10;
+
+const person = z.object({
+    name: z
+        .string({ error: "Name every person in 1 to 60 characters" })
+        .trim()
+        .min(1)
+        .max(60)
+});
+
+const allocation = z.object({
+    // The position of the line, items first and then the adjustments
+    line: z
+        .number({ error: "Allocations are invalid" })
+        .int("Allocations are invalid")
+        .min(0, "Allocations are invalid"),
+    // An index into people, or null for the owner
+    person: z
+        .number({ error: "Allocations are invalid" })
+        .int("Allocations are invalid")
+        .min(0, "Allocations are invalid")
+        .nullable(),
+    percent: z
+        .number({ error: "Shares must be whole percents from 1 to 100" })
+        .int("Shares must be whole percents from 1 to 100")
+        .min(1, "Shares must be whole percents from 1 to 100")
+        .max(WHOLE_LINE, "Shares must be whole percents from 1 to 100")
+});
+
+// The owner is shown as You, so no one else can have that name
+const OWNER_NAME = "you";
+
+/*
+ * PUT /:id/split. Replaces the people and what each of them pays of each line. A line that is not
+ * allocated has no rows, and what a line's rows add up to can be at most the whole line
+ */
+export const splitBody = z
+    .object({
+        people: z
+            .array(person, { error: "People are invalid" })
+            .max(
+                MAX_PEOPLE,
+                `A receipt can have at most ${MAX_PEOPLE} other people`
+            ),
+        allocations: z
+            .array(allocation, { error: "Allocations are invalid" })
+            .max((MAX_PEOPLE + 1) * (MAX_ITEMS + MAX_ADJUSTMENTS))
+    })
+    .superRefine(({ people, allocations }, context) => {
+        const reject = (message: string) =>
+            context.addIssue({ code: "custom", message });
+
+        const names = new Set([OWNER_NAME]);
+        for (const { name } of people) {
+            const key = name.toLowerCase();
+            if (names.has(key)) {
+                reject("Every person needs a different name");
+                return;
+            }
+            names.add(key);
+        }
+
+        const given = new Set<string>();
+        const perLine = new Map<number, number>();
+        for (const { line, person, percent } of allocations) {
+            const pair = `${line}:${person}`;
+            if (
+                given.has(pair) ||
+                (person !== null && person >= people.length)
+            ) {
+                reject("Allocations are invalid");
+                return;
+            }
+            given.add(pair);
+            const total = (perLine.get(line) ?? 0) + percent;
+            if (total > WHOLE_LINE) {
+                reject("A line cannot be allocated for more than 100%");
+                return;
+            }
+            perLine.set(line, total);
+        }
+    });

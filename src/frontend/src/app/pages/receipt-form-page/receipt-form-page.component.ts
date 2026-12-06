@@ -28,6 +28,7 @@ import { ImagePickerComponent } from '../../shared/image-picker/image-picker.com
 import { toScanImage } from '../../shared/image-picker/scan-image';
 import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
 import {
+    MIN_SAVE_MS,
     RECEIPT_STATUSES,
     ReceiptService,
     ReceiptStatus,
@@ -39,8 +40,6 @@ import {
     NOT_BLANK_PATTERN
 } from '../../shared/validation';
 
-// An edit stays on the page, so saving takes at least this long to show that it happened
-const MIN_SAVE_MS = 1000;
 const MAX_ITEMS = 100;
 const MAX_ADJUSTMENTS = 20;
 // A validator that passes when the trimmed text matches, so an empty value fails the patterns that need a character

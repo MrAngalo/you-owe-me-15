@@ -37,8 +37,6 @@ export const receipts = sqliteTable(
             .default("draft"),
         // The photo of the receipt, relative to the media folder. Null when none was attached
         imagePath: text("image_path"),
-        // Counts the edits, a finalized receipt keeps the version its claims were locked at
-        version: integer("version").notNull().default(1),
         createdAt: integer("created_at", { mode: "timestamp" })
             .notNull()
             .$defaultFn(() => new Date()),
@@ -62,6 +60,8 @@ export const receiptParticipants = sqliteTable(
         receiptId: text("receipt_id")
             .notNull()
             .references(() => receipts.id, { onDelete: "cascade" }),
+        // People are shown in the order they were added
+        position: integer("position").notNull().default(0),
         name: text("name").notNull()
     },
     // Participants are listed and counted by receipt
@@ -92,4 +92,27 @@ export const receiptLines = sqliteTable(
             .default(false)
     },
     (table) => [index("receipt_lines_receipt_id_idx").on(table.receiptId)]
+);
+
+/*
+ * How much of a line one person pays, in whole percents: 100 is the whole line, 25 a quarter.
+ * A line with no rows is not allocated, and it is fully allocated when its rows add up to 100.
+ * A null participant is the owner. Editing a receipt replaces its lines, which removes these
+ */
+export const receiptAllocations = sqliteTable(
+    "receipt_allocations",
+    {
+        id: text("id")
+            .primaryKey()
+            .$defaultFn(() => randomUUID()),
+        lineId: text("line_id")
+            .notNull()
+            .references(() => receiptLines.id, { onDelete: "cascade" }),
+        participantId: text("participant_id").references(
+            () => receiptParticipants.id,
+            { onDelete: "cascade" }
+        ),
+        percent: integer("percent").notNull()
+    },
+    (table) => [index("receipt_allocations_line_id_idx").on(table.lineId)]
 );

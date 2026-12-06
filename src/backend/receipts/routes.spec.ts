@@ -11,6 +11,7 @@ import { AppDatabase, openDatabase } from "../core/database";
 import { createToken, hashToken } from "../core/token";
 import {
     ReceiptStatus,
+    receiptAllocations,
     receiptLines,
     receiptParticipants,
     receipts
@@ -424,7 +425,7 @@ describe("PUT /:id", () => {
         ["without an upload", undefined],
         ["with an unreadable upload", Buffer.from("not an image")]
     ])(
-        "replaces the lines and total %s, keeps the status and photo, and counts the edit",
+        "replaces the lines and total %s, and keeps the status and photo",
         async (_label, upload) => {
             const { cookie } = addSignedInUser("alice");
             const id = await createWithPhoto(cookie);
@@ -442,7 +443,6 @@ describe("PUT /:id", () => {
                 receiptDate: "2026-05-01",
                 totalCents: 900,
                 status: "ready",
-                version: 2,
                 imagePath: `receipts/${id}.jpg`
             });
             const lines = database.db
@@ -461,7 +461,7 @@ describe("PUT /:id", () => {
         }
     );
 
-    it("lets the last save replace an earlier edit without a version check", async () => {
+    it("lets the last save replace an earlier edit", async () => {
         const { cookie } = addSignedInUser("alice");
         const id = await createWithPhoto(cookie);
         expect((await update(cookie, id, edited)).status).toBe(200);
@@ -469,7 +469,7 @@ describe("PUT /:id", () => {
         const res = await update(cookie, id, body);
 
         expect(res.status).toBe(200);
-        expect(readReceipt(id)).toMatchObject({ name: "Cafe", version: 3 });
+        expect(readReceipt(id)).toMatchObject({ name: "Cafe" });
         const detail = await fetch(`${baseUrl}/${id}`, { headers: { cookie } });
         expect(await detail.json()).toMatchObject({ items: body.items });
     });
@@ -587,6 +587,155 @@ describe("GET /:id", () => {
             adjustments: [{ name: "Tax", amountCents: 48 }],
             hasImage: true
         });
+    });
+});
+
+describe("split", () => {
+    // Every line of the body is split evenly between the owner and one friend
+    const evenly = [0, 1, 2, 3].flatMap((line) => [
+        { line, person: null, percent: 50 },
+        { line, person: 0, percent: 50 }
+    ]);
+
+    async function createWithPhoto(cookie: string): Promise<string> {
+        const res = await create(cookie, body, image);
+        return ((await res.json()) as { id: string }).id;
+    }
+
+    function putSplit(cookie: string, id: string, payload: unknown) {
+        return fetch(`${baseUrl}/${id}/split`, {
+            method: "PUT",
+            headers: { cookie, "content-type": "application/json" },
+            body: JSON.stringify(payload)
+        });
+    }
+
+    function getSplit(cookie: string, id: string) {
+        return fetch(`${baseUrl}/${id}/split`, { headers: { cookie } });
+    }
+
+    function readStatus(id: string) {
+        return database.db
+            .select({ status: receipts.status })
+            .from(receipts)
+            .where(eq(receipts.id, id))
+            .get()?.status;
+    }
+
+    it("saves the people and shares and reads them back, the owner as a null person", async () => {
+        const { cookie } = addSignedInUser("alice");
+        const id = await createWithPhoto(cookie);
+        const split = {
+            people: [{ name: "Sam" }, { name: "Kim" }],
+            allocations: [
+                { line: 0, person: null, percent: 33 },
+                { line: 0, person: 1, percent: 67 },
+                { line: 3, person: 0, percent: 1 }
+            ]
+        };
+
+        const res = await putSplit(cookie, id, split);
+
+        expect(res.status).toBe(200);
+        expect(await res.json()).toEqual({ id });
+        expect(await (await getSplit(cookie, id)).json()).toEqual(split);
+    });
+
+    it("lets the latest save replace the earlier one, and never changes the status", async () => {
+        const { cookie } = addSignedInUser("alice");
+        const id = await createWithPhoto(cookie);
+        database.db
+            .update(receipts)
+            .set({ status: "settled" })
+            .where(eq(receipts.id, id))
+            .run();
+
+        await putSplit(cookie, id, {
+            people: [{ name: "Sam" }],
+            allocations: evenly
+        });
+        const second = await putSplit(cookie, id, {
+            people: [],
+            allocations: [{ line: 0, person: null, percent: 100 }]
+        });
+
+        expect(second.status).toBe(200);
+        expect(readStatus(id)).toBe("settled");
+        expect(database.db.select().from(receiptParticipants).all()).toEqual(
+            []
+        );
+        expect(
+            database.db.select().from(receiptAllocations).all()
+        ).toHaveLength(1);
+    });
+
+    it("is cleared when the receipt is edited, and the people are kept", async () => {
+        const { cookie } = addSignedInUser("alice");
+        const id = await createWithPhoto(cookie);
+        await putSplit(cookie, id, {
+            people: [{ name: "Sam" }],
+            allocations: evenly
+        });
+
+        await update(cookie, id, body);
+
+        expect(database.db.select().from(receiptAllocations).all()).toEqual([]);
+        expect(await (await getSplit(cookie, id)).json()).toEqual({
+            people: [{ name: "Sam" }],
+            allocations: []
+        });
+    });
+
+    it.each([
+        [
+            "a name twice, in any case",
+            { people: [{ name: "Sam" }, { name: " sam " }], allocations: [] }
+        ],
+        ["the owner's name", { people: [{ name: "You" }], allocations: [] }],
+        [
+            "a line over 100%",
+            {
+                people: [],
+                allocations: [
+                    { line: 1, person: null, percent: 60 },
+                    { line: 1, person: null, percent: 41 }
+                ]
+            }
+        ],
+        [
+            "a line that does not exist",
+            {
+                people: [],
+                allocations: [{ line: 4, person: null, percent: 1 }]
+            }
+        ]
+    ])(
+        "answers 400 for %s, and keeps the saved split",
+        async (_label, split) => {
+            const { cookie } = addSignedInUser("alice");
+            const id = await createWithPhoto(cookie);
+            await putSplit(cookie, id, {
+                people: [{ name: "Sam" }],
+                allocations: evenly
+            });
+
+            const res = await putSplit(cookie, id, split);
+
+            expect(res.status).toBe(400);
+            expect(
+                database.db.select().from(receiptAllocations).all()
+            ).toHaveLength(8);
+        }
+    );
+
+    it("answers 404 for another user's receipt", async () => {
+        const alice = addSignedInUser("alice");
+        const bob = addSignedInUser("bob");
+        const id = await createWithPhoto(alice.cookie);
+        const empty = { people: [], allocations: [] };
+
+        expect((await getSplit(bob.cookie, id)).status).toBe(404);
+        expect((await putSplit(bob.cookie, id, empty)).status).toBe(404);
     });
 });
 

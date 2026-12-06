@@ -1,5 +1,5 @@
 import { randomUUID } from "crypto";
-import { and, asc, count, desc, eq, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray } from "drizzle-orm";
 import { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import express, { Request, RequestHandler, Response, Router } from "express";
 import fs from "fs";
@@ -10,11 +10,12 @@ import { createRequireSession } from "../auth/middleware";
 import * as schema from "../core/models";
 import {
     ReceiptStatus,
+    receiptAllocations,
     receiptLines,
     receiptParticipants,
     receipts
 } from "./models";
-import { receiptBody } from "./schemas";
+import { receiptBody, splitBody } from "./schemas";
 import { ReceiptScanner, ScanError } from "./scanner";
 
 /*
@@ -140,7 +141,6 @@ export function createReceiptsRouter(
                 name: receipts.name,
                 totalCents: receipts.totalCents,
                 status: receipts.status,
-                version: receipts.version,
                 createdAt: receipts.createdAt,
                 updatedAt: receipts.updatedAt,
                 others: count(receiptParticipants.id)
@@ -231,7 +231,8 @@ export function createReceiptsRouter(
     /*
      * Replaces what a receipt the signed-in user created holds: the name, the date and every line.
      * The form is the same as the create form, but its photo is ignored. The photo is set when the
-     * receipt is created and stays with it. The latest save replaces any earlier edit
+     * receipt is created and stays with it. The latest save replaces any earlier edit. The lines
+     * are replaced, so the split of the receipt is cleared
      */
     router.put("/:id", receiptForm, (req: Request<{ id: string }>, res) => {
         const form = readReceipt(req, res);
@@ -263,7 +264,6 @@ export function createReceiptsRouter(
                     receiptDate,
                     totalCents,
                     status,
-                    version: sql`${receipts.version} + 1`,
                     updatedAt: new Date()
                 })
                 .where(eq(receipts.id, receiptId))
@@ -374,6 +374,150 @@ export function createReceiptsRouter(
                 })),
             hasImage: receipt.imagePath !== null
         });
+    });
+
+    /*
+     * What the owner has split a receipt into: the other people, and what each person pays of
+     * each line. A line is named by its position, and a person by their place in the list, null
+     * for the owner, so the page can send the same shape back
+     */
+    router.get("/:id/split", (req, res) => {
+        const [receipt] = db
+            .select({ id: receipts.id })
+            .from(receipts)
+            .where(
+                and(
+                    eq(receipts.id, req.params.id),
+                    eq(receipts.ownerId, req.userId!)
+                )
+            )
+            .all();
+        if (!receipt) {
+            res.status(404).json({ error: "Not found" });
+            return;
+        }
+
+        const people = db
+            .select({
+                id: receiptParticipants.id,
+                name: receiptParticipants.name
+            })
+            .from(receiptParticipants)
+            .where(eq(receiptParticipants.receiptId, receipt.id))
+            .orderBy(asc(receiptParticipants.position))
+            .all();
+        const rows = db
+            .select({
+                line: receiptLines.position,
+                participantId: receiptAllocations.participantId,
+                percent: receiptAllocations.percent
+            })
+            .from(receiptAllocations)
+            .innerJoin(
+                receiptLines,
+                eq(receiptLines.id, receiptAllocations.lineId)
+            )
+            .where(eq(receiptLines.receiptId, receipt.id))
+            .orderBy(asc(receiptLines.position))
+            .all();
+
+        res.json({
+            people: people.map(({ name }) => ({ name })),
+            allocations: rows.map(({ line, participantId, percent }) => ({
+                line,
+                person:
+                    participantId === null
+                        ? null
+                        : people.findIndex(({ id }) => id === participantId),
+                percent
+            }))
+        });
+    });
+
+    /*
+     * Replaces the split of a receipt the signed-in user created, the latest save wins. The
+     * status of the receipt is left alone
+     */
+    router.put("/:id/split", (req: Request<{ id: string }>, res) => {
+        const body = splitBody.safeParse(req.body);
+        if (!body.success) {
+            res.status(400).json({ error: body.error.issues[0].message });
+            return;
+        }
+        const { people, allocations } = body.data;
+        const receiptId = req.params.id;
+
+        const [receipt] = db
+            .select({ id: receipts.id })
+            .from(receipts)
+            .where(
+                and(
+                    eq(receipts.id, receiptId),
+                    eq(receipts.ownerId, req.userId!)
+                )
+            )
+            .all();
+        if (!receipt) {
+            res.status(404).json({ error: "Not found" });
+            return;
+        }
+
+        const lines = db
+            .select({ id: receiptLines.id })
+            .from(receiptLines)
+            .where(eq(receiptLines.receiptId, receiptId))
+            .orderBy(asc(receiptLines.position))
+            .all();
+        if (allocations.some(({ line }) => line >= lines.length)) {
+            res.status(400).json({ error: "Allocations are invalid" });
+            return;
+        }
+
+        const participantIds = people.map(() => randomUUID());
+
+        db.transaction((tx) => {
+            tx.delete(receiptParticipants)
+                .where(eq(receiptParticipants.receiptId, receiptId))
+                .run();
+            // The owner has no participant to cascade from, so every allocation of the lines goes
+            tx.delete(receiptAllocations)
+                .where(
+                    inArray(
+                        receiptAllocations.lineId,
+                        lines.map((line) => line.id)
+                    )
+                )
+                .run();
+            if (people.length > 0) {
+                tx.insert(receiptParticipants)
+                    .values(
+                        people.map(({ name }, position) => ({
+                            id: participantIds[position],
+                            receiptId,
+                            position,
+                            name
+                        }))
+                    )
+                    .run();
+            }
+            if (allocations.length > 0) {
+                tx.insert(receiptAllocations)
+                    .values(
+                        allocations.map(({ line, person, percent }) => ({
+                            lineId: lines[line].id,
+                            participantId:
+                                person === null ? null : participantIds[person],
+                            percent
+                        }))
+                    )
+                    .run();
+            }
+            tx.update(receipts)
+                .set({ updatedAt: new Date() })
+                .where(eq(receipts.id, receiptId))
+                .run();
+        });
+        res.json({ id: receiptId });
     });
 
     /*
