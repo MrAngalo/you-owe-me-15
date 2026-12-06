@@ -1,5 +1,12 @@
 import { randomUUID } from "crypto";
-import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import {
+    boolean,
+    index,
+    integer,
+    pgTable,
+    text,
+    timestamp
+} from "drizzle-orm/pg-core";
 import { users } from "../auth/models";
 
 /*
@@ -17,7 +24,7 @@ export const RECEIPT_STATUSES = [
 
 export type ReceiptStatus = (typeof RECEIPT_STATUSES)[number];
 
-export const receipts = sqliteTable(
+export const receipts = pgTable(
     "receipts",
     {
         id: text("id")
@@ -37,10 +44,10 @@ export const receipts = sqliteTable(
             .default("draft"),
         // The photo of the receipt, relative to the media folder. Null when none was attached
         imagePath: text("image_path"),
-        createdAt: integer("created_at", { mode: "timestamp" })
+        createdAt: timestamp("created_at", { withTimezone: true })
             .notNull()
             .$defaultFn(() => new Date()),
-        updatedAt: integer("updated_at", { mode: "timestamp" })
+        updatedAt: timestamp("updated_at", { withTimezone: true })
             .notNull()
             .$defaultFn(() => new Date())
     },
@@ -51,7 +58,7 @@ export const receipts = sqliteTable(
  * The other people a receipt is split between. Only the owner breaks the receipt down,
  * and the owner is the receipt's own owner, so there is no row for them
  */
-export const receiptParticipants = sqliteTable(
+export const receiptParticipants = pgTable(
     "receipt_participants",
     {
         id: text("id")
@@ -74,7 +81,7 @@ export const receiptParticipants = sqliteTable(
  * One line of a receipt, with what it costs in total. Tax, tip, fees and discounts are
  * lines flagged as adjustments, and a discount is negative
  */
-export const receiptLines = sqliteTable(
+export const receiptLines = pgTable(
     "receipt_lines",
     {
         id: text("id")
@@ -87,9 +94,7 @@ export const receiptLines = sqliteTable(
         position: integer("position").notNull(),
         description: text("description").notNull(),
         totalCents: integer("total_cents").notNull(),
-        isAdjustment: integer("is_adjustment", { mode: "boolean" })
-            .notNull()
-            .default(false)
+        isAdjustment: boolean("is_adjustment").notNull().default(false)
     },
     (table) => [index("receipt_lines_receipt_id_idx").on(table.receiptId)]
 );
@@ -99,7 +104,7 @@ export const receiptLines = sqliteTable(
  * A line with no rows is not allocated, and it is fully allocated when its rows add up to 100.
  * A null participant is the owner. Deleting a line or a participant removes these
  */
-export const receiptAllocations = sqliteTable(
+export const receiptAllocations = pgTable(
     "receipt_allocations",
     {
         id: text("id")

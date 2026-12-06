@@ -1,9 +1,8 @@
 import { and, eq, gt } from "drizzle-orm";
-import { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import { CookieOptions, RequestHandler } from "express";
 import { hashToken } from "../core/token";
-import * as schema from "../core/models";
-import { sessions, users } from "./models";
+import { Database } from "../core/database";
+import { sessions } from "./models";
 
 declare global {
     // eslint-disable-next-line @typescript-eslint/no-namespace
@@ -44,26 +43,21 @@ export function readCookie(
     return undefined;
 }
 
-// Answers 401 when the session is missing, expired or has no user, otherwise sets req.userId
-export function createRequireSession(
-    db: BetterSQLite3Database<typeof schema>
-): RequestHandler {
-    return (req, res, next) => {
+// Answers 401 when the session is missing or expired, otherwise sets req.userId
+export function createRequireSession(db: Database): RequestHandler {
+    return async (req, res, next) => {
         const token = readCookie(req.headers.cookie, SESSION_COOKIE);
-        const session = token
-            ? db
+        const [session] = token
+            ? await db
                   .select({ userId: sessions.userId })
                   .from(sessions)
-                  // A session can outlive its user if the user was deleted without foreign keys on
-                  .innerJoin(users, eq(users.id, sessions.userId))
                   .where(
                       and(
                           eq(sessions.tokenHash, hashToken(token)),
                           gt(sessions.expiresAt, new Date())
                       )
                   )
-                  .get()
-            : undefined;
+            : [];
 
         if (!session) {
             // Not cleared, a late response would wipe out the cookie sign-in just set

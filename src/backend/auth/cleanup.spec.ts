@@ -8,79 +8,78 @@ const HOUR = 60 * MINUTE;
 let database: AppDatabase;
 let userId: string;
 
-beforeEach(() => {
-    vi.useFakeTimers({ now: new Date("2026-11-10T12:00:00Z") });
-    database = openDatabase(":memory:");
-    [{ id: userId }] = database.db
+beforeEach(async () => {
+    // Only the clock and the interval are faked, the database needs the other timers
+    vi.useFakeTimers({
+        now: new Date("2026-11-10T12:00:00Z"),
+        toFake: ["Date", "setInterval", "clearInterval"]
+    });
+    database = await openDatabase(":memory:");
+    [{ id: userId }] = await database.db
         .insert(users)
         .values({ username: "alice", email: "alice@test.dev", password: "x" })
-        .returning({ id: users.id })
-        .all();
+        .returning({ id: users.id });
 });
 
-afterEach(() => {
+afterEach(async () => {
     vi.restoreAllMocks();
     vi.useRealTimers();
-    if (database.sqlite.open) {
-        database.sqlite.close();
-    }
+    await database.close();
 });
 
 // Adds a session and a reset link that both expire this many minutes from now
-function addRows(minutes: number): void {
+async function addRows(minutes: number): Promise<void> {
     const expiresAt = new Date(Date.now() + minutes * MINUTE);
-    database.db
+    await database.db
         .insert(sessions)
-        .values({ tokenHash: `session ${minutes}`, userId, expiresAt })
-        .run();
-    database.db
+        .values({ tokenHash: `session ${minutes}`, userId, expiresAt });
+    await database.db
         .insert(passwordResets)
-        .values({ tokenHash: `reset ${minutes}`, userId, expiresAt })
-        .run();
+        .values({ tokenHash: `reset ${minutes}`, userId, expiresAt });
 }
 
-function remaining(): string[] {
+async function remaining(): Promise<string[]> {
     const rows = [
-        ...database.db
+        ...(await database.db
             .select({ tokenHash: sessions.tokenHash })
-            .from(sessions)
-            .all(),
-        ...database.db
+            .from(sessions)),
+        ...(await database.db
             .select({ tokenHash: passwordResets.tokenHash })
-            .from(passwordResets)
-            .all()
+            .from(passwordResets))
     ];
     return rows.map((row) => row.tokenHash).sort();
 }
 
 describe("scheduleCleanup", () => {
-    it("deletes only expired sessions and reset links", () => {
-        addRows(-1);
-        addRows(30);
+    it("deletes only expired sessions and reset links", async () => {
+        await addRows(-1);
+        await addRows(30);
 
-        scheduleCleanup(database.db);
+        await scheduleCleanup(database.db);
 
-        expect(remaining()).toEqual(["reset 30", "session 30"]);
+        expect(await remaining()).toEqual(["reset 30", "session 30"]);
     });
 
-    it("deletes rows that expired since the last run every hour", () => {
-        addRows(30);
-        addRows(90);
-        scheduleCleanup(database.db);
+    it("deletes rows that expired since the last run every hour", async () => {
+        await addRows(30);
+        await addRows(90);
+        await scheduleCleanup(database.db);
 
-        vi.advanceTimersByTime(HOUR);
+        await vi.advanceTimersByTimeAsync(HOUR);
 
-        expect(remaining()).toEqual(["reset 90", "session 90"]);
+        await vi.waitFor(async () =>
+            expect(await remaining()).toEqual(["reset 90", "session 90"])
+        );
     });
 
-    it("warns instead of throwing when the database fails", () => {
+    it("warns instead of throwing when the database fails", async () => {
         const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-        database.sqlite.close();
+        await database.close();
 
-        expect(() => scheduleCleanup(database.db)).not.toThrow();
-        expect(() => vi.advanceTimersByTime(HOUR)).not.toThrow();
+        await expect(scheduleCleanup(database.db)).resolves.toBeUndefined();
+        await vi.advanceTimersByTimeAsync(HOUR);
 
-        expect(warn).toHaveBeenCalledTimes(2);
+        await vi.waitFor(() => expect(warn).toHaveBeenCalledTimes(2));
         expect(warn).toHaveBeenCalledWith(expect.stringContaining("[clean]"));
     });
 });

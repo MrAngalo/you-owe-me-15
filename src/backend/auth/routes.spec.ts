@@ -1,11 +1,10 @@
 import bcrypt from "bcryptjs";
-import { eq } from "drizzle-orm";
 import express from "express";
 import { Server } from "http";
 import { AddressInfo } from "net";
 import { createToken, hashToken } from "../core/token";
 import { AppDatabase, openDatabase } from "../core/database";
-import { passwordResets, sessions, users } from "./models";
+import { passwordResets, users } from "./models";
 import { Mailer } from "../core/mailer";
 import { createAuthRouter } from "./routes";
 
@@ -17,7 +16,7 @@ let server: Server;
 let baseUrl: string;
 
 beforeEach(async () => {
-    database = openDatabase(":memory:");
+    database = await openDatabase(":memory:");
 
     // Email stays off, tests that need it turn it on with a fake transporter
     mailer = { enabled: false } as Mailer;
@@ -40,7 +39,7 @@ afterEach(async () => {
     // Fetch keeps connections open, which would make close wait for them
     server.closeAllConnections();
     await new Promise((resolve) => server.close(resolve));
-    database.sqlite.close();
+    await database.close();
 });
 
 function post(path: string, body: object, cookie?: string): Promise<Response> {
@@ -78,33 +77,36 @@ async function signIn(
 }
 
 // Cost 4 keeps tests fast, sign-in reads the cost from the hash
-function addUser(username: string, email: string, password: string): string {
-    const [user] = database.db
+async function addUser(
+    username: string,
+    email: string,
+    password: string
+): Promise<string> {
+    const [user] = await database.db
         .insert(users)
         .values({ username, email, password: bcrypt.hashSync(password, 4) })
-        .returning({ id: users.id })
-        .all();
+        .returning({ id: users.id });
     return user.id;
 }
 
 // Returns the raw token, as it would appear in the reset link
-function addReset(userId: string, { expired = false } = {}): string {
+async function addReset(
+    userId: string,
+    { expired = false } = {}
+): Promise<string> {
     const token = createToken();
     const offset = expired ? -60_000 : 30 * 60_000;
-    database.db
-        .insert(passwordResets)
-        .values({
-            tokenHash: hashToken(token),
-            userId,
-            expiresAt: new Date(Date.now() + offset)
-        })
-        .run();
+    await database.db.insert(passwordResets).values({
+        tokenHash: hashToken(token),
+        userId,
+        expiresAt: new Date(Date.now() + offset)
+    });
     return token;
 }
 
 describe("sign-in", () => {
     it("revokes only the session this browser sent", async () => {
-        addUser("alice", "alice@test.dev", "Password123");
+        await addUser("alice", "alice@test.dev", "Password123");
 
         const first = await signIn("alice@test.dev", "Password123");
         const otherDevice = await signIn("alice@test.dev", "Password123");
@@ -116,8 +118,8 @@ describe("sign-in", () => {
     });
 
     it("revokes the previous session even when it belongs to another user", async () => {
-        addUser("alice", "alice@test.dev", "Password123");
-        addUser("bob", "bob@test.dev", "Password123");
+        await addUser("alice", "alice@test.dev", "Password123");
+        await addUser("bob", "bob@test.dev", "Password123");
 
         const alice = await signIn("alice@test.dev", "Password123");
         const bob = await signIn("bob@test.dev", "Password123", alice);
@@ -129,24 +131,10 @@ describe("sign-in", () => {
     });
 });
 
-describe("requireSession", () => {
-    it("rejects a session whose user was deleted with foreign keys off", async () => {
-        const userId = addUser("alice", "alice@test.dev", "Password123");
-        const cookie = await signIn("alice@test.dev", "Password123");
-
-        database.sqlite.pragma("foreign_keys = OFF");
-        database.db.delete(users).where(eq(users.id, userId)).run();
-        database.sqlite.pragma("foreign_keys = ON");
-
-        expect(database.db.select().from(sessions).all()).toHaveLength(1);
-        expect((await me(cookie)).status).toBe(401);
-    });
-});
-
 describe("reset-password", () => {
     it("reports a dead link before password rules", async () => {
-        const userId = addUser("alice", "alice@test.dev", "Password123");
-        const token = addReset(userId, { expired: true });
+        const userId = await addUser("alice", "alice@test.dev", "Password123");
+        const token = await addReset(userId, { expired: true });
 
         const res = await post("/reset-password", { token, password: "short" });
 
@@ -167,8 +155,8 @@ describe("reset-password", () => {
     });
 
     it("lets only one of two resets with the same link through", async () => {
-        const userId = addUser("alice", "alice@test.dev", "Password123");
-        const token = addReset(userId);
+        const userId = await addUser("alice", "alice@test.dev", "Password123");
+        const token = await addReset(userId);
 
         /*
          * Each request waits in the hash until both have arrived, so both pass
@@ -211,13 +199,13 @@ describe("reset-password", () => {
         });
         expect(signInWinner.status).toBe(204);
         expect(signInLoser.status).toBe(401);
-        expect(database.db.select().from(passwordResets).all()).toHaveLength(0);
+        expect(await database.db.select().from(passwordResets)).toHaveLength(0);
     });
 });
 
 describe("register", () => {
     it("treats usernames that differ only by case as taken", async () => {
-        addUser("Alice_1", "alice@test.dev", "Password123");
+        await addUser("Alice_1", "alice@test.dev", "Password123");
 
         const res = await post("/register", {
             username: "alice_1",
@@ -228,16 +216,38 @@ describe("register", () => {
         expect(res.status).toBe(409);
     });
 
-    it("does not treat an underscore as a wildcard", async () => {
-        addUser("ab_cd", "alice@test.dev", "Password123");
+    it("answers 204 for a taken email without creating an account", async () => {
+        await addUser("alice", "alice@test.dev", "Password123");
 
         const res = await post("/register", {
-            username: "abXcd",
-            email: "other@test.dev",
+            username: "other",
+            email: "alice@test.dev",
             password: "Password123"
         });
 
         expect(res.status).toBe(204);
+        const names = (await database.db.select().from(users)).map(
+            (user) => user.username
+        );
+        expect(names).toEqual(["alice"]);
+    });
+
+    it("lets only one of two registrations of the same username through", async () => {
+        const [first, second] = await Promise.all([
+            post("/register", {
+                username: "alice",
+                email: "one@test.dev",
+                password: "Password123"
+            }),
+            post("/register", {
+                username: "Alice",
+                email: "two@test.dev",
+                password: "Password123"
+            })
+        ]);
+
+        expect([first.status, second.status].sort()).toEqual([204, 409]);
+        expect(await database.db.select().from(users)).toHaveLength(1);
     });
 });
 
@@ -247,9 +257,9 @@ describe("forgot-password", () => {
         const send = vi.fn().mockResolvedValue(undefined);
         mailer.enabled = true;
         mailer.send = send;
-        const userId = addUser("alice", "alice@test.dev", "Password123");
+        const userId = await addUser("alice", "alice@test.dev", "Password123");
         for (let i = 0; i < 3; i++) {
-            addReset(userId);
+            await addReset(userId);
         }
 
         const res = await post("/forgot-password", { email: "alice@test.dev" });
@@ -260,11 +270,11 @@ describe("forgot-password", () => {
         const link = send.mock.calls[0][0].text as string;
         const sent = link.match(/token=([\w-]+)/)![1];
 
-        const kept = database.db
-            .select({ tokenHash: passwordResets.tokenHash })
-            .from(passwordResets)
-            .all()
-            .map((row) => row.tokenHash);
+        const kept = (
+            await database.db
+                .select({ tokenHash: passwordResets.tokenHash })
+                .from(passwordResets)
+        ).map((row) => row.tokenHash);
         expect(kept).toHaveLength(3);
         expect(kept).toContain(hashToken(sent));
     });

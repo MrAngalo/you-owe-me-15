@@ -1,30 +1,45 @@
 import { randomUUID } from "crypto";
-import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { sql } from "drizzle-orm";
+import {
+    boolean,
+    index,
+    pgTable,
+    text,
+    timestamp,
+    uniqueIndex
+} from "drizzle-orm/pg-core";
 
-export const users = sqliteTable("users", {
-    id: text("id")
-        .primaryKey()
-        .$defaultFn(() => randomUUID()),
-    username: text("username").notNull().unique(),
-    email: text("email").notNull().unique(),
-    // Uses bcrypt to store passwords
-    password: text("password").notNull(),
-    superuser: integer("superuser", { mode: "boolean" })
-        .notNull()
-        .default(false)
-});
+export const users = pgTable(
+    "users",
+    {
+        id: text("id")
+            .primaryKey()
+            .$defaultFn(() => randomUUID()),
+        username: text("username").notNull(),
+        email: text("email").notNull().unique(),
+        // Uses bcrypt to store passwords
+        password: text("password").notNull(),
+        superuser: boolean("superuser").notNull().default(false)
+    },
+    // Usernames are unique without regard to case, so "Ann" and "ann" cannot both exist
+    (table) => [
+        uniqueIndex("users_username_lower_idx").on(
+            sql`lower(${table.username})`
+        )
+    ]
+);
 
-export const sessions = sqliteTable(
+export const sessions = pgTable(
     "sessions",
     {
         tokenHash: text("token_hash").primaryKey(),
         userId: text("user_id")
             .notNull()
             .references(() => users.id, { onDelete: "cascade" }),
-        createdAt: integer("created_at", { mode: "timestamp" })
+        createdAt: timestamp("created_at", { withTimezone: true })
             .notNull()
             .$defaultFn(() => new Date()),
-        expiresAt: integer("expires_at", { mode: "timestamp" }).notNull()
+        expiresAt: timestamp("expires_at", { withTimezone: true }).notNull()
     },
     // Sessions are deleted by user and by expiry, these avoid scanning the whole table
     (table) => [
@@ -34,17 +49,17 @@ export const sessions = sqliteTable(
 );
 
 // Tokens from reset password emails. Only the hash is stored, the raw token is in the link
-export const passwordResets = sqliteTable(
+export const passwordResets = pgTable(
     "password_resets",
     {
         tokenHash: text("token_hash").primaryKey(),
         userId: text("user_id")
             .notNull()
             .references(() => users.id, { onDelete: "cascade" }),
-        createdAt: integer("created_at", { mode: "timestamp" })
+        createdAt: timestamp("created_at", { withTimezone: true })
             .notNull()
             .$defaultFn(() => new Date()),
-        expiresAt: integer("expires_at", { mode: "timestamp" }).notNull()
+        expiresAt: timestamp("expires_at", { withTimezone: true }).notNull()
     },
     // Resets are deleted by user and by expiry, these avoid scanning the whole table
     (table) => [

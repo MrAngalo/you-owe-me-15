@@ -67,13 +67,19 @@ npm start
 
 ## Database
 
+The app uses PostgreSQL, through [Drizzle ORM](https://orm.drizzle.team). The server applies pending migrations from `drizzle/` every time it starts.
+
+Set `DATABASE_URL` in `.env` to connect to a Postgres server, for example `postgres://user:password@localhost:5432/app`.
+
+When `DATABASE_URL` is empty, the server runs a local Postgres in `data/pgdata` through [PGlite](https://pglite.dev), so nothing has to be installed. It is meant for development, and only one process can open it at a time: stop the server before running `npm run script:createsuperuser`. Tests use an in-memory PGlite database.
+
 After editing any `src/backend/*/models.ts`:
 
 ```sh
 npm run db:generate
 ```
 
-Apply migrations manually:
+Apply migrations manually, to the database `DATABASE_URL` points to, or to the local one when it is empty:
 
 ```sh
 npm run db:migrate
