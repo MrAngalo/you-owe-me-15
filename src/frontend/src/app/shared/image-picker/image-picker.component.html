@@ -1,4 +1,4 @@
-<span class="tag">Optional</span>
+<span class="tag">Required</span>
 <h2 class="card-title mt-1">Reference image</h2>
 <input
     #input
@@ -40,3 +40,5 @@
 @if (problem(); as message) {
     <p class="field-error mt-3">{{ message }}</p>
 }
+<!-- What the page shows when the picker has no image to save -->
+<ng-content />

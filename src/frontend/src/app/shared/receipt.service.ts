@@ -78,13 +78,6 @@ export class ReceiptService {
         return this.http.get<ReceiptDetail>(`/api/receipts/${id}`);
     }
 
-    // The photo kept with a receipt. Fails with a 404 when it has none
-    image(id: string): Observable<Blob> {
-        return this.http.get(`/api/receipts/${id}/image`, {
-            responseType: 'blob'
-        });
-    }
-
     // Reads the receipt in the image. Fails with a 422 when no items could be read, and a 502 when scanning is down
     scan(image: Blob): Observable<ScannedReceipt> {
         return this.http.post<ScannedReceipt>('/api/receipts/scan', image, {
@@ -110,20 +103,16 @@ export class ReceiptService {
     }
 
     /*
-     * Replaces what a receipt holds, in the same form as create. The photo sent takes the place of
-     * the old one, and none sent removes it. Fails with a 404 when there is no receipt with that
-     * id, and a 400 when the server does not accept the receipt or the photo
+     * Replaces what a receipt holds, in the same form as create but without a photo, the photo is
+     * set when the receipt is created and stays with it. Fails with a 404 when there is no
+     * receipt with that id, and a 400 when the server does not accept the receipt
      */
     update(
         id: string,
-        receipt: CreateReceiptRequest,
-        image: Blob | null
+        receipt: CreateReceiptRequest
     ): Observable<{ id: string }> {
         const form = new FormData();
         form.append('receipt', JSON.stringify(receipt));
-        if (image) {
-            form.append('image', image, 'receipt.jpg');
-        }
         return this.http.put<{ id: string }>(`/api/receipts/${id}`, form);
     }
 

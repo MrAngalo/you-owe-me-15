@@ -2,13 +2,12 @@ import {
     Component,
     ElementRef,
     OnDestroy,
-    effect,
-    input,
+    forwardRef,
     output,
     signal,
-    untracked,
     viewChild
 } from '@angular/core';
+import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { imageSize } from 'image-size';
 import { IconComponent } from '../icon/icon.component';
 
@@ -19,9 +18,16 @@ const MAX_PIXELS = 50_000_000;
 @Component({
     selector: 'app-image-picker',
     imports: [IconComponent],
-    templateUrl: './image-picker.component.html'
+    templateUrl: './image-picker.component.html',
+    providers: [
+        {
+            provide: NG_VALUE_ACCESSOR,
+            useExisting: forwardRef(() => ImagePickerComponent),
+            multi: true
+        }
+    ]
 })
-export class ImagePickerComponent implements OnDestroy {
+export class ImagePickerComponent implements OnDestroy, ControlValueAccessor {
     private readonly input =
         viewChild.required<ElementRef<HTMLInputElement>>('input');
 
@@ -34,16 +40,28 @@ export class ImagePickerComponent implements OnDestroy {
     // Counts the picks, so a slow decode that finishes after a newer pick is dropped
     private latestPick = 0;
 
-    // An image the page already has, such as the photo kept with a receipt. It is shown like a picked file
-    readonly initial = input<Blob | null>(null);
+    /*
+     * The form control holds the picked image, or null once it is removed. The picker owns the
+     * bitmap and closes it when it is removed, replaced or the picker goes away
+     */
+    private onChange: (image: ImageBitmap | null) => void = () => undefined;
 
-    constructor() {
-        effect(() => {
-            const blob = this.initial();
-            if (blob) {
-                untracked(() => this.use(blob));
-            }
-        });
+    registerOnChange(fn: (image: ImageBitmap | null) => void): void {
+        this.onChange = fn;
+    }
+
+    registerOnTouched(): void {
+        // Errors only show after the first save, so nothing reads when it was touched
+    }
+
+    /*
+     * Only the picker sets an image. A reset that keeps the image it holds changes nothing, and one
+     * that drops it empties the picker
+     */
+    writeValue(image: ImageBitmap | null): void {
+        if (!image && this.bitmap()) {
+            this.reset();
+        }
     }
 
     ngOnDestroy(): void {
@@ -53,9 +71,6 @@ export class ImagePickerComponent implements OnDestroy {
         this.bitmap()?.close();
         this.revokePreview();
     }
-
-    // The picked image, or null once it is removed. The picker closes the bitmap when it is removed
-    readonly imageChange = output<ImageBitmap | null>();
 
     protected browse(): void {
         this.input().nativeElement.click();
@@ -143,10 +158,15 @@ export class ImagePickerComponent implements OnDestroy {
         this.revokePreview();
         this.previewUrl.set(URL.createObjectURL(file));
         this.bitmap.set(bitmap);
-        this.imageChange.emit(bitmap);
+        this.onChange(bitmap);
     }
 
     protected clear(): void {
+        this.reset();
+        this.onChange(null);
+    }
+
+    private reset(): void {
         // A decode still running must not bring the removed image back
         this.latestPick++;
         this.loadingChange.emit(false);
@@ -154,7 +174,6 @@ export class ImagePickerComponent implements OnDestroy {
         this.bitmap.set(null);
         this.revokePreview();
         this.previewUrl.set(null);
-        this.imageChange.emit(null);
         this.problem.set(null);
         // Lets the same file be picked again
         this.input().nativeElement.value = '';
