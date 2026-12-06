@@ -65,8 +65,11 @@ export interface SavedReceipt {
 
 // What the owner has split a receipt into, as the split page holds it
 export interface Split {
-    // The other people, the owner is not listed. A new person is sent with an id of the page's own
-    people: { id?: string; name: string }[];
+    /*
+     * The other people, the owner is not listed. A new person is sent with an id of the page's own.
+     * Whether a person is paid is read with the split and saved on its own, a split save leaves it
+     */
+    people: { id?: string; name: string; paid?: boolean }[];
     /*
      * What one person pays of one line. A line is named by its id, a person by the id they were
      * sent with, null for the owner. 100 is the whole line, a line with no rows is not allocated
@@ -76,6 +79,18 @@ export interface Split {
         personId: string | null;
         percent: number;
     }[];
+}
+
+// One line of a receipt as it was when its split was read, an item or an adjustment
+export interface SplitLine {
+    id: string;
+    name: string;
+    amountCents: number;
+}
+
+// A split with the lines of the receipt it was read against, items first and then adjustments
+export interface SplitDetail extends Split {
+    lines: SplitLine[];
 }
 
 // What reading a photo of a receipt gives the form to fill in. Money is in integer cents
@@ -144,8 +159,8 @@ export class ReceiptService {
     }
 
     // The split of a receipt the user created. Fails with a 404 when there is none with that id
-    getSplit(id: string): Observable<Split> {
-        return this.http.get<Split>(`/api/receipts/${id}/split`);
+    getSplit(id: string): Observable<SplitDetail> {
+        return this.http.get<SplitDetail>(`/api/receipts/${id}/split`);
     }
 
     /*
@@ -162,6 +177,17 @@ export class ReceiptService {
             `/api/receipts/${id}/split`,
             split
         );
+    }
+
+    /*
+     * Replaces who is paid on a receipt. The ids are the people who are paid, everyone else on the
+     * receipt is not. The split stays as it is. Fails with a 404 when there is no receipt with that
+     * id, and a 400 when the server does not accept the list
+     */
+    savePaid(id: string, paid: string[]): Observable<{ id: string }> {
+        return this.http.put<{ id: string }>(`/api/receipts/${id}/paid`, {
+            paid
+        });
     }
 
     // Deletes a receipt with its photo. Fails with a 404 when there is no receipt with that id

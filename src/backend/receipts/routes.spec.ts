@@ -730,6 +730,24 @@ describe("split", () => {
         return fetch(`${baseUrl}/${id}/split`, { headers: { cookie } });
     }
 
+    function putPaid(cookie: string, id: string, payload: unknown) {
+        return fetch(`${baseUrl}/${id}/paid`, {
+            method: "PUT",
+            headers: { cookie, "content-type": "application/json" },
+            body: JSON.stringify(payload)
+        });
+    }
+
+    // Who is paid on a receipt, in the order the people were added
+    async function paidOf(receiptId: string) {
+        const rows = await database.db
+            .select({ paid: receiptParticipants.paid })
+            .from(receiptParticipants)
+            .where(eq(receiptParticipants.receiptId, receiptId))
+            .orderBy(asc(receiptParticipants.position));
+        return rows.map((row) => row.paid);
+    }
+
     async function readStatus(id: string) {
         const [receipt] = await database.db
             .select({ status: receipts.status })
@@ -741,7 +759,7 @@ describe("split", () => {
     it("saves the people and shares and reads them back, the owner as a null person", async () => {
         const { cookie } = await addSignedInUser("alice");
         const id = await createWithPhoto(cookie);
-        const [first, , , last] = await lineIds(id);
+        const [first, second, third, last] = await lineIds(id);
 
         // The new people are named by ids of the page's own
         const res = await putSplit(cookie, id, {
@@ -760,13 +778,20 @@ describe("split", () => {
         const { people } = (await res.json()) as { people: string[] };
         expect(await (await getSplit(cookie, id)).json()).toEqual({
             people: [
-                { id: people[0], name: "Sam" },
-                { id: people[1], name: "Kim" }
+                { id: people[0], name: "Sam", paid: false },
+                { id: people[1], name: "Kim", paid: false }
             ],
             allocations: [
                 { lineId: first, personId: null, percent: 33 },
                 { lineId: first, personId: people[1], percent: 67 },
                 { lineId: last, personId: people[0], percent: 1 }
+            ],
+            // Items first, then the adjustments
+            lines: [
+                { id: first, name: "Coffee", amountCents: 325 },
+                { id: second, name: "Bagel", amountCents: 275 },
+                { id: third, name: "Tax", amountCents: 48 },
+                { id: last, name: "Discount", amountCents: -100 }
             ]
         });
     });
@@ -830,6 +855,56 @@ describe("split", () => {
         ).toEqual([{ personId: null }, { personId: after[1] }]);
     });
 
+    it("saves who is paid, replacing the last list, for this receipt only", async () => {
+        const { cookie } = await addSignedInUser("alice");
+        const id = await createWithPhoto(cookie);
+        const other = await createWithPhoto(cookie);
+        const people = [sam, { id: "kim", name: "Kim" }];
+        const here = (await (
+            await putSplit(cookie, id, { people, allocations: [] })
+        ).json()) as { people: string[] };
+        const there = (await (
+            await putSplit(cookie, other, { people: [sam], allocations: [] })
+        ).json()) as { people: string[] };
+
+        // An id of the other receipt and one that does not exist are ignored
+        const first = await putPaid(cookie, id, {
+            paid: [here.people[0], there.people[0], "nobody"]
+        });
+
+        expect(first.status).toBe(200);
+        expect(await paidOf(id)).toEqual([true, false]);
+        expect(await paidOf(other)).toEqual([false]);
+
+        await putPaid(cookie, id, { paid: [here.people[1]] });
+
+        expect(await paidOf(id)).toEqual([false, true]);
+        const read = (await (await getSplit(cookie, id)).json()) as {
+            people: { paid: boolean }[];
+        };
+        expect(read.people.map((person) => person.paid)).toEqual([false, true]);
+    });
+
+    it("keeps who is paid when the split is saved again", async () => {
+        const { cookie } = await addSignedInUser("alice");
+        const id = await createWithPhoto(cookie);
+        const saved = (await (
+            await putSplit(cookie, id, {
+                people: [sam, { id: "kim", name: "Kim" }],
+                allocations: []
+            })
+        ).json()) as { people: string[] };
+        await putPaid(cookie, id, { paid: [saved.people[0]] });
+
+        // Sam comes back with their id, Kim is left out and Lee is new
+        await putSplit(cookie, id, {
+            people: [{ id: saved.people[0], name: "Samuel" }, { name: "Lee" }],
+            allocations: []
+        });
+
+        expect(await paidOf(id)).toEqual([true, false]);
+    });
+
     it.each([
         [
             "a name twice, in any case",
@@ -882,6 +957,7 @@ describe("split", () => {
 
         expect((await getSplit(bob.cookie, id)).status).toBe(404);
         expect((await putSplit(bob.cookie, id, empty)).status).toBe(404);
+        expect((await putPaid(bob.cookie, id, { paid: [] })).status).toBe(404);
     });
 });
 

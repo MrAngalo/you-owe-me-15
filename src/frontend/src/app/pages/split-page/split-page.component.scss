@@ -57,10 +57,6 @@
         @apply col-span-full mt-1 grid min-w-0 cursor-auto gap-3 border-t border-teal/12 pt-4 dark:border-frost/10;
     }
 
-    .avatar {
-        @apply inline-flex size-9 shrink-0 items-center justify-center rounded-full text-sm font-black;
-    }
-
     .person-label {
         @apply flex min-w-0 items-center gap-2.5 font-extrabold;
     }

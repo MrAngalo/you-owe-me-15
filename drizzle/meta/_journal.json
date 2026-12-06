@@ -8,6 +8,13 @@
       "when": 1796545985880,
       "tag": "0000_init",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796553209594,
+      "tag": "0001_add_participant_paid",
+      "breakpoints": true
     }
   ]
 }

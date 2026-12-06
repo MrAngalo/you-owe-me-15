@@ -25,12 +25,16 @@ import {
     STATUS_LABELS,
     Split
 } from '../../shared/receipt.service';
+import {
+    FRIEND_COLORS,
+    OWNER_COLOR,
+    WHOLE_LINE,
+    linesOf,
+    sharesOf
+} from '../../shared/split-math';
 
 // The people besides the owner
 const MAX_FRIENDS = 10;
-
-// What a person pays of a line, in whole percents. This much is the whole line
-const WHOLE_LINE = 100;
 
 interface Person {
     // Only for this page, the saved id is apart as a new person has none yet
@@ -45,7 +49,7 @@ interface Person {
 const OWNER: Person = {
     id: 0,
     name: 'You',
-    color: 'bg-green text-white dark:bg-leaf dark:text-midnight',
+    color: OWNER_COLOR,
     savedId: null
 };
 
@@ -60,37 +64,6 @@ function formatPercent(percent: number): string {
     return `${percent}%`;
 }
 
-/*
- * What each person pays of a line, in cents. A fully allocated line is shared out to the cent,
- * the people with the largest remainders pay the extra cents. A discount is shared the same way
- */
-function payments(cents: number, shares: Allocation[]): Map<number, number> {
-    const sign = Math.sign(cents);
-    const amount = Math.abs(cents);
-    const parts = shares.map((share) => ({
-        personId: share.personId,
-        cents: Math.floor((amount * share.percent) / WHOLE_LINE),
-        remainder: (amount * share.percent) % WHOLE_LINE
-    }));
-    const full =
-        shares.reduce((sum, share) => sum + share.percent, 0) === WHOLE_LINE;
-    if (full) {
-        let extra = amount - parts.reduce((sum, part) => sum + part.cents, 0);
-        for (const part of [...parts].sort(
-            (a, b) => b.remainder - a.remainder
-        )) {
-            if (extra-- > 0) {
-                part.cents++;
-            }
-        }
-    } else {
-        for (const part of parts) {
-            part.cents += part.remainder * 2 >= WHOLE_LINE ? 1 : 0;
-        }
-    }
-    return new Map(parts.map((part) => [part.personId, part.cents * sign]));
-}
-
 @Component({
     selector: 'app-split-page',
     imports: [CurrencyPipe, RouterLink, IconComponent, PageHeaderComponent],
@@ -102,12 +75,7 @@ export class SplitPageComponent {
     private readonly nameInput =
         viewChild<ElementRef<HTMLInputElement>>('friendName');
     private nextPersonId = 1;
-    private readonly colors = [
-        'bg-ocean text-white dark:bg-gold dark:text-midnight',
-        'bg-lime text-teal dark:bg-leaf dark:text-midnight',
-        'bg-red text-white dark:bg-coral dark:text-midnight',
-        'bg-teal text-white dark:bg-frost dark:text-midnight'
-    ];
+    private readonly colors = FRIEND_COLORS;
 
     private readonly receipts = inject(ReceiptService);
     private readonly router = inject(Router);
@@ -134,27 +102,10 @@ export class SplitPageComponent {
     // What the page held when it was loaded or last saved, to tell if anything changed since
     private readonly savedState = signal('');
 
-    /*
-     * Items first, then the adjustments, each as one line to allocate. Lines have no quantity
-     * in the database
-     */
+    // Items first, then the adjustments, each as one line to allocate
     protected readonly items = computed(() => {
         const receipt = this.receipt();
-        if (!receipt) {
-            return [];
-        }
-        return [
-            ...receipt.items.map((item) => ({
-                id: item.id,
-                name: item.description,
-                amountCents: item.priceCents
-            })),
-            ...receipt.adjustments.map((adjustment) => ({
-                id: adjustment.id,
-                name: adjustment.name,
-                amountCents: adjustment.amountCents
-            }))
-        ];
+        return receipt ? linesOf(receipt) : [];
     });
     protected readonly canAddFriend = computed(
         () => this.people().length - 1 < MAX_FRIENDS
@@ -200,21 +151,9 @@ export class SplitPageComponent {
         this.lines().some((line) => line.over)
     );
     // What each person pays in all, in cents
-    protected readonly personTotals = computed(() => {
-        const totals = new Map<number, number>();
-        for (const item of this.items()) {
-            const shares = this.allocations().filter(
-                (share) => share.lineId === item.id
-            );
-            for (const [personId, cents] of payments(
-                item.amountCents,
-                shares
-            )) {
-                totals.set(personId, (totals.get(personId) ?? 0) + cents);
-            }
-        }
-        return totals;
-    });
+    protected readonly personTotals = computed(
+        () => sharesOf(this.items(), this.allocations(), OWNER.id).totals
+    );
     protected readonly allocatedCents = computed(() =>
         [...this.personTotals().values()].reduce((sum, cents) => sum + cents, 0)
     );
@@ -251,7 +190,7 @@ export class SplitPageComponent {
                         ...split.people.map((person, index) => ({
                             id: index + 1,
                             name: person.name,
-                            color: this.colors[index % this.colors.length],
+                            color: this.friendColor(index),
                             savedId: person.id ?? null
                         }))
                     ]);
@@ -317,11 +256,16 @@ export class SplitPageComponent {
             {
                 id,
                 name: '',
-                color: this.colors[(id - 1) % this.colors.length],
+                color: this.friendColor(people.length - 1),
                 savedId: null
             }
         ]);
         this.editName(id);
+    }
+
+    // A friend's color comes from their place among the friends, as it does on the Summary page
+    private friendColor(index: number): string {
+        return this.colors[index % this.colors.length];
     }
 
     protected editName(id: number): void {
@@ -387,8 +331,15 @@ export class SplitPageComponent {
         ) {
             return;
         }
+        // The friends after the one removed move up, and take the colors they will have on reload
         this.people.update((people) =>
-            people.filter((person) => person.id !== id)
+            people
+                .filter((person) => person.id !== id)
+                .map((person, index) =>
+                    person.id === OWNER.id
+                        ? person
+                        : { ...person, color: this.friendColor(index - 1) }
+                )
         );
         this.allocations.update((shares) =>
             shares.filter((share) => share.personId !== id)

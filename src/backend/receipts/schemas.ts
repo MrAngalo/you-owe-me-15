@@ -161,3 +161,18 @@ export const splitBody = z
             perLine.set(lineId, total);
         }
     });
+
+/*
+ * PUT /:id/paid. The ids of the people who are paid. Everyone else on the receipt is not, and an
+ * id the receipt does not have is ignored
+ */
+export const paidBody = z.object({
+    paid: z
+        .array(z.string({ error: "Paid people are invalid" }), {
+            error: "Paid people are invalid"
+        })
+        .max(
+            MAX_PEOPLE,
+            `A receipt can have at most ${MAX_PEOPLE} other people`
+        )
+});

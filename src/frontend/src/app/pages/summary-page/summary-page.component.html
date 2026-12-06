@@ -1,0 +1,229 @@
+<div class="mx-auto grid max-w-6xl gap-8 px-6 py-10 md:py-14">
+    @if (receipt(); as receipt) {
+        <app-page-header
+            eyebrow="Receipts"
+            [title]="receipt.name + ' · ' + statusLabels[receipt.status]"
+            [subtitle]="
+                date() +
+                ' · ' +
+                friends().length +
+                (friends().length === 1 ? ' friend' : ' friends') +
+                ' · receipt total ' +
+                (totalCents() / 100 | currency)
+            "
+            [backLink]="'/receipts/' + receiptId + '/split'"
+            backLabel="Back to split"
+        >
+            <div actions class="flex flex-wrap items-center gap-3">
+                <button
+                    type="button"
+                    class="btn-primary gap-2"
+                    [disabled]="busy()"
+                    (click)="save()"
+                >
+                    @if (busy()) {
+                        Saving…
+                    } @else {
+                        <app-icon name="check" class="size-5" />
+                        Save
+                    }
+                </button>
+            </div>
+        </app-page-header>
+
+        <!-- The server did not save who is paid -->
+        @if (problem(); as message) {
+            <div class="banner bg-[#b7791f]/13 dark:bg-gold/12">
+                <app-icon
+                    name="alert"
+                    class="mt-px size-[22px] text-amber dark:text-gold"
+                />
+                <p>
+                    <b class="block">Something went wrong.</b>
+                    {{ message }}
+                </p>
+            </div>
+        }
+
+        <div class="grid items-stretch gap-6 md:grid-cols-2">
+            <section class="card grid content-center gap-1">
+                @if (debtors().length > 0) {
+                    <span class="tag">{{
+                        collected() ? "Collected" : "Still owed to you"
+                    }}</span>
+                    <strong class="score text-green dark:text-leaf">{{
+                        collected()
+                            ? "All collected"
+                            : (owedCents() / 100 | currency)
+                    }}</strong>
+                    <span class="muted"
+                        >of {{ friendsCents() / 100 | currency }} from
+                        friends</span
+                    >
+                } @else {
+                    <span class="tag">Owed to you</span>
+                    <strong class="score text-muted dark:text-frost/65"
+                        >Nobody yet</strong
+                    >
+                    <span class="muted">
+                        Allocate items to friends on the
+                        <a
+                            class="textlink"
+                            [routerLink]="['/receipts', receiptId, 'split']"
+                            >split page</a
+                        >.
+                    </span>
+                }
+            </section>
+            <section class="card grid content-center gap-1">
+                <span class="tag">Your share</span>
+                <strong class="score text-red dark:text-coral">{{
+                    ownerCents() / 100 | currency
+                }}</strong>
+                <span class="muted"
+                    >of {{ totalCents() / 100 | currency }} receipt total</span
+                >
+            </section>
+        </div>
+
+        @if (debtors().length > 0) {
+            <section class="card overflow-hidden p-0">
+                <ul>
+                    @for (friend of friends(); track friend.id) {
+                        <li
+                            class="owe-row"
+                            [class.is-paid]="isPaid(friend.id)"
+                            [class.is-zero]="friend.cents === 0"
+                            [class.is-open]="expandedFriend() === friend.id"
+                        >
+                            @if (friend.cents !== 0) {
+                                <label class="owe-switch">
+                                    <input
+                                        #paid
+                                        type="checkbox"
+                                        class="switch"
+                                        [checked]="isPaid(friend.id)"
+                                        (change)="
+                                            setPaid(friend.id, paid.checked)
+                                        "
+                                    />
+                                    <span class="sr-only"
+                                        >{{ friend.name }} paid</span
+                                    >
+                                </label>
+                            } @else {
+                                <span></span>
+                            }
+                            <span [class]="'avatar ' + friend.color">{{
+                                (
+                                    friend.name.trim().charAt(0) || "?"
+                                ).toUpperCase()
+                            }}</span>
+                            <!-- Covers the whole row, so the row opens by click and by keyboard -->
+                            <button
+                                type="button"
+                                class="owe-toggle"
+                                [disabled]="friend.cents === 0"
+                                (click)="toggleFriend(friend.id)"
+                            >
+                                <b class="block truncate text-[1.0625rem]">{{
+                                    friend.name
+                                }}</b>
+                                <small class="hint block">{{
+                                    friend.cents === 0
+                                        ? "Owes nothing"
+                                        : isPaid(friend.id)
+                                          ? "Paid"
+                                          : "Not paid"
+                                }}</small>
+                            </button>
+                            <strong class="owe-amount">{{
+                                friend.cents / 100 | currency
+                            }}</strong>
+                            @if (expandedFriend() === friend.id) {
+                                <ul class="owe-detail">
+                                    @for (
+                                        charge of chargesOf(friend.id);
+                                        track $index
+                                    ) {
+                                        <li class="owe-charge">
+                                            <span class="min-w-0 truncate">{{
+                                                charge.name
+                                            }}</span>
+                                            <span class="hint text-right"
+                                                >{{ charge.percent }}%</span
+                                            >
+                                            <span class="text-right">{{
+                                                charge.cents / 100 | currency
+                                            }}</span>
+                                        </li>
+                                    }
+                                </ul>
+                            }
+                        </li>
+                    }
+                </ul>
+            </section>
+        }
+
+        @if (unallocatedLines() === 0) {
+            <div class="banner bg-green/10 dark:bg-leaf/12">
+                <app-icon
+                    name="check"
+                    class="mt-px size-[22px] text-green dark:text-leaf"
+                />
+                <p>
+                    <b class="block">Everything is accounted for.</b>
+                    The shares add up to the receipt total.
+                </p>
+            </div>
+        } @else {
+            <div class="banner bg-[#b7791f]/13 dark:bg-gold/12">
+                <app-icon
+                    name="alert"
+                    class="mt-px size-[22px] text-amber dark:text-gold"
+                />
+                <p>
+                    <b class="block">
+                        {{ unallocatedLines() }}
+                        {{ unallocatedLines() === 1 ? "item is" : "items are" }}
+                        not fully allocated.
+                    </b>
+                    @if (unaccountedCents() !== 0) {
+                        {{ unaccountedCents() / 100 | currency }} is unaccounted
+                        for.
+                    }
+                    <a
+                        class="textlink"
+                        [routerLink]="['/receipts', receiptId, 'split']"
+                        >Back to the split</a
+                    >
+                </p>
+            </div>
+        }
+        <!-- Shot from both bottom corners when the last friend is marked as paid -->
+        @if (confetti().length > 0) {
+            <div class="confetti">
+                @for (bit of confetti(); track bit.id) {
+                    <span
+                        class="confetti-path"
+                        [class.is-right]="bit.right"
+                        [style.--across]="bit.across"
+                        [style.--rise]="bit.rise"
+                        [style.--spin]="bit.spin"
+                        [style.--delay]="bit.delay"
+                        [style.--duration]="bit.duration"
+                    >
+                        <span
+                            [class]="'confetti-bit ' + bit.color"
+                            [style.width.px]="bit.width"
+                            [style.height.px]="bit.height"
+                        ></span>
+                    </span>
+                }
+            </div>
+        }
+    } @else {
+        <p class="muted">Loading receipt…</p>
+    }
+</div>

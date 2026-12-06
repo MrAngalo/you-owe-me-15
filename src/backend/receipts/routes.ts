@@ -15,7 +15,7 @@ import {
     receiptParticipants,
     receipts
 } from "./models";
-import { receiptBody, splitBody } from "./schemas";
+import { paidBody, receiptBody, splitBody } from "./schemas";
 import { ReceiptScanner, ScanError } from "./scanner";
 
 /*
@@ -133,18 +133,20 @@ function readReceipt(req: Request, res: Response): ReceiptForm | null {
  * Locks the receipt of the owner until the transaction ends, so saves of one receipt run one after
  * the other. Postgres runs transactions side by side, and a save that reads what the receipt holds
  * to diff against it would otherwise miss what a save in between wrote. Answers false when the
- * owner has no such receipt
+ * owner has no such receipt. A read takes the "share" lock, which holds off saves but not other
+ * reads, so reads of one receipt do not queue behind each other
  */
 async function lockReceipt(
     tx: Database,
     receiptId: string,
-    ownerId: string
+    ownerId: string,
+    mode: "update" | "share" = "update"
 ): Promise<boolean> {
     const locked = await tx
         .select({ id: receipts.id })
         .from(receipts)
         .where(and(eq(receipts.id, receiptId), eq(receipts.ownerId, ownerId)))
-        .for("update");
+        .for(mode);
     return locked.length > 0;
 }
 
@@ -456,51 +458,59 @@ export function createReceiptsRouter(
     });
 
     /*
-     * What the owner has split a receipt into: the other people, and what each person pays of
-     * each line. A line and a person are named by their ids, a person is null for the owner, so the
-     * page can send the same shape back
+     * What the owner has split a receipt into: the other people with whether each is paid, and
+     * what each person pays of each line. A line and a person are named by their ids, a person is
+     * null for the owner, so the page can send the same shape back. The lines come with it, items
+     * first and then the adjustments, so a page that sums the split up has the lines the shares
+     * were read against. A save of the receipt is held off while this reads, so all of it is
+     * from the same moment
      */
     router.get("/:id/split", async (req, res) => {
-        const [receipt] = await db
-            .select({ id: receipts.id })
-            .from(receipts)
-            .where(
-                and(
-                    eq(receipts.id, req.params.id),
-                    eq(receipts.ownerId, req.userId!)
+        const split = await db.transaction(async (tx) => {
+            if (!(await lockReceipt(tx, req.params.id, req.userId!, "share"))) {
+                return null;
+            }
+            const lines = await tx
+                .select({
+                    id: receiptLines.id,
+                    name: receiptLines.description,
+                    amountCents: receiptLines.totalCents
+                })
+                .from(receiptLines)
+                .where(eq(receiptLines.receiptId, req.params.id))
+                .orderBy(
+                    asc(receiptLines.isAdjustment),
+                    asc(receiptLines.position)
+                );
+            const people = await tx
+                .select({
+                    id: receiptParticipants.id,
+                    name: receiptParticipants.name,
+                    paid: receiptParticipants.paid
+                })
+                .from(receiptParticipants)
+                .where(eq(receiptParticipants.receiptId, req.params.id))
+                .orderBy(asc(receiptParticipants.position));
+            const allocations = await tx
+                .select({
+                    lineId: receiptLines.id,
+                    personId: receiptAllocations.participantId,
+                    percent: receiptAllocations.percent
+                })
+                .from(receiptAllocations)
+                .innerJoin(
+                    receiptLines,
+                    eq(receiptLines.id, receiptAllocations.lineId)
                 )
-            );
-        if (!receipt) {
+                .where(eq(receiptLines.receiptId, req.params.id))
+                .orderBy(asc(receiptLines.position));
+            return { people, allocations, lines };
+        });
+        if (!split) {
             res.status(404).json({ error: "Not found" });
             return;
         }
-
-        const people = await db
-            .select({
-                id: receiptParticipants.id,
-                name: receiptParticipants.name
-            })
-            .from(receiptParticipants)
-            .where(eq(receiptParticipants.receiptId, receipt.id))
-            .orderBy(asc(receiptParticipants.position));
-        const rows = await db
-            .select({
-                lineId: receiptLines.id,
-                personId: receiptAllocations.participantId,
-                percent: receiptAllocations.percent
-            })
-            .from(receiptAllocations)
-            .innerJoin(
-                receiptLines,
-                eq(receiptLines.id, receiptAllocations.lineId)
-            )
-            .where(eq(receiptLines.receiptId, receipt.id))
-            .orderBy(asc(receiptLines.position));
-
-        res.json({
-            people,
-            allocations: rows
-        });
+        res.json(split);
     });
 
     /*
@@ -609,6 +619,52 @@ export function createReceiptsRouter(
             return;
         }
         res.json({ id: receiptId, people: ids });
+    });
+
+    /*
+     * Replaces who is paid on a receipt the signed-in user created, the latest save wins. The ids
+     * are the people who are paid, everyone else on the receipt is not. An id the receipt does not
+     * have is ignored. The split and the status of the receipt are left alone
+     */
+    router.put("/:id/paid", async (req: Request<{ id: string }>, res) => {
+        const body = paidBody.safeParse(req.body);
+        if (!body.success) {
+            res.status(400).json({ error: body.error.issues[0].message });
+            return;
+        }
+        const { paid } = body.data;
+        const receiptId = req.params.id;
+
+        const found = await db.transaction(async (tx) => {
+            if (!(await lockReceipt(tx, receiptId, req.userId!))) {
+                return false;
+            }
+            await tx
+                .update(receiptParticipants)
+                .set({ paid: false })
+                .where(eq(receiptParticipants.receiptId, receiptId));
+            if (paid.length > 0) {
+                await tx
+                    .update(receiptParticipants)
+                    .set({ paid: true })
+                    .where(
+                        and(
+                            eq(receiptParticipants.receiptId, receiptId),
+                            inArray(receiptParticipants.id, paid)
+                        )
+                    );
+            }
+            await tx
+                .update(receipts)
+                .set({ updatedAt: new Date() })
+                .where(eq(receipts.id, receiptId));
+            return true;
+        });
+        if (!found) {
+            res.status(404).json({ error: "Not found" });
+            return;
+        }
+        res.json({ id: receiptId });
     });
 
     /*

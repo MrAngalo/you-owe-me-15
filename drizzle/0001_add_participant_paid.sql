@@ -1,0 +1,1 @@
+ALTER TABLE "receipt_participants" ADD COLUMN "paid" boolean DEFAULT false NOT NULL;

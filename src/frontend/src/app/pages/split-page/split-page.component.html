@@ -28,11 +28,13 @@
                         Save split
                     }
                 </button>
-                <!-- Reviewing a split is not built yet, so this button does nothing -->
-                <button type="button" class="btn-secondary">
+                <a
+                    [routerLink]="['/receipts', receiptId, 'summary']"
+                    class="btn-secondary"
+                >
                     <app-icon name="receipt" class="size-5" />
-                    Review split
-                </button>
+                    Summary
+                </a>
                 <a
                     [routerLink]="['/receipts', receiptId, 'edit']"
                     class="btn-secondary"

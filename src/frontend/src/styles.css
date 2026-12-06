@@ -148,4 +148,9 @@
             transition-colors duration-120 hover:bg-[#e1eedb]
             dark:bg-frost/8 dark:text-frost dark:hover:bg-frost/16;
     }
+
+    /* Round badge with a person's initial; the colors are set from the template */
+    .avatar {
+        @apply inline-flex size-9 shrink-0 items-center justify-center rounded-full text-sm font-black;
+    }
 }
