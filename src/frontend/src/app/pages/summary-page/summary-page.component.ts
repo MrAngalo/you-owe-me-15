@@ -30,6 +30,13 @@ interface Friend {
     cents: number;
 }
 
+// What a person pays of one line, with the percent of the line it is
+interface Charge {
+    name: string;
+    percent: number;
+    cents: number;
+}
+
 @Component({
     selector: 'app-summary-page',
     imports: [CurrencyPipe, RouterLink, IconComponent, PageHeaderComponent],
@@ -78,10 +85,7 @@ export class SummaryPageComponent {
      */
     private readonly shares = computed(() => {
         const totals = new Map<string | null, number>();
-        const charges = new Map<
-            string | null,
-            { name: string; cents: number }[]
-        >();
+        const charges = new Map<string | null, Charge[]>();
         for (const line of this.lines()) {
             const shares = this.split().allocations.filter(
                 (share) => share.lineId === line.id
@@ -94,7 +98,14 @@ export class SummaryPageComponent {
                 if (cents !== 0) {
                     charges.set(personId, [
                         ...(charges.get(personId) ?? []),
-                        { name: line.name, cents }
+                        {
+                            name: line.name,
+                            // Every person in the payments has a share of the line
+                            percent: shares.find(
+                                (share) => share.personId === personId
+                            )!.percent,
+                            cents
+                        }
                     ]);
                 }
             }
@@ -213,7 +224,7 @@ export class SummaryPageComponent {
         this.expandedFriend.update((current) => (current === id ? null : id));
     }
 
-    protected chargesOf(id: string): { name: string; cents: number }[] {
+    protected chargesOf(id: string): Charge[] {
         return this.shares().charges.get(id) ?? [];
     }
 

@@ -143,11 +143,14 @@
                                         charge of chargesOf(friend.id);
                                         track $index
                                     ) {
-                                        <li class="flex justify-between gap-3">
+                                        <li class="owe-charge">
                                             <span class="min-w-0 truncate">{{
                                                 charge.name
                                             }}</span>
-                                            <span>{{
+                                            <span class="hint text-right"
+                                                >{{ charge.percent }}%</span
+                                            >
+                                            <span class="text-right">{{
                                                 charge.cents / 100 | currency
                                             }}</span>
                                         </li>
