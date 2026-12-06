@@ -20,13 +20,13 @@ import {
     STATUS_LABELS,
     SplitDetail
 } from '../../shared/receipt.service';
-import { FRIEND_COLORS, WHOLE_LINE, payments } from '../../shared/split-math';
+import { Charge, FRIEND_COLORS, sharesOf } from '../../shared/split-math';
 
 interface Friend {
     id: string;
     name: string;
     color: string;
-    // What the friend pays in all, in cents. Below zero when the owner owes the friend
+    // What the friend pays in all, in cents
     cents: number;
 }
 
@@ -62,13 +62,6 @@ interface ConfettiBit {
 
 function between(least: number, most: number): number {
     return least + Math.random() * (most - least);
-}
-
-// What a person pays of one line, with the percent of the line it is
-interface Charge {
-    name: string;
-    percent: number;
-    cents: number;
 }
 
 @Component({
@@ -121,48 +114,10 @@ export class SummaryPageComponent {
         this.lines().reduce((sum, line) => sum + line.amountCents, 0)
     );
 
-    /*
-     * What each person pays in all, and which lines it comes from. A person is null for the owner.
-     * A line a person pays nothing of is not listed for them
-     */
-    private readonly shares = computed(() => {
-        const totals = new Map<string | null, number>();
-        const charges = new Map<string | null, Charge[]>();
-        let unallocated = 0;
-        for (const line of this.lines()) {
-            const shares = this.split().allocations.filter(
-                (share) => share.lineId === line.id
-            );
-            const allocated = shares.reduce(
-                (sum, share) => sum + share.percent,
-                0
-            );
-            // A line that costs nothing has nothing left to allocate
-            if (allocated !== WHOLE_LINE && line.amountCents !== 0) {
-                unallocated++;
-            }
-            for (const [personId, cents] of payments(
-                line.amountCents,
-                shares
-            )) {
-                totals.set(personId, (totals.get(personId) ?? 0) + cents);
-                if (cents !== 0) {
-                    charges.set(personId, [
-                        ...(charges.get(personId) ?? []),
-                        {
-                            name: line.name,
-                            // Every person in the payments has a share of the line
-                            percent: shares.find(
-                                (share) => share.personId === personId
-                            )!.percent,
-                            cents
-                        }
-                    ]);
-                }
-            }
-        }
-        return { totals, charges, unallocated };
-    });
+    // What each person pays in all, and which lines it comes from. A person is null for the owner
+    private readonly shares = computed(() =>
+        sharesOf(this.lines(), this.split().allocations, null)
+    );
 
     // The friends, who pays the most first. Friends who pay the same stay in the split's order
     protected readonly friends = computed<Friend[]>(() =>
@@ -176,20 +131,13 @@ export class SummaryPageComponent {
             .sort((a, b) => b.cents - a.cents)
     );
     // A friend who pays nothing has nothing to mark as paid
-    protected readonly charged = computed(() =>
-        this.friends().filter((friend) => friend.cents !== 0)
-    );
-    // Friends who owe the owner, and friends the owner owes, for a discount that is theirs
-    private readonly debtors = computed(() =>
+    protected readonly debtors = computed(() =>
         this.friends().filter((friend) => friend.cents > 0)
-    );
-    private readonly creditors = computed(() =>
-        this.friends().filter((friend) => friend.cents < 0)
     );
     protected readonly ownerCents = computed(
         () => this.shares().totals.get(null) ?? 0
     );
-    // What the friends owe the owner in all, and what of it is not paid yet
+    // What the friends owe in all, and what of it is not paid yet
     protected readonly friendsCents = computed(() =>
         this.debtors().reduce((sum, friend) => sum + friend.cents, 0)
     );
@@ -198,23 +146,10 @@ export class SummaryPageComponent {
             .filter((friend) => !this.paidIds().has(friend.id))
             .reduce((sum, friend) => sum + friend.cents, 0)
     );
-    // What the owner still has to pay back to friends
-    protected readonly refundCents = computed(() =>
-        this.creditors()
-            .filter((friend) => !this.paidIds().has(friend.id))
-            .reduce((sum, friend) => sum - friend.cents, 0)
-    );
-    protected readonly hasDebtors = computed(() => this.debtors().length > 0);
     protected readonly collected = computed(
         () =>
-            this.hasDebtors() &&
+            this.debtors().length > 0 &&
             this.debtors().every((friend) => this.paidIds().has(friend.id))
-    );
-    // Every friend with something to pay or get back is marked, which is when the page celebrates
-    private readonly settled = computed(
-        () =>
-            this.charged().length > 0 &&
-            this.charged().every((friend) => this.paidIds().has(friend.id))
     );
     // The lines that are not fully allocated. The money of one can hide the money of another
     protected readonly unallocatedLines = computed(
@@ -222,10 +157,7 @@ export class SummaryPageComponent {
     );
     // What nobody pays. The server does not accept a line over 100%
     protected readonly unaccountedCents = computed(
-        () =>
-            this.totalCents() -
-            this.ownerCents() -
-            this.friends().reduce((sum, friend) => sum + friend.cents, 0)
+        () => this.totalCents() - this.ownerCents() - this.friendsCents()
     );
     protected readonly date = computed(() => {
         const receipt = this.receipt();
@@ -291,7 +223,7 @@ export class SummaryPageComponent {
 
     // Celebrates when this makes everyone paid, not when the page is opened already collected
     protected setPaid(id: string, paid: boolean): void {
-        const wasSettled = this.settled();
+        const wasCollected = this.collected();
         this.paidIds.update((ids) => {
             const next = new Set(ids);
             if (paid) {
@@ -301,7 +233,7 @@ export class SummaryPageComponent {
             }
             return next;
         });
-        if (!wasSettled && this.settled()) {
+        if (!wasCollected && this.collected()) {
             this.celebrate();
         }
     }

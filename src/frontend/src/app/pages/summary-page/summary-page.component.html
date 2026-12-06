@@ -47,7 +47,7 @@
 
         <div class="grid items-stretch gap-6 md:grid-cols-2">
             <section class="card grid content-center gap-1">
-                @if (hasDebtors()) {
+                @if (debtors().length > 0) {
                     <span class="tag">{{
                         collected() ? "Collected" : "Still owed to you"
                     }}</span>
@@ -66,23 +66,13 @@
                         >Nobody yet</strong
                     >
                     <span class="muted">
-                        @if (charged().length === 0) {
-                            Allocate items to friends on the
-                            <a
-                                class="textlink"
-                                [routerLink]="['/receipts', receiptId, 'split']"
-                                >split page</a
-                            >.
-                        } @else {
-                            Nobody owes you anything.
-                        }
+                        Allocate items to friends on the
+                        <a
+                            class="textlink"
+                            [routerLink]="['/receipts', receiptId, 'split']"
+                            >split page</a
+                        >.
                     </span>
-                }
-                @if (refundCents() > 0) {
-                    <span class="muted"
-                        >You still owe friends
-                        {{ refundCents() / 100 | currency }} in refunds.</span
-                    >
                 }
             </section>
             <section class="card grid content-center gap-1">
@@ -96,7 +86,7 @@
             </section>
         </div>
 
-        @if (charged().length > 0) {
+        @if (debtors().length > 0) {
             <section class="card overflow-hidden p-0">
                 <ul>
                     @for (friend of friends(); track friend.id) {
@@ -118,12 +108,7 @@
                                         "
                                     />
                                     <span class="sr-only"
-                                        >{{ friend.name }}
-                                        {{
-                                            friend.cents > 0
-                                                ? "paid"
-                                                : "was refunded"
-                                        }}</span
+                                        >{{ friend.name }} paid</span
                                     >
                                 </label>
                             } @else {
@@ -147,13 +132,9 @@
                                 <small class="hint block">{{
                                     friend.cents === 0
                                         ? "Owes nothing"
-                                        : friend.cents > 0
-                                          ? isPaid(friend.id)
-                                              ? "Paid"
-                                              : "Not paid"
-                                          : isPaid(friend.id)
-                                            ? "Refunded"
-                                            : "Not refunded"
+                                        : isPaid(friend.id)
+                                          ? "Paid"
+                                          : "Not paid"
                                 }}</small>
                             </button>
                             <strong class="owe-amount">{{

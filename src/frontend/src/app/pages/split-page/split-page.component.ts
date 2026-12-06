@@ -30,7 +30,7 @@ import {
     OWNER_COLOR,
     WHOLE_LINE,
     linesOf,
-    payments
+    sharesOf
 } from '../../shared/split-math';
 
 // The people besides the owner
@@ -151,21 +151,9 @@ export class SplitPageComponent {
         this.lines().some((line) => line.over)
     );
     // What each person pays in all, in cents
-    protected readonly personTotals = computed(() => {
-        const totals = new Map<number, number>();
-        for (const item of this.items()) {
-            const shares = this.allocations().filter(
-                (share) => share.lineId === item.id
-            );
-            for (const [personId, cents] of payments(
-                item.amountCents,
-                shares
-            )) {
-                totals.set(personId, (totals.get(personId) ?? 0) + cents);
-            }
-        }
-        return totals;
-    });
+    protected readonly personTotals = computed(
+        () => sharesOf(this.items(), this.allocations(), OWNER.id).totals
+    );
     protected readonly allocatedCents = computed(() =>
         [...this.personTotals().values()].reduce((sum, cents) => sum + cents, 0)
     );
