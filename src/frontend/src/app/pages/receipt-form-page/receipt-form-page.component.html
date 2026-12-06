@@ -7,13 +7,13 @@
                 ? 'Update the merchant and what was bought. The saved photo cannot be changed.'
                 : 'Add the merchant and what was bought. A photo of the receipt is required.'
         "
-        backLink="/dashboard"
-        backLabel="Back to dashboard"
+        [backLink]="editing ? '../split' : '/dashboard'"
+        [backLabel]="editing ? 'Back to split' : 'Back to dashboard'"
     >
         <!-- Save, and on the edit page the delete button. Reading or saving locks them too -->
         <fieldset
             actions
-            class="flex min-w-0 items-center gap-3"
+            class="flex min-w-0 flex-wrap items-center gap-3"
             [disabled]="locked()"
         >
             <!-- The form is further down the page, so the button names it -->
@@ -29,8 +29,7 @@
                     Loading photo…
                 } @else {
                     <app-icon name="check" class="size-5" />
-                    {{ editing ? "Save receipt" : "New receipt" }} ·
-                    {{ total() / 100 | currency }}
+                    {{ editing ? "Save receipt" : "New receipt" }}
                 }
             </button>
             @if (editing) {
@@ -249,6 +248,12 @@
                             Add item
                         </button>
                     </div>
+
+                    @if (editing) {
+                        <p class="hint mt-3">
+                            Removing an item also removes how it was split.
+                        </p>
+                    }
 
                     <!-- Column titles, from 768px. Below that each row shows its own labels -->
                     <div class="item-head">
@@ -484,33 +489,4 @@
             </div>
         </fieldset>
     </form>
-
-    @if (editing) {
-        <dialog
-            #deleteDialog
-            class="card m-auto w-[min(28rem,calc(100%-3rem))] text-teal backdrop:bg-midnight/60 dark:text-frost"
-        >
-            <h2 class="card-title">Delete this receipt?</h2>
-            <p class="muted mt-2">
-                This removes the receipt and its photo. It can't be undone.
-            </p>
-            <div class="mt-6 flex flex-wrap justify-end gap-3">
-                <button
-                    type="button"
-                    class="btn-secondary"
-                    (click)="cancelDelete()"
-                >
-                    Cancel
-                </button>
-                <button
-                    type="button"
-                    class="btn-danger"
-                    [disabled]="busy()"
-                    (click)="confirmDelete()"
-                >
-                    Delete receipt
-                </button>
-            </div>
-        </dialog>
-    }
 </div>

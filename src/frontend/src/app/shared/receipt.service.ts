@@ -17,13 +17,14 @@ export const STATUS_LABELS: Record<ReceiptStatus, string> = {
 };
 export const RECEIPT_STATUSES = Object.keys(STATUS_LABELS) as ReceiptStatus[];
 
+// An edit stays on the page, so saving takes at least this long to show that it happened
+export const MIN_SAVE_MS = 1000;
+
 export interface Receipt {
     id: string;
     name: string;
     totalCents: number;
     status: ReceiptStatus;
-    // The version the claims were locked at, once the receipt is finalized
-    version: number;
     // People on the receipt, the user included
     people: number;
     // ISO dates
@@ -36,9 +37,10 @@ export interface CreateReceiptRequest {
     name: string;
     // YYYY-MM-DD
     receiptDate: string;
-    items: { description: string; priceCents: number }[];
+    // The id is the one the saved receipt has for the row, a new row has none
+    items: { id?: string; description: string; priceCents: number }[];
     // Negative for a discount
-    adjustments: { name: string; amountCents: number }[];
+    adjustments: { id?: string; name: string; amountCents: number }[];
     // Only an update sends it, a new receipt is always a draft
     status?: ReceiptStatus;
 }
@@ -46,9 +48,34 @@ export interface CreateReceiptRequest {
 // One receipt as the form holds it, to fill the form in again. Money is in integer cents
 export interface ReceiptDetail extends CreateReceiptRequest {
     id: string;
+    // Every saved row has its id
+    items: { id: string; description: string; priceCents: number }[];
+    adjustments: { id: string; name: string; amountCents: number }[];
     status: ReceiptStatus;
     // Whether a photo was kept with the receipt
     hasImage: boolean;
+}
+
+// The ids a saved receipt has for the rows that were sent, in the order they were sent
+export interface SavedReceipt {
+    id: string;
+    items: string[];
+    adjustments: string[];
+}
+
+// What the owner has split a receipt into, as the split page holds it
+export interface Split {
+    // The other people, the owner is not listed. A new person is sent with an id of the page's own
+    people: { id?: string; name: string }[];
+    /*
+     * What one person pays of one line. A line is named by its id, a person by the id they were
+     * sent with, null for the owner. 100 is the whole line, a line with no rows is not allocated
+     */
+    allocations: {
+        lineId: string;
+        personId: string | null;
+        percent: number;
+    }[];
 }
 
 // What reading a photo of a receipt gives the form to fill in. Money is in integer cents
@@ -102,16 +129,39 @@ export class ReceiptService {
 
     /*
      * Replaces what a receipt holds, in the same form as create but without a photo, the photo is
-     * set when the receipt is created and stays with it. Fails with a 404 when there is no
+     * set when the receipt is created and stays with it. A row sent with its id is updated, which
+     * keeps its split, a row without one is added and a row left out is deleted. Answers the ids
+     * of the rows, to send back for the ones that are new. Fails with a 404 when there is no
      * receipt with that id, and a 400 when the server does not accept the receipt
      */
     update(
         id: string,
         receipt: CreateReceiptRequest
-    ): Observable<{ id: string }> {
+    ): Observable<SavedReceipt> {
         const form = new FormData();
         form.append('receipt', JSON.stringify(receipt));
-        return this.http.put<{ id: string }>(`/api/receipts/${id}`, form);
+        return this.http.put<SavedReceipt>(`/api/receipts/${id}`, form);
+    }
+
+    // The split of a receipt the user created. Fails with a 404 when there is none with that id
+    getSplit(id: string): Observable<Split> {
+        return this.http.get<Split>(`/api/receipts/${id}/split`);
+    }
+
+    /*
+     * Replaces the split of a receipt, its status stays as it is. A person sent with their id is
+     * kept, a person without one is added and a person left out is removed. Answers the ids of
+     * the people, to send back for the new ones. Fails with a 404 when there is no receipt with
+     * that id, and a 400 when the server does not accept the split
+     */
+    saveSplit(
+        id: string,
+        split: Split
+    ): Observable<{ id: string; people: string[] }> {
+        return this.http.put<{ id: string; people: string[] }>(
+            `/api/receipts/${id}/split`,
+            split
+        );
     }
 
     // Deletes a receipt with its photo. Fails with a 404 when there is no receipt with that id

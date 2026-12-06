@@ -3,6 +3,7 @@ import { HttpErrorResponse, HttpStatusCode } from '@angular/common/http';
 import {
     Component,
     ElementRef,
+    HostListener,
     Injector,
     OnDestroy,
     afterNextRender,
@@ -22,12 +23,14 @@ import {
     Validators
 } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Subject, firstValueFrom, map, takeUntil } from 'rxjs';
+import { Subject, firstValueFrom, map, takeUntil, timer } from 'rxjs';
+import { ConfirmService } from '../../shared/confirm.service';
 import { IconComponent } from '../../shared/icon/icon.component';
 import { ImagePickerComponent } from '../../shared/image-picker/image-picker.component';
 import { toScanImage } from '../../shared/image-picker/scan-image';
 import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
 import {
+    MIN_SAVE_MS,
     RECEIPT_STATUSES,
     ReceiptService,
     ReceiptStatus,
@@ -78,6 +81,11 @@ function receiptTotal(value: {
     return items + adjustments;
 }
 
+// The values of the form as one text. The photo is only told apart by being there
+function snapshot(value: { image: unknown }): string {
+    return JSON.stringify({ ...value, image: value.image !== null });
+}
+
 /*
  * Where the scan is. Done keeps how many items it filled in, and the total printed on the receipt
  * (null when it could not be read). Failed keeps what to tell the person
@@ -93,8 +101,9 @@ interface FormFill {
     merchant: string | null;
     // YYYY-MM-DD
     date: string | null;
-    items: { description: string; priceCents: number }[];
-    adjustments: { name: string; amountCents: number }[];
+    // A saved row has the id the receipt gave it
+    items: { id?: string; description: string; priceCents: number }[];
+    adjustments: { id?: string; name: string; amountCents: number }[];
 }
 
 @Component({
@@ -112,6 +121,7 @@ interface FormFill {
 export class ReceiptFormPageComponent implements OnDestroy {
     private readonly receipts = inject(ReceiptService);
     private readonly router = inject(Router);
+    private readonly confirmation = inject(ConfirmService);
     private readonly route = inject(ActivatedRoute);
     // The edit route reuses this page, it fills the form in with the saved receipt
     protected readonly editing = this.route.snapshot.data['mode'] === 'edit';
@@ -119,6 +129,8 @@ export class ReceiptFormPageComponent implements OnDestroy {
     // Ends the requests still running when the page is left
     private readonly destroyed = new Subject<void>();
     private hasLeft = false;
+    // Set when the page sends itself away, which is not leaving with changes that were lost
+    private discarding = false;
     private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
     private readonly fb = inject(NonNullableFormBuilder);
 
@@ -221,6 +233,8 @@ export class ReceiptFormPageComponent implements OnDestroy {
     protected readonly locked = computed(
         () => this.scanning() || this.busy() || this.loading()
     );
+    // What the form held when it was opened, or the saved receipt was loaded or last saved
+    private readonly savedValue = signal('');
     protected readonly canScan = computed(
         () => this.image() !== null && this.isBlank() && !this.locked()
     );
@@ -228,15 +242,13 @@ export class ReceiptFormPageComponent implements OnDestroy {
     private readonly addItemButton =
         viewChild.required<ElementRef<HTMLButtonElement>>('addItemButton');
 
-    private readonly deleteDialog =
-        viewChild<ElementRef<HTMLDialogElement>>('deleteDialog');
-
     constructor() {
         if (this.editing) {
             this.form.controls.image.disable();
             void this.load();
         } else {
             this.form.controls.status.disable();
+            this.savedValue.set(snapshot(this.form.getRawValue()));
         }
 
         // A different image has nothing to do with what the last one gave
@@ -272,13 +284,32 @@ export class ReceiptFormPageComponent implements OnDestroy {
             if (receipt.hasImage) {
                 this.savedImageUrl.set(`/api/receipts/${id}/image`);
             }
+            this.savedValue.set(snapshot(this.form.getRawValue()));
             this.loading.set(false);
         } catch {
             if (this.hasLeft) {
                 return;
             }
             // A receipt that is gone or cannot be read has nothing to edit.
+            this.discarding = true;
             this.router.navigateByUrl('/dashboard', { replaceUrl: true });
+        }
+    }
+
+    // Used by the route guard, which asks before the page is left with changes
+    hasUnsavedChanges(): boolean {
+        return (
+            !this.discarding &&
+            !this.loading() &&
+            snapshot(this.value()) !== this.savedValue()
+        );
+    }
+
+    // Closing the tab or reloading asks too, in the words of the browser
+    @HostListener('window:beforeunload', ['$event'])
+    protected warnBeforeUnload(event: BeforeUnloadEvent): void {
+        if (this.hasUnsavedChanges()) {
+            event.preventDefault();
         }
     }
 
@@ -291,6 +322,8 @@ export class ReceiptFormPageComponent implements OnDestroy {
 
     private newItem() {
         return this.fb.group({
+            // The id of the saved row, null until the row is saved
+            id: this.fb.control<string | null>(null),
             description: [
                 '',
                 [matches(NOT_BLANK_PATTERN), Validators.maxLength(100)]
@@ -301,6 +334,7 @@ export class ReceiptFormPageComponent implements OnDestroy {
 
     private newAdjustment(name: string, { fixed = false } = {}) {
         return this.fb.group({
+            id: this.fb.control<string | null>(null),
             name: [
                 name,
                 [matches(NOT_BLANK_PATTERN), Validators.maxLength(100)]
@@ -474,6 +508,7 @@ export class ReceiptFormPageComponent implements OnDestroy {
         for (const item of data.items) {
             const row = this.newItem();
             row.setValue({
+                id: item.id ?? null,
                 description: item.description,
                 price: (item.priceCents / 100).toFixed(2)
             });
@@ -491,6 +526,7 @@ export class ReceiptFormPageComponent implements OnDestroy {
             );
             const found = index < 0 ? undefined : remaining.splice(index, 1)[0];
             if (found) {
+                row.controls.id.setValue(found.id ?? null);
                 row.controls.amount.setValue(
                     (found.amountCents / 100).toFixed(2)
                 );
@@ -500,6 +536,7 @@ export class ReceiptFormPageComponent implements OnDestroy {
         // A saved receipt can hold adjustments the person named themselves
         for (const adjustment of remaining) {
             const row = this.newAdjustment(adjustment.name);
+            row.controls.id.setValue(adjustment.id ?? null);
             row.controls.amount.setValue(
                 (adjustment.amountCents / 100).toFixed(2)
             );
@@ -510,17 +547,19 @@ export class ReceiptFormPageComponent implements OnDestroy {
     // ---------- Save ----------
 
     protected submit(): void {
-        this.save().then((saved) => {
-            if (saved && !this.hasLeft) {
-                this.router.navigateByUrl('/dashboard');
+        this.save().then((id) => {
+            // An edit stays on the page, so it can be saved again
+            if (id && !this.editing && !this.hasLeft) {
+                this.discarding = true;
+                this.router.navigate(['/receipts', id, 'split']);
             }
         });
     }
 
-    // Answers true when the receipt was created, or updated on the edit page
-    private async save(): Promise<boolean> {
+    // Answers the id of the receipt once it was created, or updated on the edit page, and null when it was not saved
+    private async save(): Promise<string | null> {
         if (this.locked() || this.imageLoading() || this.hasLeft) {
-            return false;
+            return null;
         }
         this.submitted.set(true);
         this.problem.set(null);
@@ -539,38 +578,65 @@ export class ReceiptFormPageComponent implements OnDestroy {
                 },
                 { injector: this.injector }
             );
-            return false;
+            return null;
         }
 
         const { name, date, status, items, adjustments } =
             this.form.getRawValue();
         this.busy.set(true);
 
+        // The amounts that were left at nothing are not worth keeping
+        const kept = adjustments
+            .map((row, index) => ({
+                index,
+                id: row.id ?? undefined,
+                name: row.name.trim(),
+                amountCents: parseCents(row.amount)
+            }))
+            .filter((row) => row.amountCents !== 0);
         const receipt = {
             name: name.trim(),
             receiptDate: date,
             items: items.map((item) => ({
+                id: item.id ?? undefined,
                 description: item.description.trim(),
                 priceCents: parseCents(item.price)
             })),
-            // The amounts that were left at nothing are not worth keeping
-            adjustments: adjustments
-                .map((row) => ({
-                    name: row.name.trim(),
-                    amountCents: parseCents(row.amount)
-                }))
-                .filter((row) => row.amountCents !== 0)
+            adjustments: kept.map(({ id, name, amountCents }) => ({
+                id,
+                name,
+                amountCents
+            }))
         };
         try {
             if (this.editing) {
-                await firstValueFrom(
-                    this.receipts
-                        .update(this.route.snapshot.paramMap.get('id')!, {
-                            ...receipt,
-                            status
-                        })
-                        .pipe(takeUntil(this.destroyed))
+                const id = this.route.snapshot.paramMap.get('id')!;
+                const [saved] = await Promise.all([
+                    firstValueFrom(
+                        this.receipts
+                            .update(id, { ...receipt, status })
+                            .pipe(takeUntil(this.destroyed))
+                    ),
+                    firstValueFrom(timer(MIN_SAVE_MS))
+                ]);
+                // The form stays, so the next save sends the ids the rows have now
+                const { items: itemRows, adjustments: adjustmentRows } =
+                    this.form.controls;
+                saved.items.forEach((rowId, index) =>
+                    itemRows.at(index).controls.id.setValue(rowId)
                 );
+                // The rows that were left out are deleted, so they have no id any more
+                adjustmentRows.controls.forEach((row) =>
+                    row.controls.id.setValue(null)
+                );
+                saved.adjustments.forEach((rowId, position) =>
+                    adjustmentRows
+                        .at(kept[position].index)
+                        .controls.id.setValue(rowId)
+                );
+                this.savedValue.set(snapshot(this.form.getRawValue()));
+                this.busy.set(false);
+                return id;
             } else {
                 // The required image control passed validation. Only creation encodes a photo.
                 let photo: Blob;
@@ -578,34 +644,37 @@ export class ReceiptFormPageComponent implements OnDestroy {
                     photo = await toScanImage(this.image()!);
                 } catch {
                     if (this.hasLeft) {
-                        return false;
+                        return null;
                     }
                     this.busy.set(false);
                     this.problem.set(
                         'The receipt photo could not be prepared. Please remove it and pick it again.'
                     );
-                    return false;
+                    return null;
                 }
                 if (this.hasLeft) {
-                    return false;
+                    return null;
                 }
-                await firstValueFrom(
+                const created = await firstValueFrom(
                     this.receipts
                         .create(receipt, photo)
                         .pipe(takeUntil(this.destroyed))
                 );
+                // Stays busy, so the form is locked until the page navigates away
+                return created.id;
             }
         } catch (error) {
             if (this.hasLeft) {
-                return false;
+                return null;
             }
             if (
                 this.editing &&
                 error instanceof HttpErrorResponse &&
                 error.status === HttpStatusCode.NotFound
             ) {
+                this.discarding = true;
                 this.router.navigateByUrl('/dashboard', { replaceUrl: true });
-                return false;
+                return null;
             }
             this.busy.set(false);
             // A 401 never gets here, the interceptor sends the user to sign in
@@ -616,30 +685,28 @@ export class ReceiptFormPageComponent implements OnDestroy {
                     ? error.error.error
                     : 'Something went wrong on our end. Please try again later.'
             );
-            return false;
+            return null;
         }
-
-        // Stays busy, so the form is locked until the page navigates away
-        return true;
     }
 
     // ---------- Delete ----------
 
-    protected askDelete(): void {
+    protected async askDelete(): Promise<void> {
         if (this.locked() || this.hasLeft) {
             return;
         }
-        this.deleteDialog()?.nativeElement.showModal();
-    }
-
-    protected cancelDelete(): void {
-        this.deleteDialog()?.nativeElement.close();
-    }
-
-    protected async confirmDelete(): Promise<void> {
-        if (this.busy() || this.hasLeft) {
-            return;
+        const confirmed = await this.confirmation.confirm({
+            title: 'Delete this receipt?',
+            message: "This removes the receipt. It can't be undone.",
+            cancel: 'Cancel',
+            confirm: 'Delete receipt'
+        });
+        if (confirmed && !this.busy() && !this.hasLeft) {
+            await this.deleteReceipt();
         }
+    }
+
+    private async deleteReceipt(): Promise<void> {
         this.busy.set(true);
         this.problem.set(null);
         try {
@@ -653,7 +720,6 @@ export class ReceiptFormPageComponent implements OnDestroy {
                 return;
             }
             this.busy.set(false);
-            this.cancelDelete();
             // A 401 never gets here, the interceptor sends the user to sign in
             this.problem.set(
                 'The receipt could not be deleted. Please try again later.'
@@ -662,6 +728,7 @@ export class ReceiptFormPageComponent implements OnDestroy {
         }
         if (!this.hasLeft) {
             // Stays busy, so the page is locked until it navigates away
+            this.discarding = true;
             this.router.navigateByUrl('/dashboard', { replaceUrl: true });
         }
     }

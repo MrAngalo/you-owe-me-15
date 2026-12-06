@@ -1,0 +1,18 @@
+<dialog
+    #dialog
+    class="card m-auto w-[min(28rem,calc(100%-3rem))] text-teal backdrop:bg-midnight/60 dark:text-frost"
+    (close)="answer(false)"
+>
+    @if (request(); as question) {
+        <h2 class="card-title">{{ question.title }}</h2>
+        <p class="muted mt-2">{{ question.message }}</p>
+        <div class="mt-6 flex flex-wrap justify-end gap-3">
+            <button type="button" class="btn-secondary" (click)="answer(false)">
+                {{ question.cancel }}
+            </button>
+            <button type="button" class="btn-danger" (click)="answer(true)">
+                {{ question.confirm }}
+            </button>
+        </div>
+    }
+</dialog>

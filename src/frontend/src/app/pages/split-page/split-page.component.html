@@ -1,0 +1,301 @@
+<div class="mx-auto grid max-w-6xl gap-8 px-6 py-10 md:py-14">
+    @if (receipt(); as receipt) {
+        <app-page-header
+            eyebrow="Receipts"
+            [title]="receipt.name + ' · ' + statusLabels[receipt.status]"
+            [subtitle]="
+                date() +
+                ' · ' +
+                people().length +
+                (people().length === 1 ? ' person' : ' people') +
+                ' · receipt total ' +
+                (totalCents() / 100 | currency)
+            "
+            backLink="/dashboard"
+            backLabel="Back to dashboard"
+        >
+            <div actions class="flex flex-wrap items-center gap-3">
+                <button
+                    type="button"
+                    class="btn-primary gap-2"
+                    [disabled]="busy() || overAllocated()"
+                    (click)="save()"
+                >
+                    @if (busy()) {
+                        Saving…
+                    } @else {
+                        <app-icon name="check" class="size-5" />
+                        Save split
+                    }
+                </button>
+                <!-- Reviewing a split is not built yet, so this button does nothing -->
+                <button type="button" class="btn-secondary">
+                    <app-icon name="receipt" class="size-5" />
+                    Review split
+                </button>
+                <a
+                    [routerLink]="['/receipts', receiptId, 'edit']"
+                    class="btn-secondary"
+                >
+                    <app-icon name="pencil" class="size-5" />
+                    Edit
+                </a>
+            </div>
+        </app-page-header>
+
+        <!-- The server did not save the split -->
+        @if (problem(); as message) {
+            <div class="banner bg-[#b7791f]/13 dark:bg-gold/12">
+                <app-icon
+                    name="alert"
+                    class="mt-px size-[22px] text-amber dark:text-gold"
+                />
+                <p>
+                    <b class="block">Something went wrong.</b>
+                    {{ message }}
+                </p>
+            </div>
+        }
+
+        <div class="grid items-start gap-8 lg:grid-cols-[340px_minmax(0,1fr)]">
+            <section class="card overflow-hidden p-0 lg:order-2">
+                <div class="ledger-head">
+                    <span>Item</span><span>People</span><span>Amount</span
+                    ><span>Action</span>
+                </div>
+                @for (item of lines(); track item.id) {
+                    <div
+                        class="ledger-row"
+                        [class.is-open]="expandedItem() === item.id"
+                    >
+                        <div class="l-item">
+                            <b class="block text-[1.0625rem]">{{
+                                item.name
+                            }}</b>
+                            <small
+                                [class]="
+                                    item.over
+                                        ? 'hint block text-red dark:text-coral'
+                                        : 'hint block'
+                                "
+                                >{{ item.note }}</small
+                            >
+                        </div>
+                        <div class="l-people">
+                            <span class="hint">{{
+                                item.assigned || "No one assigned"
+                            }}</span>
+                        </div>
+                        <div class="l-amount">
+                            {{ item.amountCents / 100 | currency }}
+                        </div>
+                        <button
+                            type="button"
+                            class="btn-secondary l-action min-h-9 px-4 text-sm"
+                            (click)="toggleItem(item.id)"
+                        >
+                            {{
+                                expandedItem() === item.id
+                                    ? "Close"
+                                    : "Allocate"
+                            }}
+                        </button>
+                        @if (expandedItem() === item.id) {
+                            <div class="l-detail">
+                                <div
+                                    class="flex items-center justify-between gap-3"
+                                >
+                                    <b>Assign shares</b>
+                                    <div class="flex items-center gap-2">
+                                        <button
+                                            type="button"
+                                            class="btn-secondary min-h-9 px-4 text-sm"
+                                            (click)="clearLine(item.id)"
+                                        >
+                                            Clear
+                                        </button>
+                                        <button
+                                            type="button"
+                                            class="btn-secondary min-h-9 px-4 text-sm"
+                                            (click)="splitRemaining(item.id)"
+                                        >
+                                            Split remaining
+                                        </button>
+                                    </div>
+                                </div>
+                                @for (person of people(); track person.id) {
+                                    <label class="quantity-row">
+                                        <span class="person-label">
+                                            <span
+                                                [class]="
+                                                    'avatar ' + person.color
+                                                "
+                                                >{{
+                                                    (
+                                                        person.name
+                                                            .trim()
+                                                            .charAt(0) || "?"
+                                                    ).toUpperCase()
+                                                }}</span
+                                            >
+                                            <span class="min-w-0 truncate">{{
+                                                person.name || "Friend"
+                                            }}</span>
+                                        </span>
+                                        <span
+                                            class="flex shrink-0 items-center gap-1.5"
+                                        >
+                                            <input
+                                                #percent
+                                                type="text"
+                                                inputmode="numeric"
+                                                maxlength="3"
+                                                class="input min-h-10 w-24 px-2 py-2 text-center"
+                                                placeholder="0"
+                                                [value]="
+                                                    percentOf(
+                                                        item.id,
+                                                        person.id
+                                                    )
+                                                "
+                                                [title]="
+                                                    'Percent for ' +
+                                                    (person.name || 'Friend')
+                                                "
+                                                (input)="
+                                                    setPercent(
+                                                        item.id,
+                                                        person.id,
+                                                        percent
+                                                    )
+                                                "
+                                            />
+                                            <b>%</b>
+                                        </span>
+                                    </label>
+                                }
+                                <p
+                                    class="hint rounded-[14px] bg-teal/5 px-4 py-3 dark:bg-frost/5"
+                                >
+                                    Enter the percent of this item each person
+                                    pays, in whole percents. It is fully
+                                    allocated when it adds up to 100%.
+                                </p>
+                            </div>
+                        }
+                    </div>
+                }
+            </section>
+
+            <aside class="grid gap-6 lg:order-1 lg:sticky lg:top-28">
+                <section class="card">
+                    <h2 class="card-title">People &amp; totals</h2>
+                    <p class="hint mt-2">Manage everyone on this receipt.</p>
+                    <ul class="mt-3 divide-y divide-line dark:divide-frost/10">
+                        @for (person of people(); track person.id) {
+                            <li class="friend-row">
+                                <span [class]="'avatar ' + person.color">{{
+                                    (
+                                        person.name.trim().charAt(0) || "?"
+                                    ).toUpperCase()
+                                }}</span>
+                                @if (editingPerson() === person.id) {
+                                    <input
+                                        #friendName
+                                        type="text"
+                                        class="input min-h-10 min-w-0 px-2 py-2"
+                                        placeholder="Friend's name"
+                                        maxlength="60"
+                                        title="Friend's name"
+                                        [value]="person.name"
+                                        (blur)="
+                                            saveName(
+                                                person.id,
+                                                friendName.value
+                                            )
+                                        "
+                                        (keydown.enter)="friendName.blur()"
+                                    />
+                                } @else if (person.id === 0) {
+                                    <b class="min-w-0 truncate">You</b>
+                                } @else {
+                                    <button
+                                        type="button"
+                                        class="min-w-0 truncate text-left font-extrabold hover:text-ocean dark:hover:text-gold"
+                                        title="Edit name"
+                                        (click)="editName(person.id)"
+                                    >
+                                        {{ person.name }}
+                                    </button>
+                                }
+                                @if (person.id !== 0) {
+                                    <button
+                                        type="button"
+                                        class="remove-friend"
+                                        [title]="
+                                            'Remove ' +
+                                            (person.name || 'friend')
+                                        "
+                                        (click)="removeFriend(person.id)"
+                                    >
+                                        <app-icon
+                                            name="trash"
+                                            class="size-[18px]"
+                                        />
+                                    </button>
+                                } @else {
+                                    <span></span>
+                                }
+                                <strong
+                                    class="text-right font-heading text-lg font-semibold"
+                                    >{{
+                                        (personTotals().get(person.id) ?? 0) /
+                                            100 | currency
+                                    }}</strong
+                                >
+                            </li>
+                        }
+                    </ul>
+                    <button
+                        type="button"
+                        class="btn-secondary mt-3 w-full"
+                        [disabled]="!canAddFriend()"
+                        (click)="addFriend()"
+                    >
+                        <app-icon name="plus" class="size-5" />
+                        Add friend
+                    </button>
+                    @if (!canAddFriend()) {
+                        <p class="hint mt-2">
+                            A receipt can have up to {{ maxFriends }} friends.
+                        </p>
+                    }
+                    @if (nameProblem(); as message) {
+                        <p class="mt-3 font-bold text-red dark:text-coral">
+                            {{ message }}
+                        </p>
+                    }
+                    <p class="hint mt-3">
+                        Names are saved with the split. No invitations or
+                        accounts needed.
+                    </p>
+                    <div
+                        class="mt-5 grid gap-0.5 rounded-[18px] bg-teal px-[18px] py-4 font-extrabold text-cream dark:bg-gold/12 dark:text-frost"
+                    >
+                        <span>Allocated</span>
+                        <strong
+                            class="font-heading text-3xl leading-tight font-semibold dark:text-gold"
+                            >{{ allocatedCents() / 100 | currency }}</strong
+                        >
+                        <span class="text-[.9375rem] opacity-80"
+                            >of {{ totalCents() / 100 | currency }} receipt
+                            total</span
+                        >
+                    </div>
+                </section>
+            </aside>
+        </div>
+    } @else {
+        <p class="muted">Loading receipt…</p>
+    }
+</div>

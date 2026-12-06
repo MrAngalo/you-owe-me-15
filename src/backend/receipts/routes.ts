@@ -1,5 +1,5 @@
 import { randomUUID } from "crypto";
-import { and, asc, count, desc, eq, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray } from "drizzle-orm";
 import { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import express, { Request, RequestHandler, Response, Router } from "express";
 import fs from "fs";
@@ -10,11 +10,12 @@ import { createRequireSession } from "../auth/middleware";
 import * as schema from "../core/models";
 import {
     ReceiptStatus,
+    receiptAllocations,
     receiptLines,
     receiptParticipants,
     receipts
 } from "./models";
-import { receiptBody } from "./schemas";
+import { receiptBody, splitBody } from "./schemas";
 import { ReceiptScanner, ScanError } from "./scanner";
 
 /*
@@ -70,8 +71,16 @@ const receiptForm: RequestHandler = (req, res, next) => {
 interface ReceiptForm {
     name: string;
     receiptDate: string;
-    // Items first, then adjustments, in the order they were entered
-    lines: { description: string; totalCents: number; isAdjustment: boolean }[];
+    /*
+     * Items first, then adjustments, in the order they were entered. The id is the one the
+     * receipt had for the row, undefined for a new row
+     */
+    lines: {
+        id: string | undefined;
+        description: string;
+        totalCents: number;
+        isAdjustment: boolean;
+    }[];
     totalCents: number;
     // Undefined when the form does not set it. Only an edit uses it
     status: ReceiptStatus | undefined;
@@ -98,11 +107,13 @@ function readReceipt(req: Request, res: Response): ReceiptForm | null {
 
     const lines = [
         ...items.map((item) => ({
+            id: item.id,
             description: item.description,
             totalCents: item.priceCents,
             isAdjustment: false
         })),
         ...adjustments.map((adjustment) => ({
+            id: adjustment.id,
             description: adjustment.name,
             totalCents: adjustment.amountCents,
             isAdjustment: true
@@ -140,7 +151,6 @@ export function createReceiptsRouter(
                 name: receipts.name,
                 totalCents: receipts.totalCents,
                 status: receipts.status,
-                version: receipts.version,
                 createdAt: receipts.createdAt,
                 updatedAt: receipts.updatedAt,
                 others: count(receiptParticipants.id)
@@ -206,8 +216,11 @@ export function createReceiptsRouter(
 
                 tx.insert(receiptLines)
                     .values(
+                        // A new receipt has no rows to keep, so any id sent is ignored
                         lines.map((line, position) => ({
-                            ...line,
+                            description: line.description,
+                            totalCents: line.totalCents,
+                            isAdjustment: line.isAdjustment,
                             receiptId,
                             position
                         }))
@@ -231,7 +244,11 @@ export function createReceiptsRouter(
     /*
      * Replaces what a receipt the signed-in user created holds: the name, the date and every line.
      * The form is the same as the create form, but its photo is ignored. The photo is set when the
-     * receipt is created and stays with it. The latest save replaces any earlier edit
+     * receipt is created and stays with it. The latest save replaces any earlier edit. A line
+     * that comes with the id it had is updated, which keeps the split of it. A line without an id,
+     * or with one the receipt does not have, is new, and a line that is left out is deleted with
+     * its split. Answers the ids of the lines, in the order they were sent, items and adjustments
+     * apart
      */
     router.put("/:id", receiptForm, (req: Request<{ id: string }>, res) => {
         const form = readReceipt(req, res);
@@ -256,33 +273,78 @@ export function createReceiptsRouter(
             return;
         }
 
-        db.transaction((tx) => {
+        const rows = db.transaction((tx) => {
             tx.update(receipts)
                 .set({
                     name,
                     receiptDate,
                     totalCents,
                     status,
-                    version: sql`${receipts.version} + 1`,
                     updatedAt: new Date()
                 })
                 .where(eq(receipts.id, receiptId))
                 .run();
 
-            tx.delete(receiptLines)
-                .where(eq(receiptLines.receiptId, receiptId))
-                .run();
-            tx.insert(receiptLines)
-                .values(
-                    lines.map((line, position) => ({
-                        ...line,
-                        receiptId,
-                        position
-                    }))
-                )
-                .run();
+            // What is left in this set when the lines are matched is what was deleted
+            const removed = new Set(
+                tx
+                    .select({ id: receiptLines.id })
+                    .from(receiptLines)
+                    .where(eq(receiptLines.receiptId, receiptId))
+                    .all()
+                    .map((line) => line.id)
+            );
+            const rows = lines.map((line, position) => {
+                // An id is kept once, a repeat of it is a new line
+                const kept = line.id !== undefined && removed.delete(line.id);
+                return {
+                    ...line,
+                    id: kept ? line.id! : randomUUID(),
+                    isNew: !kept,
+                    position
+                };
+            });
+
+            if (removed.size > 0) {
+                tx.delete(receiptLines)
+                    .where(inArray(receiptLines.id, [...removed]))
+                    .run();
+            }
+            for (const row of rows.filter((row) => !row.isNew)) {
+                tx.update(receiptLines)
+                    .set({
+                        position: row.position,
+                        description: row.description,
+                        totalCents: row.totalCents,
+                        isAdjustment: row.isAdjustment
+                    })
+                    .where(eq(receiptLines.id, row.id))
+                    .run();
+            }
+            const added = rows.filter((row) => row.isNew);
+            if (added.length > 0) {
+                tx.insert(receiptLines)
+                    .values(
+                        added.map((row) => ({
+                            id: row.id,
+                            receiptId,
+                            position: row.position,
+                            description: row.description,
+                            totalCents: row.totalCents,
+                            isAdjustment: row.isAdjustment
+                        }))
+                    )
+                    .run();
+            }
+            return rows;
         });
-        res.json({ id: receiptId });
+        res.json({
+            id: receiptId,
+            items: rows.filter((row) => !row.isAdjustment).map((row) => row.id),
+            adjustments: rows
+                .filter((row) => row.isAdjustment)
+                .map((row) => row.id)
+        });
     });
 
     /*
@@ -346,6 +408,7 @@ export function createReceiptsRouter(
 
         const lines = db
             .select({
+                id: receiptLines.id,
                 description: receiptLines.description,
                 totalCents: receiptLines.totalCents,
                 isAdjustment: receiptLines.isAdjustment
@@ -363,17 +426,190 @@ export function createReceiptsRouter(
             items: lines
                 .filter((line) => !line.isAdjustment)
                 .map((line) => ({
+                    id: line.id,
                     description: line.description,
                     priceCents: line.totalCents
                 })),
             adjustments: lines
                 .filter((line) => line.isAdjustment)
                 .map((line) => ({
+                    id: line.id,
                     name: line.description,
                     amountCents: line.totalCents
                 })),
             hasImage: receipt.imagePath !== null
         });
+    });
+
+    /*
+     * What the owner has split a receipt into: the other people, and what each person pays of
+     * each line. A line and a person are named by their ids, a person is null for the owner, so the
+     * page can send the same shape back
+     */
+    router.get("/:id/split", (req, res) => {
+        const [receipt] = db
+            .select({ id: receipts.id })
+            .from(receipts)
+            .where(
+                and(
+                    eq(receipts.id, req.params.id),
+                    eq(receipts.ownerId, req.userId!)
+                )
+            )
+            .all();
+        if (!receipt) {
+            res.status(404).json({ error: "Not found" });
+            return;
+        }
+
+        const people = db
+            .select({
+                id: receiptParticipants.id,
+                name: receiptParticipants.name
+            })
+            .from(receiptParticipants)
+            .where(eq(receiptParticipants.receiptId, receipt.id))
+            .orderBy(asc(receiptParticipants.position))
+            .all();
+        const rows = db
+            .select({
+                lineId: receiptLines.id,
+                personId: receiptAllocations.participantId,
+                percent: receiptAllocations.percent
+            })
+            .from(receiptAllocations)
+            .innerJoin(
+                receiptLines,
+                eq(receiptLines.id, receiptAllocations.lineId)
+            )
+            .where(eq(receiptLines.receiptId, receipt.id))
+            .orderBy(asc(receiptLines.position))
+            .all();
+
+        res.json({
+            people,
+            allocations: rows
+        });
+    });
+
+    /*
+     * Replaces the split of a receipt the signed-in user created, the latest save wins. A person
+     * who comes with the id they had is kept, one without an id, or with one the receipt does not
+     * have, is new, and one who is left out is removed. A share of a line the receipt no longer
+     * has is dropped. A new person can be sent with an id of the page's own, which their shares
+     * name them by. Answers the ids of the people, in the order they were sent. The status of the
+     * receipt is left alone
+     */
+    router.put("/:id/split", (req: Request<{ id: string }>, res) => {
+        const body = splitBody.safeParse(req.body);
+        if (!body.success) {
+            res.status(400).json({ error: body.error.issues[0].message });
+            return;
+        }
+        const { people, allocations } = body.data;
+        const receiptId = req.params.id;
+
+        const [receipt] = db
+            .select({ id: receipts.id })
+            .from(receipts)
+            .where(
+                and(
+                    eq(receipts.id, receiptId),
+                    eq(receipts.ownerId, req.userId!)
+                )
+            )
+            .all();
+        if (!receipt) {
+            res.status(404).json({ error: "Not found" });
+            return;
+        }
+
+        const lines = db
+            .select({ id: receiptLines.id })
+            .from(receiptLines)
+            .where(eq(receiptLines.receiptId, receiptId))
+            .orderBy(asc(receiptLines.position))
+            .all();
+        const lineIds = new Set(lines.map((line) => line.id));
+        const shares = allocations.filter(({ lineId }) => lineIds.has(lineId));
+
+        const ids = db.transaction((tx) => {
+            // What is left in this set when the people are matched is who was removed
+            const removed = new Set(
+                tx
+                    .select({ id: receiptParticipants.id })
+                    .from(receiptParticipants)
+                    .where(eq(receiptParticipants.receiptId, receiptId))
+                    .all()
+                    .map((person) => person.id)
+            );
+            const rows = people.map(({ id, name }, position) => {
+                // An id is kept once, a repeat of it is a new person
+                const kept = id !== undefined && removed.delete(id);
+                return {
+                    id: kept ? id : randomUUID(),
+                    isNew: !kept,
+                    position,
+                    name
+                };
+            });
+
+            // The id each person was sent with, to name the person their shares are for
+            const sentIds = new Map(
+                people.flatMap(({ id }, index) =>
+                    id === undefined ? [] : [[id, rows[index].id] as const]
+                )
+            );
+
+            // The owner has no participant to cascade from, so every allocation of the lines goes
+            tx.delete(receiptAllocations)
+                .where(inArray(receiptAllocations.lineId, [...lineIds]))
+                .run();
+            if (removed.size > 0) {
+                tx.delete(receiptParticipants)
+                    .where(inArray(receiptParticipants.id, [...removed]))
+                    .run();
+            }
+            for (const row of rows.filter((row) => !row.isNew)) {
+                tx.update(receiptParticipants)
+                    .set({ position: row.position, name: row.name })
+                    .where(eq(receiptParticipants.id, row.id))
+                    .run();
+            }
+            const added = rows.filter((row) => row.isNew);
+            if (added.length > 0) {
+                tx.insert(receiptParticipants)
+                    .values(
+                        added.map((row) => ({
+                            id: row.id,
+                            receiptId,
+                            position: row.position,
+                            name: row.name
+                        }))
+                    )
+                    .run();
+            }
+            if (shares.length > 0) {
+                tx.insert(receiptAllocations)
+                    .values(
+                        shares.map(({ lineId, personId, percent }) => ({
+                            lineId,
+                            participantId:
+                                personId === null
+                                    ? null
+                                    : sentIds.get(personId)!,
+                            percent
+                        }))
+                    )
+                    .run();
+            }
+            tx.update(receipts)
+                .set({ updatedAt: new Date() })
+                .where(eq(receipts.id, receiptId))
+                .run();
+            return rows.map((row) => row.id);
+        });
+        res.json({ id: receiptId, people: ids });
     });
 
     /*
