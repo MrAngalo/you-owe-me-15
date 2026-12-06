@@ -16,6 +16,7 @@ import {
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../shared/auth.service';
 import { IconComponent } from '../../../shared/icon/icon.component';
+import { PageHeaderComponent } from '../../../shared/page-header/page-header.component';
 import { EMAIL_PATTERN } from '../../../shared/validation';
 
 // "failed": wrong credentials, "unavailable": the server could not answer
@@ -30,7 +31,12 @@ type SignInNotice =
 
 @Component({
     selector: 'app-sign-in-page',
-    imports: [ReactiveFormsModule, RouterLink, IconComponent],
+    imports: [
+        ReactiveFormsModule,
+        RouterLink,
+        IconComponent,
+        PageHeaderComponent
+    ],
     templateUrl: './sign-in-page.component.html',
     styleUrls: ['../auth-styles.scss', './sign-in-page.component.scss']
 })

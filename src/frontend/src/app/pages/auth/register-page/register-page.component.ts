@@ -16,6 +16,7 @@ import {
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../shared/auth.service';
 import { IconComponent } from '../../../shared/icon/icon.component';
+import { PageHeaderComponent } from '../../../shared/page-header/page-header.component';
 import {
     EMAIL_PATTERN,
     PASSWORD_MIN_LENGTH,
@@ -28,7 +29,12 @@ type RegisterProblem = 'unavailable';
 
 @Component({
     selector: 'app-register-page',
-    imports: [ReactiveFormsModule, RouterLink, IconComponent],
+    imports: [
+        ReactiveFormsModule,
+        RouterLink,
+        IconComponent,
+        PageHeaderComponent
+    ],
     templateUrl: './register-page.component.html',
     styleUrls: ['../auth-styles.scss', './register-page.component.scss']
 })

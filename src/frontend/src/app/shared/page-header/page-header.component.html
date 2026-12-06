@@ -1,0 +1,19 @@
+@if (backLink(); as link) {
+    <a
+        [routerLink]="link"
+        class="mb-5 inline-flex min-h-10 items-center gap-2 rounded-full bg-green/10 px-4 font-black text-green transition-colors duration-120 hover:bg-green/18 dark:bg-leaf/16 dark:text-leaf dark:hover:bg-leaf/24"
+    >
+        <app-icon name="arrow-left" class="size-5" />
+        {{ backLabel() }}
+    </a>
+}
+<div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+    <div>
+        <p class="eyebrow">{{ eyebrow() }}</p>
+        <h1 class="page-title mt-1.5">{{ title() }}</h1>
+        @if (subtitle(); as text) {
+            <p class="page-subtitle">{{ text }}</p>
+        }
+    </div>
+    <ng-content select="[actions]" />
+</div>

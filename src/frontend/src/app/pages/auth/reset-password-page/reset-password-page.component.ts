@@ -20,6 +20,7 @@ import {
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../shared/auth.service';
 import { IconComponent } from '../../../shared/icon/icon.component';
+import { PageHeaderComponent } from '../../../shared/page-header/page-header.component';
 import {
     PASSWORD_MIN_LENGTH,
     PASSWORD_PATTERN
@@ -36,7 +37,12 @@ function passwordsMatch(group: AbstractControl): ValidationErrors | null {
 
 @Component({
     selector: 'app-reset-password-page',
-    imports: [ReactiveFormsModule, RouterLink, IconComponent],
+    imports: [
+        ReactiveFormsModule,
+        RouterLink,
+        IconComponent,
+        PageHeaderComponent
+    ],
     templateUrl: './reset-password-page.component.html',
     styleUrls: ['../auth-styles.scss', './reset-password-page.component.scss']
 })

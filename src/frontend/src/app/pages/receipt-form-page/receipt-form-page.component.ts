@@ -21,11 +21,12 @@ import {
     ValidatorFn,
     Validators
 } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { Subject, firstValueFrom, map, takeUntil } from 'rxjs';
 import { IconComponent } from '../../shared/icon/icon.component';
 import { ImagePickerComponent } from '../../shared/image-picker/image-picker.component';
 import { toScanImage } from '../../shared/image-picker/scan-image';
+import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
 import {
     RECEIPT_STATUSES,
     ReceiptService,
@@ -100,10 +101,10 @@ interface FormFill {
     selector: 'app-receipt-form-page',
     imports: [
         ReactiveFormsModule,
-        RouterLink,
         CurrencyPipe,
         IconComponent,
-        ImagePickerComponent
+        ImagePickerComponent,
+        PageHeaderComponent
     ],
     templateUrl: './receipt-form-page.component.html',
     styleUrl: './receipt-form-page.component.scss'

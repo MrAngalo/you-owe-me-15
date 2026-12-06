@@ -1,18 +1,21 @@
 <div class="mx-auto max-w-6xl px-6 pt-10 md:pt-14 lg:pb-14">
-    <a routerLink="/dashboard" class="textlink inline-flex items-center gap-2">
-        <app-icon name="arrow-left" class="size-5" />
-        Back to receipts
-    </a>
-    <div class="mt-5">
-        <p class="eyebrow">Receipt</p>
+    <app-page-header
+        eyebrow="Receipts"
+        [title]="editing ? 'Edit receipt' : 'New receipt'"
+        [subtitle]="
+            editing
+                ? 'Update the merchant and what was bought. The saved photo cannot be changed.'
+                : 'Add the merchant and what was bought. A photo of the receipt is required.'
+        "
+        backLink="/dashboard"
+        backLabel="Back to receipts"
+    >
         <!-- The status, and on the edit page the delete button. Reading or saving locks them too -->
         <fieldset
-            class="mt-1.5 flex min-w-0 flex-wrap items-center gap-x-5 gap-y-3"
+            actions
+            class="flex min-w-0 items-center gap-3"
             [disabled]="locked()"
         >
-            <h1 class="page-title">
-                {{ editing ? "Edit receipt" : "New receipt" }}
-            </h1>
             <select class="input w-auto" [formControl]="form.controls.status">
                 @for (status of statuses; track status) {
                     <option [value]="status">{{ statusLabels[status] }}</option>
@@ -21,7 +24,7 @@
             @if (editing) {
                 <button
                     type="button"
-                    class="btn-danger ml-auto size-12 rounded-[14px] px-0"
+                    class="btn-danger size-12 rounded-[14px] px-0"
                     title="Delete receipt"
                     (click)="askDelete()"
                 >
@@ -29,16 +32,7 @@
                 </button>
             }
         </fieldset>
-        <p class="page-subtitle">
-            @if (editing) {
-                Update the merchant and what was bought. The saved photo cannot
-                be changed.
-            } @else {
-                Add the merchant and what was bought. A photo of the receipt is
-                required.
-            }
-        </p>
-    </div>
+    </app-page-header>
 
     <!-- The server did not save or delete the receipt -->
     @if (problem(); as message) {

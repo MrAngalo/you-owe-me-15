@@ -15,6 +15,7 @@ import {
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../shared/auth.service';
 import { IconComponent } from '../../../shared/icon/icon.component';
+import { PageHeaderComponent } from '../../../shared/page-header/page-header.component';
 import { EMAIL_PATTERN } from '../../../shared/validation';
 
 // "unavailable": the server could not answer
@@ -25,7 +26,12 @@ type ForgotPasswordNotice = 'reset-invalid';
 
 @Component({
     selector: 'app-forgot-password-page',
-    imports: [ReactiveFormsModule, RouterLink, IconComponent],
+    imports: [
+        ReactiveFormsModule,
+        RouterLink,
+        IconComponent,
+        PageHeaderComponent
+    ],
     templateUrl: './forgot-password-page.component.html',
     styleUrls: ['../auth-styles.scss', './forgot-password-page.component.scss']
 })
