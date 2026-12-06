@@ -30,6 +30,40 @@ interface Friend {
     cents: number;
 }
 
+const CONFETTI_PIECES = 40;
+// A bit's delay and duration reach 3.25 seconds at the most, so it is gone by then
+const CONFETTI_MS = 3500;
+const CONFETTI_COLORS = [
+    'bg-lime',
+    'bg-gold',
+    'bg-ocean',
+    'bg-coral',
+    'bg-leaf',
+    'bg-green',
+    'bg-red',
+    'bg-teal'
+];
+
+// One bit of confetti. The numbers are set as CSS values, the animation is in the stylesheet
+interface ConfettiBit {
+    id: number;
+    // Shot from the bottom right corner when set, the bottom left otherwise
+    right: boolean;
+    color: string;
+    // How far it travels toward the middle, and how high it flies
+    across: string;
+    rise: string;
+    spin: string;
+    delay: string;
+    duration: string;
+    width: number;
+    height: number;
+}
+
+function between(least: number, most: number): number {
+    return least + Math.random() * (most - least);
+}
+
 // What a person pays of one line, with the percent of the line it is
 interface Charge {
     name: string;
@@ -64,6 +98,10 @@ export class SummaryPageComponent {
     protected readonly busy = signal(false);
     // Why the paid friends could not be saved
     protected readonly problem = signal<string | null>(null);
+    // The confetti in the air, empty when there is none
+    protected readonly confetti = signal<ConfettiBit[]>([]);
+    private confettiTimer: ReturnType<typeof setTimeout> | undefined;
+    private nextBitId = 0;
 
     // What the page held when it was loaded or last saved, to tell if anything changed since
     private readonly savedState = signal('');
@@ -154,7 +192,10 @@ export class SummaryPageComponent {
     });
 
     constructor() {
-        this.destroyRef.onDestroy(() => (this.hasLeft = true));
+        this.destroyRef.onDestroy(() => {
+            this.hasLeft = true;
+            clearTimeout(this.confettiTimer);
+        });
         forkJoin([
             this.receipts.get(this.receiptId),
             this.receipts.getSplit(this.receiptId)
@@ -204,7 +245,9 @@ export class SummaryPageComponent {
         return this.paidIds().has(id);
     }
 
+    // Celebrates when this makes everyone paid, not when the page is opened already collected
     protected setPaid(id: string, paid: boolean): void {
+        const wasCollected = this.collected();
         this.paidIds.update((ids) => {
             const next = new Set(ids);
             if (paid) {
@@ -214,6 +257,36 @@ export class SummaryPageComponent {
             }
             return next;
         });
+        if (!wasCollected && this.collected()) {
+            this.celebrate();
+        }
+    }
+
+    // Shoots confetti from both bottom corners, each bit is new so it plays again every time
+    private celebrate(): void {
+        clearTimeout(this.confettiTimer);
+        this.confetti.set(
+            Array.from({ length: CONFETTI_PIECES }, (_, index) => {
+                const right = index % 2 === 1;
+                const across = between(15, 60);
+                return {
+                    id: this.nextBitId++,
+                    right,
+                    color: CONFETTI_COLORS[index % CONFETTI_COLORS.length],
+                    across: `${right ? -across : across}vw`,
+                    rise: `${between(35, 85)}vh`,
+                    spin: `${between(360, 1080) * (right ? -1 : 1)}deg`,
+                    delay: `${between(0, 0.25)}s`,
+                    duration: `${between(2, 3)}s`,
+                    width: Math.round(between(6, 10)),
+                    height: Math.round(between(10, 16))
+                };
+            })
+        );
+        this.confettiTimer = setTimeout(
+            () => this.confetti.set([]),
+            CONFETTI_MS
+        );
     }
 
     // Shows or hides the lines a friend's amount is made of

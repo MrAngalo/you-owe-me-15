@@ -194,6 +194,28 @@
                 </p>
             </div>
         }
+        <!-- Shot from both bottom corners when the last friend is marked as paid -->
+        @if (confetti().length > 0) {
+            <div class="confetti">
+                @for (bit of confetti(); track bit.id) {
+                    <span
+                        class="confetti-path"
+                        [class.is-right]="bit.right"
+                        [style.--across]="bit.across"
+                        [style.--rise]="bit.rise"
+                        [style.--spin]="bit.spin"
+                        [style.--delay]="bit.delay"
+                        [style.--duration]="bit.duration"
+                    >
+                        <span
+                            [class]="'confetti-bit ' + bit.color"
+                            [style.width.px]="bit.width"
+                            [style.height.px]="bit.height"
+                        ></span>
+                    </span>
+                }
+            </div>
+        }
     } @else {
         <p class="muted">Loading receipt…</p>
     }
