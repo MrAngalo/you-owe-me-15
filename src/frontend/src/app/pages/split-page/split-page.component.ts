@@ -45,7 +45,7 @@ export class SplitPageComponent {
         }
     ]);
     protected readonly editingPerson = signal<number | null>(null);
-    protected readonly expandedItem = signal<number | null>(2);
+    protected readonly expandedItem = signal<number | null>(null);
     protected readonly totalCents = 8990;
     protected readonly items = [
         { id: 0, quantity: 2, name: 'Burger', amountCents: 2400 },
