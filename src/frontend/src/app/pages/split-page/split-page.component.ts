@@ -4,6 +4,7 @@ import {
     Component,
     DestroyRef,
     ElementRef,
+    HostListener,
     Injector,
     afterNextRender,
     computed,
@@ -113,6 +114,8 @@ export class SplitPageComponent {
     private readonly confirmation = inject(ConfirmService);
     private readonly destroyRef = inject(DestroyRef);
     private hasLeft = false;
+    // Set when the page sends itself away, which is not leaving with changes that were lost
+    private discarding = false;
 
     protected readonly receiptId =
         inject(ActivatedRoute).snapshot.paramMap.get('id')!;
@@ -126,6 +129,9 @@ export class SplitPageComponent {
     protected readonly editingPerson = signal<number | null>(null);
     protected readonly expandedItem = signal<string | null>(null);
     protected readonly maxFriends = MAX_FRIENDS;
+
+    // What the page held when it was loaded or last saved, to tell if anything changed since
+    private readonly savedState = signal('');
 
     /*
      * Items first, then the adjustments, each as one line to allocate. Lines have no quantity
@@ -211,6 +217,19 @@ export class SplitPageComponent {
     protected readonly allocatedCents = computed(() =>
         [...this.personTotals().values()].reduce((sum, cents) => sum + cents, 0)
     );
+    // The people and shares as one text, in a fixed order, so two equal pages give equal texts
+    private readonly state = computed(() =>
+        JSON.stringify([
+            this.people().map(({ id, name }) => [id, name]),
+            this.allocations()
+                .map(({ lineId, personId, percent }) => [
+                    lineId,
+                    personId,
+                    percent
+                ])
+                .sort((a, b) => String(a).localeCompare(String(b)))
+        ])
+    );
     protected readonly date = computed(() => {
         const receipt = this.receipt();
         return receipt ? formatDate(receipt.receiptDate, 'MMM d', 'en-US') : '';
@@ -259,14 +278,34 @@ export class SplitPageComponent {
                                   ];
                         })
                     );
+                    this.savedState.set(this.state());
                     this.receipt.set(receipt);
                 },
                 // A receipt that is gone or cannot be read has nothing to split
-                error: () =>
-                    this.router.navigateByUrl('/dashboard', {
-                        replaceUrl: true
-                    })
+                error: () => this.leaveForDashboard()
             });
+    }
+
+    private leaveForDashboard(): void {
+        this.discarding = true;
+        this.router.navigateByUrl('/dashboard', { replaceUrl: true });
+    }
+
+    // Used by the route guard, which asks before the page is left with changes
+    hasUnsavedChanges(): boolean {
+        return (
+            !this.discarding &&
+            this.receipt() !== null &&
+            this.state() !== this.savedState()
+        );
+    }
+
+    // Closing the tab or reloading asks too, in the words of the browser
+    @HostListener('window:beforeunload', ['$event'])
+    protected warnBeforeUnload(event: BeforeUnloadEvent): void {
+        if (this.hasUnsavedChanges()) {
+            event.preventDefault();
+        }
     }
 
     protected addFriend(): void {
@@ -464,7 +503,8 @@ export class SplitPageComponent {
         }
         this.busy.set(true);
         this.problem.set(null);
-        // The page stays editable while it saves, these are the people that were sent
+        // The page stays editable while it saves, so these are what was sent
+        const sentState = this.state();
         const others = this.people().filter((person) => person.id !== OWNER.id);
         try {
             const [saved] = await Promise.all([
@@ -475,6 +515,7 @@ export class SplitPageComponent {
                 ),
                 firstValueFrom(timer(MIN_SAVE_MS))
             ]);
+            this.savedState.set(sentState);
             // The next save sends the ids the people have now
             this.people.update((people) =>
                 people.map((person) => {
@@ -492,7 +533,7 @@ export class SplitPageComponent {
                 error instanceof HttpErrorResponse &&
                 error.status === HttpStatusCode.NotFound
             ) {
-                this.router.navigateByUrl('/dashboard', { replaceUrl: true });
+                this.leaveForDashboard();
                 return;
             }
             // A 401 never gets here, the interceptor sends the user to sign in

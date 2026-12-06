@@ -3,6 +3,7 @@ import { HttpErrorResponse, HttpStatusCode } from '@angular/common/http';
 import {
     Component,
     ElementRef,
+    HostListener,
     Injector,
     OnDestroy,
     afterNextRender,
@@ -80,6 +81,11 @@ function receiptTotal(value: {
     return items + adjustments;
 }
 
+// The values of the form as one text. The photo is only told apart by being there
+function snapshot(value: { image: unknown }): string {
+    return JSON.stringify({ ...value, image: value.image !== null });
+}
+
 /*
  * Where the scan is. Done keeps how many items it filled in, and the total printed on the receipt
  * (null when it could not be read). Failed keeps what to tell the person
@@ -123,6 +129,8 @@ export class ReceiptFormPageComponent implements OnDestroy {
     // Ends the requests still running when the page is left
     private readonly destroyed = new Subject<void>();
     private hasLeft = false;
+    // Set when the page sends itself away, which is not leaving with changes that were lost
+    private discarding = false;
     private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
     private readonly fb = inject(NonNullableFormBuilder);
 
@@ -225,6 +233,8 @@ export class ReceiptFormPageComponent implements OnDestroy {
     protected readonly locked = computed(
         () => this.scanning() || this.busy() || this.loading()
     );
+    // What the form held when it was opened, or the saved receipt was loaded or last saved
+    private readonly savedValue = signal('');
     protected readonly canScan = computed(
         () => this.image() !== null && this.isBlank() && !this.locked()
     );
@@ -238,6 +248,7 @@ export class ReceiptFormPageComponent implements OnDestroy {
             void this.load();
         } else {
             this.form.controls.status.disable();
+            this.savedValue.set(snapshot(this.form.getRawValue()));
         }
 
         // A different image has nothing to do with what the last one gave
@@ -273,13 +284,32 @@ export class ReceiptFormPageComponent implements OnDestroy {
             if (receipt.hasImage) {
                 this.savedImageUrl.set(`/api/receipts/${id}/image`);
             }
+            this.savedValue.set(snapshot(this.form.getRawValue()));
             this.loading.set(false);
         } catch {
             if (this.hasLeft) {
                 return;
             }
             // A receipt that is gone or cannot be read has nothing to edit.
+            this.discarding = true;
             this.router.navigateByUrl('/dashboard', { replaceUrl: true });
+        }
+    }
+
+    // Used by the route guard, which asks before the page is left with changes
+    hasUnsavedChanges(): boolean {
+        return (
+            !this.discarding &&
+            !this.loading() &&
+            snapshot(this.value()) !== this.savedValue()
+        );
+    }
+
+    // Closing the tab or reloading asks too, in the words of the browser
+    @HostListener('window:beforeunload', ['$event'])
+    protected warnBeforeUnload(event: BeforeUnloadEvent): void {
+        if (this.hasUnsavedChanges()) {
+            event.preventDefault();
         }
     }
 
@@ -520,6 +550,7 @@ export class ReceiptFormPageComponent implements OnDestroy {
         this.save().then((id) => {
             // An edit stays on the page, so it can be saved again
             if (id && !this.editing && !this.hasLeft) {
+                this.discarding = true;
                 this.router.navigate(['/receipts', id, 'split']);
             }
         });
@@ -603,6 +634,7 @@ export class ReceiptFormPageComponent implements OnDestroy {
                         .at(kept[position].index)
                         .controls.id.setValue(rowId)
                 );
+                this.savedValue.set(snapshot(this.form.getRawValue()));
                 this.busy.set(false);
                 return id;
             } else {
@@ -640,6 +672,7 @@ export class ReceiptFormPageComponent implements OnDestroy {
                 error instanceof HttpErrorResponse &&
                 error.status === HttpStatusCode.NotFound
             ) {
+                this.discarding = true;
                 this.router.navigateByUrl('/dashboard', { replaceUrl: true });
                 return null;
             }
@@ -695,6 +728,7 @@ export class ReceiptFormPageComponent implements OnDestroy {
         }
         if (!this.hasLeft) {
             // Stays busy, so the page is locked until it navigates away
+            this.discarding = true;
             this.router.navigateByUrl('/dashboard', { replaceUrl: true });
         }
     }
