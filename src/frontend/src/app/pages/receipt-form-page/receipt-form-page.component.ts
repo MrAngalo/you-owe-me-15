@@ -94,8 +94,9 @@ interface FormFill {
     merchant: string | null;
     // YYYY-MM-DD
     date: string | null;
-    items: { description: string; priceCents: number }[];
-    adjustments: { name: string; amountCents: number }[];
+    // A saved row has the id the receipt gave it
+    items: { id?: string; description: string; priceCents: number }[];
+    adjustments: { id?: string; name: string; amountCents: number }[];
 }
 
 @Component({
@@ -292,6 +293,8 @@ export class ReceiptFormPageComponent implements OnDestroy {
 
     private newItem() {
         return this.fb.group({
+            // The id of the saved row, null until the row is saved
+            id: this.fb.control<string | null>(null),
             description: [
                 '',
                 [matches(NOT_BLANK_PATTERN), Validators.maxLength(100)]
@@ -302,6 +305,7 @@ export class ReceiptFormPageComponent implements OnDestroy {
 
     private newAdjustment(name: string, { fixed = false } = {}) {
         return this.fb.group({
+            id: this.fb.control<string | null>(null),
             name: [
                 name,
                 [matches(NOT_BLANK_PATTERN), Validators.maxLength(100)]
@@ -475,6 +479,7 @@ export class ReceiptFormPageComponent implements OnDestroy {
         for (const item of data.items) {
             const row = this.newItem();
             row.setValue({
+                id: item.id ?? null,
                 description: item.description,
                 price: (item.priceCents / 100).toFixed(2)
             });
@@ -492,6 +497,7 @@ export class ReceiptFormPageComponent implements OnDestroy {
             );
             const found = index < 0 ? undefined : remaining.splice(index, 1)[0];
             if (found) {
+                row.controls.id.setValue(found.id ?? null);
                 row.controls.amount.setValue(
                     (found.amountCents / 100).toFixed(2)
                 );
@@ -501,6 +507,7 @@ export class ReceiptFormPageComponent implements OnDestroy {
         // A saved receipt can hold adjustments the person named themselves
         for (const adjustment of remaining) {
             const row = this.newAdjustment(adjustment.name);
+            row.controls.id.setValue(adjustment.id ?? null);
             row.controls.amount.setValue(
                 (adjustment.amountCents / 100).toFixed(2)
             );
@@ -548,25 +555,33 @@ export class ReceiptFormPageComponent implements OnDestroy {
             this.form.getRawValue();
         this.busy.set(true);
 
+        // The amounts that were left at nothing are not worth keeping
+        const kept = adjustments
+            .map((row, index) => ({
+                index,
+                id: row.id ?? undefined,
+                name: row.name.trim(),
+                amountCents: parseCents(row.amount)
+            }))
+            .filter((row) => row.amountCents !== 0);
         const receipt = {
             name: name.trim(),
             receiptDate: date,
             items: items.map((item) => ({
+                id: item.id ?? undefined,
                 description: item.description.trim(),
                 priceCents: parseCents(item.price)
             })),
-            // The amounts that were left at nothing are not worth keeping
-            adjustments: adjustments
-                .map((row) => ({
-                    name: row.name.trim(),
-                    amountCents: parseCents(row.amount)
-                }))
-                .filter((row) => row.amountCents !== 0)
+            adjustments: kept.map(({ id, name, amountCents }) => ({
+                id,
+                name,
+                amountCents
+            }))
         };
         try {
             if (this.editing) {
                 const id = this.route.snapshot.paramMap.get('id')!;
-                await Promise.all([
+                const [saved] = await Promise.all([
                     firstValueFrom(
                         this.receipts
                             .update(id, { ...receipt, status })
@@ -574,6 +589,21 @@ export class ReceiptFormPageComponent implements OnDestroy {
                     ),
                     firstValueFrom(timer(MIN_SAVE_MS))
                 ]);
+                // The form stays, so the next save sends the ids the rows have now
+                const { items: itemRows, adjustments: adjustmentRows } =
+                    this.form.controls;
+                saved.items.forEach((rowId, index) =>
+                    itemRows.at(index).controls.id.setValue(rowId)
+                );
+                // The rows that were left out are deleted, so they have no id any more
+                adjustmentRows.controls.forEach((row) =>
+                    row.controls.id.setValue(null)
+                );
+                saved.adjustments.forEach((rowId, position) =>
+                    adjustmentRows
+                        .at(kept[position].index)
+                        .controls.id.setValue(rowId)
+                );
                 this.busy.set(false);
                 return id;
             } else {

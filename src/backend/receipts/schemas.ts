@@ -11,7 +11,14 @@ export const MAX_ADJUSTMENTS = 20;
  * A schema's error message is also used by its checks, so each field has one message.
  * Strings are trimmed, so a name of only spaces counts as empty
  */
+/*
+ * The id of a row the receipt already has. A row without one is new. An id the receipt does not
+ * have is a new row too, it only ever picks which of the receipt's own rows is kept
+ */
+const rowId = z.string().optional();
+
 const item = z.object({
+    id: rowId,
     description: z
         .string({ error: "Describe every item in 1 to 100 characters" })
         .trim()
@@ -26,6 +33,7 @@ const item = z.object({
 
 // Negative for a discount, so the total is always the plain sum of the lines
 const adjustment = z.object({
+    id: rowId,
     name: z
         .string({ error: "Name every adjustment in 1 to 100 characters" })
         .trim()
@@ -69,6 +77,7 @@ export const WHOLE_LINE = 100;
 export const MAX_PEOPLE = 10;
 
 const person = z.object({
+    id: rowId,
     name: z
         .string({ error: "Name every person in 1 to 60 characters" })
         .trim()
@@ -77,17 +86,9 @@ const person = z.object({
 });
 
 const allocation = z.object({
-    // The position of the line, items first and then the adjustments
-    line: z
-        .number({ error: "Allocations are invalid" })
-        .int("Allocations are invalid")
-        .min(0, "Allocations are invalid"),
-    // An index into people, or null for the owner
-    person: z
-        .number({ error: "Allocations are invalid" })
-        .int("Allocations are invalid")
-        .min(0, "Allocations are invalid")
-        .nullable(),
+    lineId: z.string({ error: "Allocations are invalid" }),
+    // The id one of the people was sent with, or null for the owner
+    personId: z.string({ error: "Allocations are invalid" }).nullable(),
     percent: z
         .number({ error: "Shares must be whole percents from 1 to 100" })
         .int("Shares must be whole percents from 1 to 100")
@@ -128,23 +129,35 @@ export const splitBody = z
             names.add(key);
         }
 
+        // A new person has an id of the page's own, which is how their shares name them
+        const personIds = new Set<string>();
+        for (const { id } of people) {
+            if (id !== undefined) {
+                if (personIds.has(id)) {
+                    reject("People are invalid");
+                    return;
+                }
+                personIds.add(id);
+            }
+        }
+
         const given = new Set<string>();
-        const perLine = new Map<number, number>();
-        for (const { line, person, percent } of allocations) {
-            const pair = `${line}:${person}`;
+        const perLine = new Map<string, number>();
+        for (const { lineId, personId, percent } of allocations) {
+            const pair = JSON.stringify([lineId, personId]);
             if (
                 given.has(pair) ||
-                (person !== null && person >= people.length)
+                (personId !== null && !personIds.has(personId))
             ) {
                 reject("Allocations are invalid");
                 return;
             }
             given.add(pair);
-            const total = (perLine.get(line) ?? 0) + percent;
+            const total = (perLine.get(lineId) ?? 0) + percent;
             if (total > WHOLE_LINE) {
                 reject("A line cannot be allocated for more than 100%");
                 return;
             }
-            perLine.set(line, total);
+            perLine.set(lineId, total);
         }
     });

@@ -97,7 +97,7 @@ export const receiptLines = sqliteTable(
 /*
  * How much of a line one person pays, in whole percents: 100 is the whole line, 25 a quarter.
  * A line with no rows is not allocated, and it is fully allocated when its rows add up to 100.
- * A null participant is the owner. Editing a receipt replaces its lines, which removes these
+ * A null participant is the owner. Deleting a line or a participant removes these
  */
 export const receiptAllocations = sqliteTable(
     "receipt_allocations",

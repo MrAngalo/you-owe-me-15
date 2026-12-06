@@ -31,23 +31,26 @@ const MAX_FRIENDS = 10;
 const WHOLE_LINE = 100;
 
 interface Person {
+    // Only for this page, the saved id is apart as a new person has none yet
     id: number;
     name: string;
     color: string;
+    // The id the receipt has for the person, null until they are saved
+    savedId: string | null;
 }
 
 // The owner is always the first person, and is not saved with the others
 const OWNER: Person = {
     id: 0,
     name: 'You',
-    color: 'bg-green text-white dark:bg-leaf dark:text-midnight'
+    color: 'bg-green text-white dark:bg-leaf dark:text-midnight',
+    savedId: null
 };
 
 interface Allocation {
-    // The id of the line, its position
-    item: number;
-    // The id of the person
-    person: number;
+    lineId: string;
+    // The page's own id of the person
+    personId: number;
     percent: number;
 }
 
@@ -63,7 +66,7 @@ function payments(cents: number, shares: Allocation[]): Map<number, number> {
     const sign = Math.sign(cents);
     const amount = Math.abs(cents);
     const parts = shares.map((share) => ({
-        person: share.person,
+        personId: share.personId,
         cents: Math.floor((amount * share.percent) / WHOLE_LINE),
         remainder: (amount * share.percent) % WHOLE_LINE
     }));
@@ -83,7 +86,7 @@ function payments(cents: number, shares: Allocation[]): Map<number, number> {
             part.cents += part.remainder * 2 >= WHOLE_LINE ? 1 : 0;
         }
     }
-    return new Map(parts.map((part) => [part.person, part.cents * sign]));
+    return new Map(parts.map((part) => [part.personId, part.cents * sign]));
 }
 
 @Component({
@@ -119,7 +122,7 @@ export class SplitPageComponent {
     // What each person pays of each line. Lines and people with no share have no entry
     protected readonly allocations = signal<Allocation[]>([]);
     protected readonly editingPerson = signal<number | null>(null);
-    protected readonly expandedItem = signal<number | null>(null);
+    protected readonly expandedItem = signal<string | null>(null);
 
     /*
      * Items first, then the adjustments, each as one line to allocate. Lines have no quantity
@@ -132,14 +135,16 @@ export class SplitPageComponent {
         }
         return [
             ...receipt.items.map((item) => ({
+                id: item.id,
                 name: item.description,
                 amountCents: item.priceCents
             })),
             ...receipt.adjustments.map((adjustment) => ({
+                id: adjustment.id,
                 name: adjustment.name,
                 amountCents: adjustment.amountCents
             }))
-        ].map((line, id) => ({ id, ...line }));
+        ];
     });
     protected readonly canAddFriend = computed(
         () => this.people().length - 1 < MAX_FRIENDS
@@ -157,7 +162,7 @@ export class SplitPageComponent {
     protected readonly lines = computed(() =>
         this.items().map((item) => {
             const shares = this.allocations().filter(
-                (share) => share.item === item.id
+                (share) => share.lineId === item.id
             );
             const total = shares.reduce((sum, share) => sum + share.percent, 0);
             let note = 'Not allocated yet';
@@ -175,7 +180,7 @@ export class SplitPageComponent {
                 assigned: shares
                     .map(
                         (share) =>
-                            `${this.people().find((person) => person.id === share.person)?.name || 'Friend'} ${formatPercent(share.percent)}`
+                            `${this.people().find((person) => person.id === share.personId)?.name || 'Friend'} ${formatPercent(share.percent)}`
                     )
                     .join(' · ')
             };
@@ -189,10 +194,13 @@ export class SplitPageComponent {
         const totals = new Map<number, number>();
         for (const item of this.items()) {
             const shares = this.allocations().filter(
-                (share) => share.item === item.id
+                (share) => share.lineId === item.id
             );
-            for (const [person, cents] of payments(item.amountCents, shares)) {
-                totals.set(person, (totals.get(person) ?? 0) + cents);
+            for (const [personId, cents] of payments(
+                item.amountCents,
+                shares
+            )) {
+                totals.set(personId, (totals.get(personId) ?? 0) + cents);
             }
         }
         return totals;
@@ -220,17 +228,33 @@ export class SplitPageComponent {
                         ...split.people.map((person, index) => ({
                             id: index + 1,
                             name: person.name,
-                            color: this.colors[index % this.colors.length]
+                            color: this.colors[index % this.colors.length],
+                            savedId: person.id ?? null
                         }))
                     ]);
                     this.nextPersonId = split.people.length + 1;
+                    const pageIds = new Map(
+                        split.people.map((person, index) => [
+                            person.id,
+                            index + 1
+                        ])
+                    );
                     this.allocations.set(
-                        split.allocations.map((share) => ({
-                            item: share.line,
-                            person:
-                                share.person === null ? 0 : share.person + 1,
-                            percent: share.percent
-                        }))
+                        split.allocations.flatMap((share) => {
+                            const personId =
+                                share.personId === null
+                                    ? OWNER.id
+                                    : pageIds.get(share.personId);
+                            return personId === undefined
+                                ? []
+                                : [
+                                      {
+                                          lineId: share.lineId,
+                                          personId,
+                                          percent: share.percent
+                                      }
+                                  ];
+                        })
                     );
                     this.receipt.set(receipt);
                 },
@@ -247,7 +271,12 @@ export class SplitPageComponent {
         const id = this.nextPersonId++;
         this.people.update((people) => [
             ...people,
-            { id, name: '', color: this.colors[(id - 1) % this.colors.length] }
+            {
+                id,
+                name: '',
+                color: this.colors[(id - 1) % this.colors.length],
+                savedId: null
+            }
         ]);
         this.editName(id);
     }
@@ -306,49 +335,59 @@ export class SplitPageComponent {
             people.filter((person) => person.id !== id)
         );
         this.allocations.update((shares) =>
-            shares.filter((share) => share.person !== id)
+            shares.filter((share) => share.personId !== id)
         );
         if (this.editingPerson() === id) {
             this.editingPerson.set(null);
         }
     }
 
-    protected toggleItem(id: number): void {
+    protected toggleItem(id: string): void {
         this.expandedItem.update((current) => (current === id ? null : id));
     }
 
     // What a person pays of a line, in percent, for the field. Empty when nothing is allocated
-    protected percentOf(item: number, person: number): string {
+    protected percentOf(lineId: string, personId: number): string {
         const share = this.allocations().find(
-            (other) => other.item === item && other.person === person
+            (other) => other.lineId === lineId && other.personId === personId
         );
         return share ? String(share.percent) : '';
     }
 
     // The field holds a whole percent, a blank or invalid one is nothing
-    protected setPercent(item: number, person: number, text: string): void {
+    protected setPercent(lineId: string, personId: number, text: string): void {
         const percent = Number.parseFloat(text);
         const rounded = Number.isFinite(percent)
             ? Math.min(WHOLE_LINE, Math.max(0, Math.round(percent)))
             : 0;
         this.allocations.update((shares) => [
             ...shares.filter(
-                (share) => share.item !== item || share.person !== person
+                (share) =>
+                    share.lineId !== lineId || share.personId !== personId
             ),
-            ...(rounded > 0 ? [{ item, person, percent: rounded }] : [])
+            ...(rounded > 0 ? [{ lineId, personId, percent: rounded }] : [])
         ]);
     }
 
-    private toSplit(): Split {
-        const others = this.people().filter((person) => person.id !== OWNER.id);
+    private toSplit(others: Person[]): Split {
+        // A person who is not saved yet is sent with an id of the page's own, their shares name it
+        const sentIds = new Map(
+            others.map((person) => [
+                person.id,
+                person.savedId ?? `new-${person.id}`
+            ])
+        );
         return {
-            people: others.map(({ name }) => ({ name })),
+            people: others.map((person) => ({
+                id: sentIds.get(person.id),
+                name: person.name
+            })),
             allocations: this.allocations().map((share) => ({
-                line: share.item,
-                person:
-                    share.person === OWNER.id
+                lineId: share.lineId,
+                personId:
+                    share.personId === OWNER.id
                         ? null
-                        : others.findIndex(({ id }) => id === share.person),
+                        : sentIds.get(share.personId)!,
                 percent: share.percent
             }))
         };
@@ -361,15 +400,26 @@ export class SplitPageComponent {
         }
         this.busy.set(true);
         this.problem.set(null);
+        // The page stays editable while it saves, these are the people that were sent
+        const others = this.people().filter((person) => person.id !== OWNER.id);
         try {
-            await Promise.all([
+            const [saved] = await Promise.all([
                 firstValueFrom(
                     this.receipts
-                        .saveSplit(this.receiptId, this.toSplit())
+                        .saveSplit(this.receiptId, this.toSplit(others))
                         .pipe(takeUntilDestroyed(this.destroyRef))
                 ),
                 firstValueFrom(timer(MIN_SAVE_MS))
             ]);
+            // The next save sends the ids the people have now
+            this.people.update((people) =>
+                people.map((person) => {
+                    const sent = others.findIndex(({ id }) => id === person.id);
+                    return sent < 0
+                        ? person
+                        : { ...person, savedId: saved.people[sent] };
+                })
+            );
         } catch (error) {
             if (this.hasLeft) {
                 return;
