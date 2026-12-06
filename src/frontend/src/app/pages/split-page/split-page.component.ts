@@ -1,17 +1,23 @@
-import { CurrencyPipe } from '@angular/common';
+import { CurrencyPipe, formatDate } from '@angular/common';
 import {
     Component,
     ElementRef,
     Injector,
     afterNextRender,
+    computed,
     inject,
     signal,
     viewChild
 } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { IconComponent } from '../../shared/icon/icon.component';
 import { PageHeaderComponent } from '../../shared/page-header/page-header.component';
-import { ReceiptStatus, STATUS_LABELS } from '../../shared/receipt.service';
+import {
+    ReceiptDetail,
+    ReceiptService,
+    STATUS_LABELS
+} from '../../shared/receipt.service';
 
 interface Person {
     id: number;
@@ -37,8 +43,22 @@ export class SplitPageComponent {
         'bg-teal text-white dark:bg-frost dark:text-midnight'
     ];
 
+    private readonly receipts = inject(ReceiptService);
+    private readonly router = inject(Router);
+
     protected readonly receiptId =
         inject(ActivatedRoute).snapshot.paramMap.get('id')!;
+    // Stays null until the server answers
+    protected readonly receipt = signal<ReceiptDetail | null>(null);
+    protected readonly statusLabels = STATUS_LABELS;
+
+    /*
+     * Not stored yet, so the page keeps them on its own:
+     * - People: only the owner is known. receipt_participants exists but no route reads or
+     *   writes it, so added friends vanish on reload.
+     * - Allocations: nothing records who has which part of a line, so every share and the
+     *   allocated amount stay at zero.
+     */
     protected readonly people = signal<Person[]>([
         {
             id: 0,
@@ -48,16 +68,49 @@ export class SplitPageComponent {
     ]);
     protected readonly editingPerson = signal<number | null>(null);
     protected readonly expandedItem = signal<number | null>(null);
-    protected readonly status: ReceiptStatus = 'draft';
-    protected readonly statusLabels = STATUS_LABELS;
-    protected readonly totalCents = 8990;
-    protected readonly items = [
-        { id: 0, quantity: 2, name: 'Burger', amountCents: 2400 },
-        { id: 1, quantity: 1, name: 'Fries', amountCents: 500 },
-        { id: 2, quantity: 1, name: 'Pizza', amountCents: 1800 },
-        { id: 3, quantity: 1, name: 'Wings + salad', amountCents: 1950 },
-        { id: 4, quantity: 1, name: 'Tax + tip + soda', amountCents: 2340 }
-    ];
+
+    /*
+     * Items first, then the adjustments, each as one line to allocate. Lines have no quantity
+     * in the database, so every one counts as 1
+     */
+    protected readonly items = computed(() => {
+        const receipt = this.receipt();
+        if (!receipt) {
+            return [];
+        }
+        return [
+            ...receipt.items.map((item) => ({
+                name: item.description,
+                amountCents: item.priceCents
+            })),
+            ...receipt.adjustments.map((adjustment) => ({
+                name: adjustment.name,
+                amountCents: adjustment.amountCents
+            }))
+        ].map((line, id) => ({ id, quantity: 1, ...line }));
+    });
+    // The receipt route does not send the total, so it is summed from the lines
+    protected readonly totalCents = computed(() =>
+        this.items().reduce((sum, item) => sum + item.amountCents, 0)
+    );
+    protected readonly date = computed(() => {
+        const receipt = this.receipt();
+        return receipt ? formatDate(receipt.receiptDate, 'MMM d', 'en-US') : '';
+    });
+
+    constructor() {
+        this.receipts
+            .get(this.receiptId)
+            .pipe(takeUntilDestroyed())
+            .subscribe({
+                next: (receipt) => this.receipt.set(receipt),
+                // A receipt that is gone or cannot be read has nothing to split
+                error: () =>
+                    this.router.navigateByUrl('/dashboard', {
+                        replaceUrl: true
+                    })
+            });
+    }
 
     protected addFriend(): void {
         const id = this.nextPersonId++;

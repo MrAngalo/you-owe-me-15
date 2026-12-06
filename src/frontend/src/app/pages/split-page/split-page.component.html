@@ -1,211 +1,229 @@
 <div class="mx-auto grid max-w-6xl gap-8 px-6 py-10 md:py-14">
-    <app-page-header
-        eyebrow="Receipts"
-        [title]="'Tony\'s Pizza · ' + statusLabels[status]"
-        [subtitle]="
-            'Apr 12 · ' +
-            people().length +
-            (people().length === 1 ? ' person' : ' people') +
-            ' · receipt total ' +
-            (totalCents / 100 | currency)
-        "
-        backLink="/dashboard"
-        backLabel="Back to receipts"
-    >
-        <a
-            actions
-            [routerLink]="['/receipts', receiptId, 'edit']"
-            class="btn-secondary shrink-0"
+    @if (receipt(); as receipt) {
+        <app-page-header
+            eyebrow="Receipts"
+            [title]="receipt.name + ' · ' + statusLabels[receipt.status]"
+            [subtitle]="
+                date() +
+                ' · ' +
+                people().length +
+                (people().length === 1 ? ' person' : ' people') +
+                ' · receipt total ' +
+                (totalCents() / 100 | currency)
+            "
+            backLink="/dashboard"
+            backLabel="Back to receipts"
         >
-            <app-icon name="pencil" class="size-5" />
-            Edit
-        </a>
-    </app-page-header>
+            <a
+                actions
+                [routerLink]="['/receipts', receiptId, 'edit']"
+                class="btn-secondary shrink-0"
+            >
+                <app-icon name="pencil" class="size-5" />
+                Edit
+            </a>
+        </app-page-header>
 
-    <div class="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <section class="card overflow-hidden p-0">
-            <div class="ledger-head">
-                <span>Qty</span><span>Item</span><span>People</span
-                ><span>Amount</span><span>Action</span>
-            </div>
-            @for (item of items; track item.id) {
-                <div
-                    class="ledger-row"
-                    [class.is-open]="expandedItem() === item.id"
-                >
-                    <div class="l-qty">{{ item.quantity }}×</div>
-                    <div class="l-item">
-                        <b class="block text-[1.0625rem]">{{ item.name }}</b>
-                        <small class="hint block">Not allocated yet</small>
+        <div class="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
+            <section class="card overflow-hidden p-0">
+                <div class="ledger-head">
+                    <span>Qty</span><span>Item</span><span>People</span
+                    ><span>Amount</span><span>Action</span>
+                </div>
+                @for (item of items(); track item.id) {
+                    <div
+                        class="ledger-row"
+                        [class.is-open]="expandedItem() === item.id"
+                    >
+                        <div class="l-qty">{{ item.quantity }}×</div>
+                        <div class="l-item">
+                            <b class="block text-[1.0625rem]">{{
+                                item.name
+                            }}</b>
+                            <small class="hint block">Not allocated yet</small>
+                        </div>
+                        <div class="l-people">
+                            <span class="hint">No quantities assigned</span>
+                        </div>
+                        <div class="l-amount">
+                            {{ item.amountCents / 100 | currency }}
+                        </div>
+                        <button
+                            type="button"
+                            class="btn-secondary l-action min-h-9 px-4 text-sm"
+                            (click)="toggleItem(item.id)"
+                        >
+                            {{
+                                expandedItem() === item.id
+                                    ? "Close"
+                                    : "Allocate"
+                            }}
+                        </button>
+                        @if (expandedItem() === item.id) {
+                            <div class="l-detail">
+                                <div
+                                    class="flex items-center justify-between gap-3"
+                                >
+                                    <b>Assign quantities</b>
+                                    <span class="hint"
+                                        >{{ item.quantity }} available</span
+                                    >
+                                </div>
+                                @for (person of people(); track person.id) {
+                                    <label class="quantity-row">
+                                        <span class="person-label">
+                                            <span
+                                                [class]="
+                                                    'avatar ' + person.color
+                                                "
+                                                >{{
+                                                    (
+                                                        person.name
+                                                            .trim()
+                                                            .charAt(0) || "?"
+                                                    ).toUpperCase()
+                                                }}</span
+                                            >
+                                            <span class="min-w-0 truncate">{{
+                                                person.name || "Friend"
+                                            }}</span>
+                                        </span>
+                                        <input
+                                            type="number"
+                                            class="input min-h-10 w-20 px-2 py-2 text-center"
+                                            min="0"
+                                            [max]="item.quantity"
+                                            step="0.25"
+                                            value="0"
+                                            [title]="
+                                                'Quantity for ' +
+                                                (person.name || 'Friend')
+                                            "
+                                        />
+                                    </label>
+                                }
+                                <p
+                                    class="hint rounded-[14px] bg-teal/5 px-4 py-3 dark:bg-frost/5"
+                                >
+                                    You can divide an item into smaller
+                                    quantities, such as 0.5 for half. Quantity
+                                    controls are a preview only.
+                                </p>
+                            </div>
+                        }
                     </div>
-                    <div class="l-people">
-                        <span class="hint">No quantities assigned</span>
-                    </div>
-                    <div class="l-amount">
-                        {{ item.amountCents / 100 | currency }}
-                    </div>
+                }
+            </section>
+
+            <aside class="grid gap-6 lg:sticky lg:top-28">
+                <section class="card">
+                    <h2 class="card-title">People &amp; totals</h2>
+                    <p class="hint mt-2">Manage everyone on this receipt.</p>
+                    <ul class="mt-3 divide-y divide-line dark:divide-frost/10">
+                        @for (person of people(); track person.id) {
+                            <li class="friend-row">
+                                <span [class]="'avatar ' + person.color">{{
+                                    (
+                                        person.name.trim().charAt(0) || "?"
+                                    ).toUpperCase()
+                                }}</span>
+                                @if (editingPerson() === person.id) {
+                                    <input
+                                        #friendName
+                                        type="text"
+                                        class="input min-h-10 min-w-0 px-2 py-2"
+                                        placeholder="Friend's name"
+                                        maxlength="60"
+                                        title="Friend's name"
+                                        [value]="person.name"
+                                        (blur)="
+                                            saveName(
+                                                person.id,
+                                                friendName.value
+                                            )
+                                        "
+                                        (keydown.enter)="friendName.blur()"
+                                    />
+                                } @else if (person.id === 0) {
+                                    <b class="min-w-0 truncate">You</b>
+                                } @else {
+                                    <button
+                                        type="button"
+                                        class="min-w-0 truncate text-left font-extrabold hover:text-ocean dark:hover:text-gold"
+                                        title="Edit name"
+                                        (click)="editName(person.id)"
+                                    >
+                                        {{ person.name }}
+                                    </button>
+                                }
+                                @if (person.id !== 0) {
+                                    <button
+                                        type="button"
+                                        class="remove-friend"
+                                        [title]="
+                                            'Remove ' +
+                                            (person.name || 'friend')
+                                        "
+                                        (click)="removeFriend(person.id)"
+                                    >
+                                        <app-icon
+                                            name="trash"
+                                            class="size-[18px]"
+                                        />
+                                    </button>
+                                } @else {
+                                    <span></span>
+                                }
+                                <strong
+                                    class="text-right font-heading text-lg font-semibold"
+                                    >{{ 0 | currency }}</strong
+                                >
+                            </li>
+                        }
+                    </ul>
                     <button
                         type="button"
-                        class="btn-secondary l-action min-h-9 px-4 text-sm"
-                        (click)="toggleItem(item.id)"
+                        class="btn-secondary mt-3 w-full"
+                        (click)="addFriend()"
                     >
-                        {{ expandedItem() === item.id ? "Close" : "Allocate" }}
+                        <app-icon name="plus" class="size-5" />
+                        Add friend
                     </button>
-                    @if (expandedItem() === item.id) {
-                        <div class="l-detail">
-                            <div
-                                class="flex items-center justify-between gap-3"
-                            >
-                                <b>Assign quantities</b>
-                                <span class="hint"
-                                    >{{ item.quantity }} available</span
-                                >
-                            </div>
-                            @for (person of people(); track person.id) {
-                                <label class="quantity-row">
-                                    <span class="person-label">
-                                        <span
-                                            [class]="'avatar ' + person.color"
-                                            >{{
-                                                (
-                                                    person.name
-                                                        .trim()
-                                                        .charAt(0) || "?"
-                                                ).toUpperCase()
-                                            }}</span
-                                        >
-                                        <span class="min-w-0 truncate">{{
-                                            person.name || "Friend"
-                                        }}</span>
-                                    </span>
-                                    <input
-                                        type="number"
-                                        class="input min-h-10 w-20 px-2 py-2 text-center"
-                                        min="0"
-                                        [max]="item.quantity"
-                                        step="0.25"
-                                        value="0"
-                                        [title]="
-                                            'Quantity for ' +
-                                            (person.name || 'Friend')
-                                        "
-                                    />
-                                </label>
-                            }
-                            <p
-                                class="hint rounded-[14px] bg-teal/5 px-4 py-3 dark:bg-frost/5"
-                            >
-                                You can divide an item into smaller quantities,
-                                such as 0.5 for half. Quantity controls are a
-                                preview only.
-                            </p>
-                        </div>
-                    }
-                </div>
-            }
-        </section>
-
-        <aside class="grid gap-6 lg:sticky lg:top-28">
-            <section class="card">
-                <h2 class="card-title">People &amp; totals</h2>
-                <p class="hint mt-2">Manage everyone on this receipt.</p>
-                <ul class="mt-3 divide-y divide-line dark:divide-frost/10">
-                    @for (person of people(); track person.id) {
-                        <li class="friend-row">
-                            <span [class]="'avatar ' + person.color">{{
-                                (
-                                    person.name.trim().charAt(0) || "?"
-                                ).toUpperCase()
-                            }}</span>
-                            @if (editingPerson() === person.id) {
-                                <input
-                                    #friendName
-                                    type="text"
-                                    class="input min-h-10 min-w-0 px-2 py-2"
-                                    placeholder="Friend's name"
-                                    maxlength="60"
-                                    title="Friend's name"
-                                    [value]="person.name"
-                                    (blur)="
-                                        saveName(person.id, friendName.value)
-                                    "
-                                    (keydown.enter)="friendName.blur()"
-                                />
-                            } @else if (person.id === 0) {
-                                <b class="min-w-0 truncate">You</b>
-                            } @else {
-                                <button
-                                    type="button"
-                                    class="min-w-0 truncate text-left font-extrabold hover:text-ocean dark:hover:text-gold"
-                                    title="Edit name"
-                                    (click)="editName(person.id)"
-                                >
-                                    {{ person.name }}
-                                </button>
-                            }
-                            @if (person.id !== 0) {
-                                <button
-                                    type="button"
-                                    class="remove-friend"
-                                    [title]="
-                                        'Remove ' + (person.name || 'friend')
-                                    "
-                                    (click)="removeFriend(person.id)"
-                                >
-                                    <app-icon
-                                        name="trash"
-                                        class="size-[18px]"
-                                    />
-                                </button>
-                            } @else {
-                                <span></span>
-                            }
-                            <strong
-                                class="text-right font-heading text-lg font-semibold"
-                                >{{ 0 | currency }}</strong
-                            >
-                        </li>
-                    }
-                </ul>
-                <button
-                    type="button"
-                    class="btn-secondary mt-3 w-full"
-                    (click)="addFriend()"
-                >
-                    <app-icon name="plus" class="size-5" />
-                    Add friend
-                </button>
-                <p class="hint mt-3">
-                    Names stay on this page. No invitations or accounts needed.
-                </p>
-                <div
-                    class="mt-5 grid gap-0.5 rounded-[18px] bg-teal px-[18px] py-4 font-extrabold text-cream dark:bg-gold/12 dark:text-frost"
-                >
-                    <span>Allocated · preview</span>
-                    <strong
-                        class="font-heading text-3xl leading-tight font-semibold dark:text-gold"
-                        >{{ 0 | currency }}</strong
+                    <p class="hint mt-3">
+                        Names stay on this page. No invitations or accounts
+                        needed.
+                    </p>
+                    <div
+                        class="mt-5 grid gap-0.5 rounded-[18px] bg-teal px-[18px] py-4 font-extrabold text-cream dark:bg-gold/12 dark:text-frost"
                     >
-                    <span class="text-[.9375rem] opacity-80"
-                        >of {{ totalCents / 100 | currency }} receipt
-                        total</span
-                    >
-                </div>
-            </section>
-            <section class="card grid gap-4">
-                <h2 class="card-title">Next step</h2>
-                <p class="muted">
-                    Once everything is allocated, check everyone's share before
-                    finalizing.
-                </p>
-                <button type="button" class="btn-primary gap-2">
-                    Review split
-                    <app-icon name="arrow-right" class="size-5" />
-                </button>
-                <p class="hint text-center">
-                    Review isn't available in this preview.
-                </p>
-            </section>
-        </aside>
-    </div>
+                        <span>Allocated · preview</span>
+                        <strong
+                            class="font-heading text-3xl leading-tight font-semibold dark:text-gold"
+                            >{{ 0 | currency }}</strong
+                        >
+                        <span class="text-[.9375rem] opacity-80"
+                            >of {{ totalCents() / 100 | currency }} receipt
+                            total</span
+                        >
+                    </div>
+                </section>
+                <section class="card grid gap-4">
+                    <h2 class="card-title">Next step</h2>
+                    <p class="muted">
+                        Once everything is allocated, check everyone's share
+                        before finalizing.
+                    </p>
+                    <button type="button" class="btn-primary gap-2">
+                        Review split
+                        <app-icon name="arrow-right" class="size-5" />
+                    </button>
+                    <p class="hint text-center">
+                        Review isn't available in this preview.
+                    </p>
+                </section>
+            </aside>
+        </div>
+    } @else {
+        <p class="muted">Loading receipt…</p>
+    }
 </div>
